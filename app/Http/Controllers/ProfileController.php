@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateJobSeekerProfileRequest;
 use App\Models\JobSeekerProfileDetail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class ProfileController extends Controller
 {
@@ -26,20 +30,45 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function updateJobSeeker(Request $request): RedirectResponse
+    public function updateJobSeeker(UpdateJobSeekerProfileRequest $request): RedirectResponse|JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-        ], [
-            'name.required' => 'Nama lengkap wajib diisi.',
-            'name.string' => 'Nama lengkap harus berupa teks.',
-            'name.max' => 'Nama lengkap maksimal 255 karakter.',
-        ]);
+        $validated = $request->validated();
 
-        $request->user()->update($validated);
+        try {
+            DB::transaction(function () use ($request, $validated) {
+                $request->user()->update($validated);
+            });
 
-        return redirect()->route('jobseeker.profile.edit')
-            ->with('status', 'Profil berhasil diperbarui.');
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'message' => 'Profil berhasil diperbarui.',
+                    'user' => [
+                        'id' => $request->user()->id,
+                        'name' => $request->user()->name,
+                        'email' => $request->user()->email,
+                        'role' => $request->user()->role,
+                    ],
+                ]);
+            }
+
+            return redirect()->route('jobseeker.profile.edit')
+                ->with('status', 'Profil berhasil diperbarui.');
+        } catch (Throwable $e) {
+            Log::error('Gagal memperbarui data diri pencari kerja: '.$e->getMessage(), [
+                'user_id' => $request->user()?->id,
+                'exception' => $e,
+            ]);
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'message' => 'Terjadi kesalahan saat menyimpan data diri.',
+                ], 500);
+            }
+
+            return back()
+                ->withInput()
+                ->withErrors(['name' => 'Terjadi kesalahan saat menyimpan data diri. Silakan coba lagi.']);
+        }
     }
 
     /**
