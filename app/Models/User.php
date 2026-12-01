@@ -82,4 +82,9 @@ class User extends Authenticatable
     {
         return $this->hasOne(CompanyProfile::class);
     }
+
+    public function jobSeekerProfileDetail(): HasOne
+    {
+        return $this->hasOne(JobSeekerProfileDetail::class);
+    }
 }
