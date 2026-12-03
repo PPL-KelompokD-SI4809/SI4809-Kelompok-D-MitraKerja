@@ -9,3 +9,447 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+
+/* Landing page */
+.landing-shell {
+    width: min(100% - 2rem, 80rem);
+    margin-inline: auto;
+}
+
+.landing-hero,
+.landing-profile,
+.landing-jobs,
+.landing-steps,
+#banner-perusahaan,
+#tentang-kami {
+    scroll-margin-top: 4.5rem;
+}
+
+.landing-hero {
+    background: linear-gradient(118deg, #0756df, #0053df 72%, #074bc5);
+}
+
+.landing-hero-grid {
+    display: grid;
+    position: relative;
+}
+
+.landing-hero-copy {
+    position: relative;
+    z-index: 1;
+    padding-block: 2.75rem 1.5rem;
+}
+
+.landing-hero-copy h1 {
+    max-width: 11em;
+    font-size: clamp(2.125rem, 5.3vw, 4.15rem);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -.041em;
+}
+
+.landing-hero-copy p {
+    max-width: 29rem;
+    margin-block: 1.1rem 1.6rem;
+    font-size: clamp(1rem, 1.7vw, 1.28rem);
+    line-height: 1.4;
+}
+
+.landing-hero-copy form {
+    max-width: 36rem;
+}
+
+.landing-hero-art {
+    position: relative;
+    min-width: 0;
+    height: clamp(13rem, 60vw, 22rem);
+    align-self: end;
+    isolation: isolate;
+}
+
+.landing-hero-art::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 -50vw 0 3%;
+    border-top-left-radius: min(52vw, 25rem) 100%;
+    background: linear-gradient(140deg, #074fa9, #062b61 50%, #071e44);
+}
+
+.landing-hero-art img {
+    width: auto;
+    height: 108%;
+    max-width: none;
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.landing-profile {
+    padding-block: clamp(2.5rem, 6vw, 5rem);
+    background: linear-gradient(121deg, #e9f3ff, #e1ecfa);
+}
+
+.landing-profile-grid {
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+}
+
+.landing-profile-art {
+    position: relative;
+    padding: 0 2.75rem;
+    max-width: 37rem;
+    width: 100%;
+    justify-self: center;
+}
+
+.landing-profile-card {
+    width: min(100%, 23rem);
+    margin-inline: auto;
+    padding: 1.35rem 1.2rem 1.6rem;
+    border-radius: 1.25rem;
+    background: #fff;
+    box-shadow: 0 15px 40px rgb(17 64 120 / 8%);
+}
+
+.landing-avatar {
+    width: clamp(5.75rem, 13vw, 10rem);
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    margin: .85rem auto 0;
+    border-radius: 50%;
+    background: #e5effe;
+}
+
+.landing-profile-lines {
+    display: grid;
+    gap: .55rem;
+    width: min(11rem, 75%);
+    margin: 1rem auto 0;
+    color: #0055df;
+}
+
+.landing-profile-lines div {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+}
+
+.landing-profile-lines svg {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.landing-profile-lines span {
+    height: .6rem;
+    flex: 1;
+    border-radius: 1rem;
+    background: #d9e8fc;
+}
+
+.landing-profile-lines div:nth-child(2) span {
+    max-width: 68%;
+}
+
+.landing-profile-lines div:nth-child(3) span {
+    max-width: 86%;
+}
+
+.landing-profile-chip {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-height: 2.625rem;
+    padding: .35rem .6rem;
+    border-radius: .75rem;
+    background: white;
+    color: #0b1022;
+    font-size: .75rem;
+    font-weight: 750;
+    box-shadow: 0 8px 24px rgb(17 64 120 / 10%);
+    white-space: nowrap;
+}
+
+.landing-profile-chip:hover {
+    color: #0049c2;
+    background: #f6faff;
+}
+
+.landing-profile-chip:nth-of-type(1) { top: 20%; left: 0; }
+.landing-profile-chip:nth-of-type(2) { top: 43%; right: 0; }
+.landing-profile-chip:nth-of-type(3) { bottom: 9%; left: 0; }
+
+.landing-heading {
+    font-size: clamp(1.85rem, 3.5vw, 3rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -.036em;
+}
+
+.landing-description {
+    margin-top: .75rem;
+    color: #344d78;
+    font-weight: 500;
+    line-height: 1.45;
+    font-size: clamp(1rem, 1.8vw, 1.22rem);
+}
+
+.landing-button {
+    display: inline-flex;
+    min-height: 2.875rem;
+    align-items: center;
+    justify-content: center;
+    padding: .55rem 1.45rem;
+    border-radius: .7rem;
+    border: 1px solid transparent;
+    background: #0055df;
+    color: white;
+    font-weight: 750;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color .15s;
+}
+
+.landing-button:hover { background: #0046b7; }
+.landing-button-outline { background: transparent; color: #004fcf; border-color: currentColor; }
+.landing-button-outline:hover { background: #e4efff; }
+.landing-button-white { background: white; color: #004fcf; }
+.landing-button-white:hover { background: #e8f1ff; }
+
+.landing-button:focus-visible,
+.landing-step-link:focus-visible,
+.landing-profile-chip:focus-visible,
+#hero-search-form button:focus-visible,
+.filter-btn:focus-visible {
+    outline: 2px solid #0055df;
+    outline-offset: 3px;
+}
+
+.landing-button-white:focus-visible { outline-color: white; }
+
+.landing-jobs,
+.landing-steps {
+    color: #0b1022;
+    padding-block: clamp(2.75rem, 6vw, 5rem);
+}
+
+.landing-jobs { background: linear-gradient(155deg, white 34%, #e8f1fd); }
+.landing-steps { background: linear-gradient(154deg, white, #eef5fd); }
+
+.landing-job-grid,
+.landing-steps-grid {
+    display: grid;
+    gap: 1rem;
+    margin-top: clamp(1.55rem, 4vw, 2.75rem);
+}
+
+.landing-job-surface,
+.landing-step-card {
+    border: 1px solid #cbdffb;
+    border-radius: 1rem;
+    background: linear-gradient(142deg, #fff, #f4f8fe);
+}
+
+.landing-job-card {
+    position: relative;
+    min-width: 0;
+}
+
+.landing-job-surface {
+    position: relative;
+    height: 100%;
+    padding: 1.15rem 1.2rem 3rem;
+    overflow: hidden;
+}
+
+.landing-job-card:is(:hover, :focus-within) .landing-job-surface {
+    border-color: #6f9fe6;
+}
+
+.landing-job-card:has(> button:focus-visible) .landing-job-surface {
+    outline: 2px solid #0055df;
+    outline-offset: 2px;
+}
+
+.landing-job-arrow {
+    color: #526587;
+}
+
+.landing-job-card:is(:hover, :focus-within) :is(.landing-job-title, .landing-job-arrow) {
+    color: #004fcf;
+}
+
+.landing-company-mark {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    width: 2.65rem;
+    height: 2.65rem;
+    color: #004fcf;
+    font-weight: 600;
+    background: linear-gradient(130deg, #e8f2ff, #cfe3fc);
+}
+
+.landing-job-tag {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    max-width: 100%;
+    padding: .45rem .95rem .45rem 2.2rem;
+    border-top-left-radius: .85rem;
+    background: linear-gradient(to right, transparent, #caddfc);
+    color: #0048ba;
+    font-weight: 600;
+    font-size: .875rem;
+}
+
+.landing-step-card {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1.1rem, 2.2vw, 1.55rem);
+}
+
+.landing-step-link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: .55rem;
+    min-height: 2.75rem;
+    margin-top: auto;
+    padding-top: .75rem;
+    color: #004fcf;
+    font-size: .875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.landing-step-link:hover { text-decoration: underline; }
+
+.landing-job-card:active .landing-job-surface {
+    border-color: #0055df;
+}
+
+.landing-button:active,
+#hero-search-form button[type='submit']:active {
+    background: #003d9e;
+}
+
+.landing-button-outline:active,
+.landing-button-white:active,
+.landing-profile-chip:active {
+    background: #d8e7fd;
+}
+
+#job-modal:not(.hidden) .landing-job-panel {
+    animation: landing-job-open 220ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes landing-job-open {
+    from {
+        opacity: .85;
+        transform: translateY(5px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .landing-job-surface {
+        transition: transform 160ms ease-out, border-color 150ms ease-out;
+    }
+
+    .landing-job-title,
+    .landing-profile-chip,
+    #hero-search-form button {
+        transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+    }
+
+    .landing-profile-chip > svg,
+    .landing-step-link > svg,
+    .landing-job-arrow {
+        transition: transform 150ms ease-out, color 150ms ease-out;
+    }
+
+    .landing-profile-chip:focus-visible > svg,
+    .landing-step-link:focus-visible > svg,
+    .landing-job-card:focus-within .landing-job-arrow {
+        transform: translateX(3px);
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .landing-job-card:hover .landing-job-surface {
+        transform: translateY(-4px);
+    }
+
+    .landing-job-card:active .landing-job-surface {
+        transform: translateY(-1px);
+    }
+
+    .landing-profile-chip:hover > svg,
+    .landing-step-link:hover > svg,
+    .landing-job-card:hover .landing-job-arrow {
+        transform: translateX(3px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #job-modal:not(.hidden) .landing-job-panel {
+        animation: none;
+    }
+
+    .landing-button {
+        transition: none;
+    }
+}
+
+.landing-employer-card {
+    display: grid;
+    align-items: center;
+    gap: 1rem;
+    border-radius: 1rem;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    background: linear-gradient(120deg, #0658e1, #004fda);
+    color: white;
+}
+
+.landing-skyline {
+    width: min(100%, 26rem);
+    justify-self: center;
+    color: #eff6ff;
+}
+
+@media (min-width: 40rem) {
+    .landing-shell { width: min(100% - 4rem, 80rem); }
+    .landing-hero-grid { grid-template-columns: 54% 46%; }
+    .landing-hero-copy { padding-block: clamp(2.75rem, 6.4vw, 6rem); }
+    .landing-hero-art { height: min(100%, 31rem); min-height: 17rem; }
+    .landing-hero-art::before { inset: 0 -50vw 0 0; border-top-left-radius: min(48vw, 38rem) 100%; }
+    .landing-hero-art img { left: 56%; height: min(98%, 30rem); }
+    .landing-profile-grid { grid-template-columns: 58% minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4.25rem); }
+    .landing-profile-card { padding: 1.55rem 1.75rem 1.85rem; }
+    .landing-profile-chip { gap: .6rem; padding-inline: .7rem; font-size: .875rem; }
+    .landing-job-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .landing-job-surface { padding: 1.25rem 1.55rem 3.35rem; }
+    .landing-steps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .landing-employer-card { grid-template-columns: 49% minmax(0, 1fr); gap: 1.75rem; }
+}
+
+@media (max-width: 39.999rem) {
+    .landing-profile-copy { grid-row: 1; }
+    .landing-profile-art { padding-inline: 2.4rem; }
+    .landing-profile-chip:nth-of-type(2) { top: 46%; }
+    .landing-employer-card > div { grid-row: 1; }
+    .landing-skyline { max-width: 16rem; }
+}
+
+@media (min-width: 56rem) {
+    .landing-profile-card { min-height: 24rem; }
+    .landing-profile-chip { padding: .5rem .85rem; }
+    .landing-job-surface { min-height: 11.5rem; }
+    .landing-step-card { min-height: 13.5rem; }
+}

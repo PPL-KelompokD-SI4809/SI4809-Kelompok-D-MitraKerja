@@ -69,9 +69,17 @@ Route::middleware(['auth'])->group(function () {
     // ============================================================
 
     Route::middleware(['role:job_seeker'])->group(function () {
-        Route::get('/dashboard/pencari-kerja', function () {
-            return view('dashboard.job-seeker');
-        })->name('dashboard.job_seeker');
+        Route::get('/dashboard/pencari-kerja', [ProfileController::class, 'dashboardJobSeeker'])
+            ->name('dashboard.job_seeker');
+
+        foreach ([
+            'jaringan' => ['Jaringan Saya', 'Fitur koneksi antar pengguna belum tersedia.'],
+            'pesan' => ['Pesan', 'Fitur percakapan dengan perekrut belum tersedia.'],
+            'notifikasi' => ['Notifikasi', 'Pemberitahuan aktivitas akun belum tersedia.'],
+        ] as $slug => [$title, $description]) {
+            Route::view('/dashboard/pencari-kerja/'.$slug, 'dashboard.nav-section', compact('title', 'description'))
+                ->name('jobseeker.'.$slug);
+        }
 
         Route::get('/dashboard/pencari-kerja/profil', [ProfileController::class, 'editJobSeeker'])
             ->name('jobseeker.profile.edit');

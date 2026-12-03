@@ -105,7 +105,7 @@ class JobSeekerRegistrationTest extends TestCase
             'role' => User::ROLE_JOB_SEEKER,
             'email' => $registration['email'],
             'password' => $registration['password'],
-        ])->assertRedirect(route('account'));
+        ])->assertRedirect(route('dashboard.job_seeker'));
         $this->assertAuthenticatedAs($user);
     }
 }

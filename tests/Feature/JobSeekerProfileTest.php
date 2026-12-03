@@ -14,6 +14,18 @@ class JobSeekerProfileTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_job_seeker_can_switch_between_navbar_pages(): void
+    {
+        $this->actingAs(User::factory()->jobSeeker()->create());
+
+        foreach (['jaringan' => 'Jaringan Saya', 'pesan' => 'Pesan', 'notifikasi' => 'Notifikasi'] as $slug => $title) {
+            $url = route('jobseeker.'.$slug);
+            $this->get($url)->assertOk()->assertViewHas('title', $title)
+                ->assertSee('href="'.$url.'"  aria-current="page"', false)
+                ->assertSee('Kembali ke profil');
+        }
+    }
+
     public function test_dashboard_links_to_form_with_current_name(): void
     {
         $user = User::factory()->jobSeeker()->create(['name' => 'Nama Awal']);
@@ -63,6 +75,18 @@ class JobSeekerProfileTest extends TestCase
         }
         $this->get($edit)->assertOk()->assertSee('Universitas Uji')
             ->assertSee('Perusahaan Uji')->assertSee('Analisis Data');
+
+        $otherUser = User::factory()->jobSeeker()->create();
+        JobSeekerProfileDetail::create([
+            'user_id' => $otherUser->id,
+            'skills' => [['name' => 'Keterampilan Akun Lain']],
+        ]);
+
+        $this->patch(route('jobseeker.profile.update'), ['name' => 'Nama Terbaru'])->assertRedirect($edit);
+        $this->get(route('dashboard.job_seeker'))->assertOk()
+            ->assertSee('Nama Terbaru')->assertSee($user->email)
+            ->assertSee('Universitas Uji')->assertSee('Perusahaan Uji')
+            ->assertSee('Analisis Data')->assertDontSee('Keterampilan Akun Lain');
 
         $this->from($edit)->patch(route('jobseeker.profile.section', 'education'), [
             'items' => [5 => ['school' => 'Sekolah Baru', 'program' => '']],

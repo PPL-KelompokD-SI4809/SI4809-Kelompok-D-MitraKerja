@@ -8,22 +8,38 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
+    public function dashboardJobSeeker(Request $request): View
+    {
+        $profile = $this->jobSeekerProfile($request);
+        $cvPath = $profile['details']?->cv_path;
+
+        return view('dashboard.job-seeker', $profile + [
+            'hasCv' => $cvPath && Storage::disk('local')->exists($cvPath),
+        ]);
+    }
+
     public function editJobSeeker(Request $request): View
+    {
+        return view('profile.job-seeker', $this->jobSeekerProfile($request));
+    }
+
+    private function jobSeekerProfile(Request $request): array
     {
         $user = $request->user();
         $detailsAvailable = Schema::hasTable('job_seeker_profile_details');
 
-        return view('profile.job-seeker', [
+        return [
             'user' => $user,
             'detailsAvailable' => $detailsAvailable,
             'details' => $detailsAvailable ? JobSeekerProfileDetail::where('user_id', $user->id)->first() : null,
             'sections' => JobSeekerProfileDetailController::SECTIONS,
-        ]);
+        ];
     }
 
     public function updateJobSeeker(Request $request): RedirectResponse
