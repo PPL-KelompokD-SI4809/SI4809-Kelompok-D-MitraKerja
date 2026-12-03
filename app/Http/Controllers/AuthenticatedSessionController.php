@@ -64,7 +64,6 @@ class AuthenticatedSessionController extends Controller
 
     public function destination(Request $request): string
     {
-        // SKM-36 must supply the role contract and existing dashboard route names.
         $role = $request->user()->getAttribute('role');
         $route = is_string($role) ? config('auth.role_home_routes.'.$role) : null;
 

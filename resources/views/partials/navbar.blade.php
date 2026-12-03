@@ -1,9 +1,24 @@
-<header id="main-header" class="bg-white border-b border-gray-100 sticky top-0 z-40 transition-shadow duration-200">
+@php
+    $onHome = request()->routeIs('home');
+    $home = $onHome ? '' : route('home');
+    $expandedNav = auth()->user()?->isJobSeeker();
+    $navigation = [
+        ['hero', 'Beranda', 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z'],
+        ['jobseeker.jaringan', 'Jaringan Saya', 'M15 20v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2m18 0v-2a5 5 0 0 0-3.5-4.8M15 4.2a3.5 3.5 0 0 1 0 6.6M12.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z'],
+        ['lowongan-terbaru', 'Cari Lowongan', 'M4 7h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm4 0V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 13h18m-9 0v2'],
+        ['jobseeker.pesan', 'Pesan', 'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Zm2 5h10m-10 4h6'],
+        ['jobseeker.notifikasi', 'Notifikasi', 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12a2 2 0 0 0 4 0'],
+        ['tentang-kami', 'Tentang Kami', 'M12 11v5m0-8h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
+    ];
+    $navItem = 'min-w-20 flex-col items-center justify-center gap-1.5 border-b-2 border-transparent px-2 pt-0.5 text-[13px] leading-none font-medium whitespace-nowrap';
+    $navLink = 'text-slate-600 hover:text-[#0059D4] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#0062E3] aria-[current=location]:border-[#0B1A30] aria-[current=location]:text-[#0B1A30]';
+@endphp
+<header id="main-header" class="sticky top-0 z-40 border-b border-slate-200 bg-white transition-shadow duration-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between h-[72px]">
+        <div class="flex h-[72px] items-center justify-between {{ $expandedNav ? 'lg:grid' : 'md:grid' }} md:grid-cols-[1fr_auto_1fr] {{ $expandedNav ? 'lg:grid-cols-[auto_1fr_auto] lg:gap-4' : '' }}">
 
             {{-- ===== Brand / Logo MitraKerja ===== --}}
-            <a href="#hero" class="flex items-center gap-3 group focus:outline-none flex-shrink-0">
+            <a href="{{ $home }}#hero" class="group flex shrink-0 items-center gap-2 rounded-sm md:justify-self-start">
                 {{-- Logo SVG (dua figur manusia, biru + oranye) --}}
                 <div class="flex-shrink-0 transition-transform group-hover:scale-105">
                     <svg class="h-9 w-auto" viewBox="0 0 48 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -18,39 +33,67 @@
                     </svg>
                 </div>
                 <div class="flex flex-col leading-none">
-                    <span class="text-[19px] font-bold tracking-tight text-[#0F172A]">
-                        Mitra<span class="text-[#0062E3]">Kerja</span>
+                    <span class="text-[19px] font-bold tracking-tight text-[#0F172A] md:text-[23px] md:text-[#0059D4]">
+                        Mitra<span class="text-[#0059D4]">Kerja</span>
                     </span>
-                    <span class="text-[10.5px] text-gray-500 font-medium mt-[3px] leading-tight">
+                    <span class="mt-[3px] text-[10.5px] leading-tight font-medium text-gray-500 md:hidden">
                         Kementerian Ketenagakerjaan<br>Republik Indonesia
                     </span>
                 </div>
             </a>
 
             {{-- ===== Navigasi Desktop ===== --}}
-            <nav class="hidden md:flex items-center gap-8" aria-label="Navigasi Utama">
-                <a href="#hero"
-                   id="nav-beranda"
-                   class="nav-link relative py-1.5 text-sm font-semibold text-[#0062E3] transition-colors group">
-                    Beranda
-                    <span class="nav-underline absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#0062E3] rounded-full"></span>
-                </a>
-                <a href="#lowongan-terbaru"
-                   id="nav-lowongan"
-                   class="nav-link relative py-1.5 text-sm font-medium text-gray-600 hover:text-[#0062E3] transition-colors group">
-                    Cari Lowongan
-                    <span class="nav-underline absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#0062E3] rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                </a>
-                <a href="#tentang-kami"
-                   id="nav-tentang"
-                   class="nav-link relative py-1.5 text-sm font-medium text-gray-600 hover:text-[#0062E3] transition-colors group">
-                    Tentang Kami
-                    <span class="nav-underline absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#0062E3] rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                </a>
+            <nav class="hidden h-full items-stretch justify-center gap-1 {{ $expandedNav ? 'lg:flex' : 'md:flex' }} xl:gap-2" aria-label="Navigasi Utama">
+                @foreach ($navigation as [$section, $label, $icon])
+                    @if (!str_starts_with($section, 'jobseeker.'))
+                        <a href="{{ $home }}#{{ $section }}" data-nav-section="{{ $section }}"
+                           @if ($onHome && $section === 'hero') aria-current="location" @endif
+                           class="{{ $navItem }} {{ $navLink }} flex md:min-w-24 {{ $expandedNav ? 'lg:min-w-20 xl:min-w-28' : 'lg:min-w-28' }} {{ $expandedNav && $section === 'tentang-kami' ? 'lg:hidden' : '' }}">
+                            @include('partials.navbar-icon', ['path' => $icon])
+                            {{ $label }}
+                        </a>
+                    @elseif ($expandedNav)
+                        <a href="{{ route($section) }}" @if (request()->routeIs($section)) aria-current="page" @endif
+                           class="{{ $navItem }} {{ $navLink }} hidden lg:flex aria-[current=page]:border-[#0062E3] aria-[current=page]:text-[#0062E3]">
+                            @include('partials.navbar-icon', ['path' => $icon])
+                            {{ $label }}
+                        </a>
+                    @endif
+                @endforeach
+                @if ($expandedNav)
+                    <details data-nav-more class="relative hidden lg:block">
+                        <summary class="{{ $navItem }} {{ $navLink }} flex h-full cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                            @include('partials.navbar-icon', ['path' => 'M4 6h16M4 12h16M4 18h16'])
+                            <span class="flex items-center gap-1">
+                                Lainnya
+                                <svg class="size-3" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 4h8L6 8z"/></svg>
+                            </span>
+                        </summary>
+                        <div class="absolute top-full right-0 z-10 mt-1 min-w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-sm font-medium text-[#0B1A30] shadow-lg">
+                            <a href="{{ $home }}#tentang-kami" class="block rounded-lg px-3 py-2.5 hover:bg-blue-50">Tentang Kami</a>
+                            <form action="{{ route('logout') }}" method="POST" class="border-t border-slate-100">
+                                @csrf
+                                <button type="submit" class="w-full cursor-pointer rounded-lg px-3 py-2.5 text-left hover:bg-blue-50">Keluar</button>
+                            </form>
+                        </div>
+                    </details>
+                @endif
             </nav>
 
             {{-- ===== Tombol Masuk & Daftar (Desktop) ===== --}}
-            <div class="hidden md:flex items-center gap-3">
+            <div class="hidden h-full items-center justify-self-end gap-2 {{ $expandedNav ? 'lg:flex' : 'md:flex' }} lg:gap-3 {{ $expandedNav ? 'lg:border-l lg:border-slate-200 lg:pl-3' : '' }}">
+                @auth
+                    @include('partials.navbar-account', ['desktop' => true, 'logoutInMore' => $expandedNav])
+                    @if ($expandedNav)
+                        <a href="{{ $home }}#banner-perusahaan" data-nav-section="banner-perusahaan"
+                           class="{{ $navItem }} {{ $navLink }} hidden h-full lg:flex">
+                            <svg class="size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M3 3h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 10h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 17h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4z"/>
+                            </svg>
+                            Untuk Perusahaan
+                        </a>
+                    @endif
+                @else
                 <button type="button"
                         aria-haspopup="dialog"
                         aria-controls="login-role-dialog"
@@ -63,14 +106,16 @@
                         class="inline-flex items-center justify-center px-5 py-2 text-sm font-semibold text-white bg-[#0062E3] rounded-lg hover:bg-blue-700 active:scale-95 shadow-sm transition cursor-pointer">
                     Daftar
                 </button>
+                @endauth
             </div>
 
             {{-- ===== Hamburger Menu (Mobile) ===== --}}
             <button type="button"
                     id="btn-mobile-menu"
                     onclick="toggleMobileMenu()"
-                    class="md:hidden p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none cursor-pointer transition"
+                    class="{{ $expandedNav ? 'lg:hidden' : 'md:hidden' }} grid size-11 cursor-pointer place-items-center rounded-lg text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0062E3]"
                     aria-label="Buka menu navigasi"
+                    aria-controls="mobile-menu"
                     aria-expanded="false">
                 <svg id="icon-hamburger" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
@@ -85,25 +130,37 @@
 
     {{-- ===== Dropdown Menu Mobile ===== --}}
     <div id="mobile-menu"
-         class="hidden md:hidden bg-white border-t border-gray-100 shadow-lg"
+         class="hidden {{ $expandedNav ? 'lg:hidden' : 'md:hidden' }} bg-white border-t border-gray-100 shadow-lg"
          aria-hidden="true">
         <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
-            <a href="#hero"
+            <a href="{{ $home }}#hero" data-nav-section="hero"
+               @if ($onHome) aria-current="location" @endif
                onclick="closeMobileMenu()"
-               class="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-[#0062E3] bg-blue-50">
+               class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 aria-[current=location]:bg-blue-50 aria-[current=location]:font-semibold aria-[current=location]:text-[#0062E3]">
                 Beranda
             </a>
-            <a href="#lowongan-terbaru"
+            <a href="{{ $home }}#lowongan-terbaru" data-nav-section="lowongan-terbaru"
                onclick="closeMobileMenu()"
-               class="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+               class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 aria-[current=location]:bg-blue-50 aria-[current=location]:font-semibold aria-[current=location]:text-[#0062E3]">
                 Cari Lowongan
             </a>
-            <a href="#tentang-kami"
+            <a href="{{ $home }}#tentang-kami" data-nav-section="tentang-kami"
                onclick="closeMobileMenu()"
-               class="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+               class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 aria-[current=location]:bg-blue-50 aria-[current=location]:font-semibold aria-[current=location]:text-[#0062E3]">
                 Tentang Kami
             </a>
+            @if ($expandedNav)
+                @foreach ($navigation as [$section, $label])
+                    @if (str_starts_with($section, 'jobseeker.'))
+                        <a href="{{ route($section) }}" @if (request()->routeIs($section)) aria-current="page" @endif
+                           class="block rounded-lg px-4 py-3 text-sm font-medium hover:bg-blue-50 aria-[current=page]:bg-blue-50 aria-[current=page]:text-blue-700">{{ $label }}</a>
+                    @endif
+                @endforeach
+            @endif
             <div class="pt-3 mt-2 border-t border-gray-100 flex flex-col gap-2">
+                @auth
+                    @include('partials.navbar-account')
+                @else
                 <button type="button"
                         aria-haspopup="dialog"
                         aria-controls="login-role-dialog"
@@ -116,6 +173,7 @@
                         class="w-full text-center px-4 py-3 bg-[#0062E3] text-sm font-semibold rounded-xl text-white hover:bg-blue-700 cursor-pointer transition">
                     Daftar
                 </button>
+                @endauth
             </div>
         </div>
     </div>
@@ -163,52 +221,40 @@
     document.addEventListener('DOMContentLoaded', () => {
         // Tambah shadow saat di-scroll
         const header = document.getElementById('main-header');
-        window.addEventListener('scroll', () => {
-            if (window.scrollY > 10) {
-                header.classList.add('shadow-md');
-                header.classList.remove('border-b', 'border-gray-100');
-            } else {
-                header.classList.remove('shadow-md');
-                header.classList.add('border-b', 'border-gray-100');
-            }
-        });
-
-        // Scroll-spy: update nav active state
-        const sections = [
-            { id: 'hero',             navId: 'nav-beranda'  },
-            { id: 'lowongan-terbaru', navId: 'nav-lowongan' },
-            { id: 'tentang-kami',     navId: 'nav-tentang'  },
-        ];
-
-        function setActiveNav(activeNavId) {
-            sections.forEach(({ navId }) => {
-                const link = document.getElementById(navId);
-                if (!link) return;
-                const underline = link.querySelector('.nav-underline');
-                if (navId === activeNavId) {
-                    link.classList.add('text-[#0062E3]', 'font-semibold');
-                    link.classList.remove('text-gray-600', 'font-medium');
-                    if (underline) underline.classList.remove('opacity-0');
-                } else {
-                    link.classList.remove('text-[#0062E3]', 'font-semibold');
-                    link.classList.add('text-gray-600', 'font-medium');
-                    if (underline) underline.classList.add('opacity-0');
-                }
+        const more = header.querySelector('[data-nav-more]');
+        if (more) {
+            more.querySelector('a').addEventListener('click', () => { more.open = false; });
+            document.addEventListener('click', event => {
+                if (!more.contains(event.target)) more.open = false;
+            });
+            more.addEventListener('keydown', event => {
+                if (event.key !== 'Escape' || !more.open) return;
+                more.open = false;
+                more.querySelector('summary').focus();
             });
         }
+        window.addEventListener('scroll', () => {
+            header.classList.toggle('shadow-sm', window.scrollY > 10);
+        }, { passive: true });
 
+        // Scroll-spy: update nav active state
+        const links = header.querySelectorAll('[data-nav-section]');
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const matched = sections.find(s => s.id === entry.target.id);
-                    if (matched) setActiveNav(matched.navId);
-                }
+                if (!entry.isIntersecting) return;
+                links.forEach(link => {
+                    if (link.dataset.navSection === entry.target.id) {
+                        link.setAttribute('aria-current', 'location');
+                    } else {
+                        link.removeAttribute('aria-current');
+                    }
+                });
             });
         }, { rootMargin: '-20% 0px -60% 0px', threshold: 0 });
 
-        sections.forEach(({ id }) => {
-            const el = document.getElementById(id);
-            if (el) observer.observe(el);
+        links.forEach(link => {
+            const section = document.getElementById(link.dataset.navSection);
+            if (section) observer.observe(section);
         });
     });
 </script>

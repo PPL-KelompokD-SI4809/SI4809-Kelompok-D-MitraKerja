@@ -1,4 +1,5 @@
-<footer class="bg-white border-t border-gray-100">
+@php($landingFooter = request()->routeIs('home'))
+<footer class="bg-white {{ $landingFooter ? '' : 'border-t border-gray-100' }}">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
 
@@ -14,27 +15,37 @@
                     </svg>
                 </div>
                 <div class="flex flex-col leading-none">
-                    <span class="text-[17px] font-bold text-[#0F172A]">
+                    <span class="text-[17px] font-bold {{ $landingFooter ? 'text-[#0059D4]' : 'text-[#0F172A]' }}">
                         Mitra<span class="text-[#0062E3]">Kerja</span>
                     </span>
-                    <span class="text-[10px] text-gray-500 font-medium mt-[3px] leading-tight">
-                        Kementerian Ketenagakerjaan<br>Republik Indonesia
-                    </span>
+                    @unless ($landingFooter)
+                        <span class="text-[10px] text-gray-500 font-medium mt-[3px] leading-tight">
+                            Kementerian Ketenagakerjaan<br>Republik Indonesia
+                        </span>
+                    @endunless
                 </div>
             </div>
 
             {{-- Tautan Navigasi Footer --}}
-            <nav class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-500" aria-label="Navigasi Footer">
-                <a href="#tentang-kami" class="hover:text-[#0062E3] transition-colors">Tentang Kami</a>
-                <a href="#" class="hover:text-[#0062E3] transition-colors">Kebijakan Privasi</a>
-                <a href="#" class="hover:text-[#0062E3] transition-colors">Syarat dan Ketentuan</a>
-                <a href="#" class="hover:text-[#0062E3] transition-colors">Kontak</a>
+            <nav class="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm {{ $landingFooter ? 'font-medium text-[#0B1A30]' : 'text-gray-500' }}" aria-label="Navigasi Footer">
+                <a href="{{ request()->routeIs('home') ? '' : route('home') }}#tentang-kami" class="hover:text-[#0062E3] transition-colors">Tentang Kami</a>
+                @if ($landingFooter)
+                    <span>Kebijakan Privasi</span>
+                    <span>Syarat dan Ketentuan</span>
+                    <span>Kontak</span>
+                @elseif (! request()->routeIs('dashboard.job_seeker'))
+                    <a href="#" class="hover:text-[#0062E3] transition-colors">Kebijakan Privasi</a>
+                    <a href="#" class="hover:text-[#0062E3] transition-colors">Syarat dan Ketentuan</a>
+                    <a href="#" class="hover:text-[#0062E3] transition-colors">Kontak</a>
+                @endif
             </nav>
 
             {{-- Copyright --}}
-            <p class="text-xs text-gray-400 whitespace-nowrap">
-                &copy; {{ date('Y') }} MitraKerja. All rights reserved.
-            </p>
+            @unless ($landingFooter)
+                <p class="text-xs text-gray-400 whitespace-nowrap">
+                    &copy; {{ date('Y') }} MitraKerja. All rights reserved.
+                </p>
+            @endunless
 
         </div>
     </div>
