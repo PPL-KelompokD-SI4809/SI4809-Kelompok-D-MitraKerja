@@ -34,12 +34,12 @@ class AuthenticationTest extends TestCase
         $this->withSession(['marker' => 'preserved']);
         $before = session()->getId();
         $this->post('/masuk', ['role' => 'job_seeker', 'email' => $user->email, 'password' => 'test-password-123'])
-            ->assertRedirect('/akun');
+            ->assertRedirect(route('dashboard.job_seeker'));
         $this->assertAuthenticatedAs($user);
         $this->assertNotSame($before, session()->getId());
         $this->get('/akun')->assertOk()->assertSee('Buka Dashboard Pencari Kerja')
             ->assertSee(route('dashboard.job_seeker'), false);
-        $this->get('/masuk')->assertRedirect('/akun');
+        $this->get('/masuk')->assertRedirect(route('dashboard.job_seeker'));
     }
 
     public function test_wrong_password_and_unknown_email_have_same_error(): void

@@ -1,0 +1,220 @@
+================================================================================
+LAPORAN PENGUJIAN TIKET SKM-41: UJI ALUR REGISTRASI, LOGIN, DAN HAK AKSES
+================================================================================
+Tanggal: 06 Desember 2026
+Status Fitur: SUDAH TERSEDIA (Dilengkapi Pengujian Terpadu SKM-41)
+
+--------------------------------------------------------------------------------
+1. TUJUAN & RUANG LINGKUP
+--------------------------------------------------------------------------------
+- Tujuan:
+  Memastikan alur registrasi, login/logout, penetapan peran, dan pembatasan akses
+  berfungsi untuk jenis pengguna yang didukung (`job_seeker` / Pencari Kerja
+  dan `employer` / Perusahaan).
+- Ruang Lingkup:
+  * Skenario normal dan gagal untuk Pencari Kerja serta Perusahaan.
+  * Verifikasi bahwa registrasi dan login publik tidak menyediakan peran Admin.
+  * Verifikasi logout dan penolakan akses ulang setelah logout.
+  * Verifikasi pembatasan akses halaman terbatas (guest, lintas peran, dan peran
+    tidak didukung).
+  * Tidak melakukan pengujian pengelolaan profil rinci (SKM-37, SKM-38, SKM-42,
+    SKM-46, SKM-47).
+
+--------------------------------------------------------------------------------
+2. RINGKASAN HASIL PENGUJIAN OTOMATIS & PROBE EDGE-CASE
+--------------------------------------------------------------------------------
+A. Suite Pengujian Terpadu SKM-41 (`tests/Feature/AuthRegistrationAccessFlowTest.php`):
+   Perintah: `php artisan test --filter=AuthRegistrationAccessFlowTest`
+   Hasil   : 19 passed (352 assertions), 0 failed
+
+B. Seluruh Suite Regresi Aplikasi (`php artisan test`):
+   Hasil   : 133 passed (1277 assertions), 0 failed
+   Cakupan :
+   - Unit\ExampleTest (1)
+   - Feature\AuthRegistrationAccessFlowTest (19) [Baru - SKM-41]
+   - Feature\AuthenticationTest (7)
+   - Feature\CompanyProfileFormTest (6)
+   - Feature\CompanyProfileTest (7)
+   - Feature\CompanyRegistrationTest (24)
+   - Feature\ExampleTest (1)
+   - Feature\JobSeekerEducationTest (9)
+   - Feature\JobSeekerProfileDataDiriTest (11)
+   - Feature\JobSeekerProfileTest (7)
+   - Feature\JobSeekerRegistrationTest (5)
+   - Feature\RoleAccessTest (17)
+   - Feature\UserAccountStorageTest (8)
+   - Feature\UserRoleTest (9)
+   - Feature\Verification/lainnya sesuai suite (total 133 tests)
+
+C. Linter / Formatter (`php vendor/bin/pint --test tests/Feature/AuthRegistrationAccessFlowTest.php`):
+   Hasil   : PASSED
+
+D. Probe Edge-Case Tambahan (HTTP Kernel Testing):
+   Ditemukan 1 kegagalan fungsional (HTTP 500) dan beberapa temuan inkonsistensi/UX
+   yang didokumentasikan pada Bagian 4 & Bagian 5.
+
+--------------------------------------------------------------------------------
+3. DAFTAR SKENARIO PENGUJIAN & HASIL LULUS / GAGAL
+--------------------------------------------------------------------------------
+[A] Registrasi Publik & Penetapan Peran
+1. Halaman publik (`/`, `/daftar/pencari-kerja`, `/daftar/perusahaan`, `/masuk`,
+   `/masuk?role=admin`) tidak menyediakan opsi peran Admin          -> LULUS
+2. Registrasi Pencari Kerja normal (`/daftar/pencari-kerja`) menyimpan
+   user dengan role `job_seeker` dan password ter-hash              -> LULUS
+3. Registrasi Perusahaan normal (`/daftar/perusahaan`) menyimpan
+   user dengan role `employer` dan password ter-hash                -> LULUS
+4. Registrasi terpadu (`/daftar` & `/register`) menetapkan peran
+   `job_seeker` atau `employer` sesuai whitelist                    -> LULUS
+5. Registrasi Pencari Kerja gagal (field kosong, nama spasi saja,
+   email invalid, password < 8, konfirmasi tidak cocok, nama > 255,
+   email duplikat) menolak tanpa menyimpan ke DB                    -> LULUS
+6. Registrasi Perusahaan gagal (field kosong, nama spasi saja,
+   email invalid, password < 8, konfirmasi tidak cocok, nama > 255,
+   email > 255, email duplikat) menolak tanpa menyimpan ke DB       -> LULUS
+7. Upaya manipulasi peran Admin (`admin`, `Admin`, `ADMIN`,
+   `administrator`, `superadmin`) ditolak pada semua endpoint publik
+   (`/daftar/pencari-kerja`, `/daftar/perusahaan`, `/daftar`,
+   `/register`, `/users`) dan tidak membuat akun                    -> LULUS
+8. Upaya manipulasi peran bertipe array (`role[]=admin`) pada
+   `/daftar/perusahaan` ditolak aman dengan error validasi          -> LULUS
+9. Upaya manipulasi peran bertipe array (`role[]=admin`) pada
+   `/daftar/pencari-kerja`                                          -> GAGAL (HTTP 500)
+10. Pengiriman `role=job_seeker` secara eksplisit pada
+    `/daftar/pencari-kerja`                                         -> GAGAL (Ditolak pesan Inggris)
+
+[B] Alur Login, Penetapan Peran, & Rate Limiting
+11. Login Pencari Kerja valid (`POST /masuk`, `role=job_seeker`)
+    mengautentikasi, merotasi session ID, dan mengarahkan ke
+    `/dashboard/pencari-kerja`                                      -> LULUS
+12. Login Perusahaan valid (`POST /masuk`, `role=employer`)
+    mengautentikasi, merotasi session ID, dan mengarahkan ke `/akun`
+    dengan tautan ke `/dashboard/perusahaan`                        -> LULUS (Catatan UX di Bagian 5)
+13. Login gagal (email tidak terdaftar / password salah / input
+    kosong) menampilkan pesan error tanpa membocorkan status akun
+    dan menjaga status guest                                        -> LULUS
+14. Login lintas peran (`job_seeker` via form `employer`, dan
+    `employer` via form `job_seeker`) ditolak dengan error umum     -> LULUS
+15. Login dengan `role=admin` (termasuk jika akun `admin` ada di DB)
+    ditolak oleh validasi publik                                    -> LULUS
+16. Pembatasan percobaan login (throttle) memblokir percobaan ke-6
+    dalam 1 menit dengan HTTP 429                                   -> LULUS
+
+[C] Logout & Akses Ulang Setelah Logout
+17. Logout Pencari Kerja (`POST /keluar`) meng-invalidate session,
+    merotasi CSRF token, mengalihkan ke `/masuk`, dan seluruh akses
+    ulang ke route terproteksi dialihkan kembali ke `/masuk`        -> LULUS
+18. Logout Perusahaan (`POST /keluar`) meng-invalidate session,
+    merotasi CSRF token, mengalihkan ke `/masuk`, dan seluruh akses
+    ulang ke route terproteksi dialihkan kembali ke `/masuk`        -> LULUS
+19. Guest memanggil `POST /keluar` dialihkan ke `/masuk`; metode
+    `GET /keluar` ditolak dengan HTTP 405 Method Not Allowed        -> LULUS
+
+[D] Pembatasan Akses Halaman Terbatas (Otorisasi)
+20. Guest mengakses `/akun`, `/profil`, `/dashboard/pencari-kerja*`,
+    `/lowongan`, `/dashboard/perusahaan*`, `/kelola-lowongan`
+    dialihkan ke `/masuk` (web) dan HTTP 401 (JSON)                 -> LULUS
+21. Pencari Kerja mengakses halaman miliknya (`/dashboard/pencari-kerja`,
+    `/dashboard/pencari-kerja/profil`, `/jaringan`, `/pesan`,
+    `/notifikasi`, `/lowongan`, `/profil`)                          -> LULUS (HTTP 200)
+22. Pencari Kerja mengakses halaman Perusahaan (`/dashboard/perusahaan`,
+    `/dashboard/perusahaan/profil` GET/PATCH, `/kelola-lowongan`)   -> LULUS (HTTP 403)
+23. Perusahaan mengakses halaman miliknya (`/dashboard/perusahaan`,
+    `/dashboard/perusahaan/profil`, `/kelola-lowongan`, `/profil`)  -> LULUS (HTTP 200)
+24. Perusahaan mengakses halaman Pencari Kerja (`/dashboard/pencari-kerja`,
+    `/dashboard/pencari-kerja/profil` GET/PATCH, `/jaringan`,
+    `/pesan`, `/notifikasi`, `/lowongan`)                           -> LULUS (HTTP 403)
+25. Sesi pengguna dengan role selain `job_seeker`/`employer` (mis.
+    `admin`) ditolak pada semua route khusus peran                  -> LULUS (HTTP 403)
+
+--------------------------------------------------------------------------------
+4. RINCIAN KEGAGALAN & LANGKAH REPRODUKSI
+--------------------------------------------------------------------------------
+[KEGAGALAN #1] Crash HTTP 500 pada `/daftar/pencari-kerja` jika `role` dikirim sebagai array
+- Lokasi    : `app/Http/Controllers/JobSeekerRegistrationController.php` (baris 33-34)
+- Dampak    : Permintaan registrasi dengan parameter `role[]=admin` menimbulkan
+              `ErrorException: Array to string conversion` (HTTP 500) alih-alih
+              respons validasi 302/422.
+- Hasil Uji : `PROBE1_ARRAY_ROLE_JOBSEEKER_STATUS=500`,
+              `ErrorException: Array to string conversion`.
+- Langkah Reproduksi:
+  1. Kirim HTTP `POST` ke `/daftar/pencari-kerja` dengan payload form/JSON:
+     `name=Test Array`, `email=arr@example.test`, `password=Rahasia123!`,
+     `password_confirmation=Rahasia123!`, dan `role[]=admin`.
+  2. Server mengeksekusi `(string) $request->input('role')` pada baris 34 sebelum
+     aturan validasi `string` dijalankan.
+  3. Server mengembalikan HTTP 500 (`Array to string conversion`).
+- Perbaikan yang Disarankan:
+  Tambahkan `$request->validate(['role' => ['sometimes', 'string']])` atau
+  periksa `is_string($request->input('role'))` sebelum melakukan `trim()`,
+  menyamai pola di `CompanyRegistrationController::store`.
+
+[KEGAGALAN #2] Inkonsistensi penolakan `role=job_seeker` pada `/daftar/pencari-kerja`
+- Lokasi    : `app/Http/Controllers/JobSeekerRegistrationController.php` (baris 43 & 54)
+- Dampak    : Baris 43 mengizinkan nilai `'job_seeker'`, namun baris 54 menetapkan
+              aturan `'role' => ['missing']` sehingga permintaan dengan
+              `role=job_seeker` tetap ditolak dengan pesan default berbahasa Inggris
+              (`"The role field must be missing."`), berbeda dengan `/daftar/perusahaan`
+              yang menerima `role=employer`.
+- Hasil Uji : `PROBE2_EXPLICIT_ROLE_JOBSEEKER_STATUS=302`,
+              `PROBE2_ERRORS=["The role field must be missing."]`.
+- Langkah Reproduksi:
+  1. Kirim HTTP `POST` ke `/daftar/pencari-kerja` dengan data valid ditambah
+     `role=job_seeker`.
+  2. Server mengarahkan kembali (302) dengan error validasi
+     `"The role field must be missing."` dan akun tidak dibuat.
+- Perbaikan yang Disarankan:
+  Hapus `'role' => ['missing']` pada baris 54 (karena validasi whitelist dan
+  penolakan Admin sudah ditangani di blok sebelumnya dan nilai database selalu
+  di-hardcode ke `UserRole::JOB_SEEKER->value`), atau sediakan pesan kustom
+  berbahasa Indonesia jika parameter `role` memang dilarang dikirim.
+
+--------------------------------------------------------------------------------
+5. TEMUAN YANG DAPAT DITINDAKLANJUTI (ACTIONABLE FINDINGS)
+--------------------------------------------------------------------------------
+1. [Medium - UX Redirect] Redirect login Perusahaan mengarah ke `/akun`, bukan langsung ke Dashboard Perusahaan
+   - Bukti : `config/auth.php` (`role_home_routes`) hanya memetakan
+     `User::ROLE_JOB_SEEKER => 'dashboard.job_seeker'`, belum memetakan
+     `User::ROLE_EMPLOYER => 'dashboard.employer'`. Selain itu,
+     `resources/views/partials/navbar-account.blade.php` baris 3 mengarahkan tautan
+     "Profil" milik perusahaan ke `account` (`/akun`).
+   - Tindak Lanjut: Tambahkan `User::ROLE_EMPLOYER => 'dashboard.employer'` pada
+     `config/auth.php` serta arahkan tautan navbar perusahaan ke `dashboard.employer`
+     jika alur yang diinginkan langsung menuju dashboard.
+
+2. [Low - UX Navigasi] Halaman `/masuk?role=employer` tidak menyediakan tautan daftar perusahaan
+   - Bukti : `resources/views/auth/login.blade.php` baris 71 (`@if ($role !== 'employer')`)
+     hanya menampilkan tautan pendaftaran untuk pencari kerja; `PROBE3`
+     mengonfirmasi `GET /masuk?role=employer` tidak memuat tautan `/daftar/perusahaan`.
+   - Tindak Lanjut: Tampilkan tautan `"Daftar sebagai perusahaan"` menuju
+     `route('employer.register')` ketika `$role === 'employer'`.
+
+3. [Low - UX Copy] Teks status registrasi perusahaan & fungsi JS lama belum diperbarui
+   - Bukti : `app/Http/Controllers/EmployerRegistrationController.php` baris 90 dan
+     `app/Http/Controllers/RegistrationController.php` baris 85 masih menampilkan
+     `"Silakan masuk saat fitur autentikasi tersedia."`, sementara `resources/views/home.blade.php`
+     fungsi `openAuthModal('masuk')` masih memiliki teks `"Fitur masuk sedang dipersiapkan..."`
+     (meski tombol navbar sudah memakai `openLoginRoleDialog`).
+   - Tindak Lanjut: Perbarui pesan status agar selaras dengan ketersediaan rute `/masuk`
+     (dan sesuaikan assertion pada `CompanyRegistrationTest.php` jika teks diubah),
+     serta bersihkan fungsi `openAuthModal('masuk')` yang sudah tidak terpakai.
+
+4. [Low - Security Hardening] Endpoint `POST /users` dan middleware `guest` pada rute `/daftar/*`
+   - Bukti : Di `routes/web.php`, `POST /users` (`UserController@store`) dapat diakses
+     publik tanpa middleware `auth` maupun `throttle`, dan `GET/POST /daftar/*` tidak
+     memiliki middleware `guest` (`PROBE4` menunjukkan user terautentikasi masih mendapat
+     HTTP 200 saat membuka form pendaftaran).
+   - Tindak Lanjut: Pastikan apakah `POST /users` memang ditujukan sebagai endpoint publik
+     atau perlu dibatasi/diberi `throttle`, serta pertimbangkan menambahkan middleware
+     `guest` pada rute registrasi publik jika pengguna yang sudah login tidak boleh
+     mendaftar ulang.
+
+--------------------------------------------------------------------------------
+6. FILE BARU YANG DIBUAT UNTUK SKM-41
+--------------------------------------------------------------------------------
+- `tests/Feature/AuthRegistrationAccessFlowTest.php`:
+  19 skenario feature test terpadu (352 assertions) yang memverifikasi seluruh
+  kriteria selesai tiket SKM-41.
+- `LAPORAN-PENGUJIAN-SKM-41.txt`:
+  Laporan skenario, hasil lulus/gagal, langkah reproduksi kegagalan, dan temuan
+  yang dapat ditindaklanjuti.
+================================================================================

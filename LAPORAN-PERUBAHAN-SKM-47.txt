@@ -1,0 +1,56 @@
+LAPORAN PERUBAHAN - TIKET SKM-47: BUAT FORMULIR PROFIL PERUSAHAAN
+
+Tanggal      : 2026-12-04
+Branch Aktif : Branch_Rama (tanpa buat/pindah branch, .env tidak disentuh)
+Commit Awal  : f3bcf14 -> pull 380235a -> merge origin/main 935a9a3 (ambil SKM-38)
+
+1. RINGKASAN PENGERJAAN
+- Sinkronisasi origin/main (fast-forward ke 935a9a3) untuk mengambil kontrak backend SKM-38 (CompanyProfileController, UpdateCompanyProfileRequest, CompanyProfile), SKM-39 (role:employer), dan SKM-44 (login/logout).
+- Menyempurnakan form profil perusahaan (resources/views/profile/company.blade.php) mengikuti tampilan MitraKerja, penanda wajib *, mode edit otomatis, validasi klien Bahasa Indonesia, loading state tombol, dan penghubungan ke SKM-38.
+- Menambahkan feature test khusus SKM-47 (CompanyProfileFormTest.php) serta build ulang aset Vite. Tidak ada form registrasi, lowongan, atau ubah backend.
+
+2. DAFTAR FILE YANG BERUBAH (DIBANDINGKAN COMMIT 935a9a3)
+
+[1] resources/views/profile/company.blade.php (DIUBAH | +476 / -34 baris)
+Tujuan: Halaman formulir profil perusahaan untuk akun employer.
+Perubahan:
+- <head> (baris 6): Tambah <meta name="csrf-token">.
+- Header & keterangan form (baris 22-33): Tambah keterangan "Kolom bertanda * wajib diisi." saat form aktif.
+- Banner error & sukses (baris 35-55): Tambah #company-profile-error (role="alert"), #company-profile-status (role="status"), dan tautan #reload-profile-button ("Muat Ulang Profil") pada error 503.
+- Definisi $fields & markup #company-profile-form (baris 57-189):
+  7 field sesuai SKM-38: wajib * (company_name, industry, address) dan opsional (contact_email, phone, website, description). Tambah placeholder, hint (<name>-hint), aria-required="true", aria-invalid, aria-describedby, dan novalidate pada <form>.
+- Tombol submit #company-profile-submit (baris 191-203): Tambah SVG spinner #company-profile-spinner dan label #company-profile-submit-label.
+- Script validasi & submit (baris 209-539):
+  Blok @if ($profileUnavailable ?? false): ubah teks tautan reload jadi "Memuat ulang..." saat diklik.
+  Blok @else: fungsi validateField, validateAll, setFieldError, isValidIndonesianPhone (08/+62, 9-15 digit), isValidHttpUrl, setLoadingState ("Menyimpan...", cegah submit ganda), dan handler submit dengan fetch() untuk respons 422 JSON, HTML redirect (DOMParser), 401/419/403/5xx, dan error jaringan tanpa hapus input.
+Alasan: Memenuhi validasi klien, tanda wajib *, loading submit, dan penanganan error ramah SKM-47 yang belum ada di view dasar SKM-38.
+Relasi: Memakai partials.auth-header & @vite; dirender oleh CompanyProfileController@edit (GET /dashboard/perusahaan/profil); submit ke PATCH /dashboard/perusahaan/profil (UpdateCompanyProfileRequest).
+
+[2] tests/Feature/CompanyProfileFormTest.php (BARU | 206 baris)
+Tujuan: Feature test otomatis kriteria selesai SKM-47 (SQLite in-memory).
+Isi: Kelas Tests\Feature\CompanyProfileFormTest dengan 6 test:
+- test_company_profile_form_renders_required_markers_and_skips_unrelated_forms
+- test_empty_required_fields_return_validation_errors_near_inputs_without_saving
+- test_invalid_contact_formats_return_specific_errors_and_preserve_inputs
+- test_saving_valid_profile_persists_via_skm38_and_prefills_on_reopen_and_partial_edit
+- test_ajax_fetch_contract_returns_422_json_on_validation_error_and_redirect_on_success
+- test_server_write_and_read_failures_render_friendly_error_and_preserve_input
+Alasan: Menguji alur form SKM-47 tanpa mengubah CompanyProfileTest.php milik SKM-38.
+Relasi: Menguji view profile/company.blade.php terhadap route employer.profile.edit dan employer.profile.update.
+
+[3] public/build/manifest.json (DIUBAH | +1 / -1 baris)
+Tujuan: Pemetaan entry @vite(['resources/css/app.css', 'resources/js/app.js']).
+Perubahan: Baris 3 berubah dari assets/app-BnmHrf50.css menjadi assets/app-j7-qs9aJ.css hasil kompilasi npm.cmd run build (Vite).
+Alasan: Kelas utility Tailwind baru di company.blade.php butuh build ulang aset CSS produksi.
+Relasi: Dibaca oleh directive @vite(...) pada seluruh halaman Blade.
+
+Catatan: desktop.ini file bawaan Windows diabaikan; file dokumentasi LAPORAN-PERUBAHAN-SKM-47.txt dan PROMPT-SKM-47.txt tidak masuk daftar kode.
+
+3. HASIL PENGUJIAN & BUILD
+- PHPUnit (php vendor/bin/phpunit): 114 tests, 925 assertions -> LULUS 100% (termasuk 7 test CompanyProfileTest & 6 test CompanyProfileFormTest).
+- Simulasi DOM JS (verify_company_js.mjs): LULUS (form kosong cegah kirim, email/telepon/URL invalid ditolak, loading + cegah submit ganda, error jaringan jaga input tetap utuh).
+- Pint & Vite Build: pint --test tests/Feature/CompanyProfileFormTest.php passed; npm.cmd run build sukses (769ms).
+- Browser Chrome DevTools MCP: tidak diuji (DevToolsActivePort tidak aktif).
+
+4. SARAN PESAN COMMIT
+feat(SKM-47): sempurnakan formulir profil perusahaan dan hubungkan ke SKM-38
