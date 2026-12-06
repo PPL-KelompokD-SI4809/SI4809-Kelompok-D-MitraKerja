@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class JobSeekerRegistrationTest extends TestCase
@@ -36,8 +40,37 @@ class JobSeekerRegistrationTest extends TestCase
         $this->assertArrayNotHasKey('password_confirmation', session()->getOldInput());
     }
 
-    public function test_registration_is_blocked_until_account_role_dependency_exists(): void
+
+    public function test_registration_creates_job_seeker_account_with_job_seeker_role(): void
     {
+        $response = $this->from(route('jobseeker.register'))->post(route('jobseeker.register.store'), [
+            'name' => 'Didit Aditya Rahman',
+            'email' => 'didit@example.test',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ]);
+
+        $response->assertRedirect(route('jobseeker.register'));
+        $response->assertSessionHas('status');
+        $this->assertDatabaseHas('users', [
+            'name' => 'Didit Aditya Rahman',
+            'email' => 'didit@example.test',
+            'role' => UserRole::JOB_SEEKER->value,
+        ]);
+
+        $user = User::where('email', 'didit@example.test')->first();
+        $this->assertNotNull($user);
+        $this->assertSame('job_seeker', $user->role);
+        $this->assertTrue($user->isJobSeeker());
+        $this->assertFalse($user->isEmployer());
+    }
+
+    public function test_registration_is_blocked_if_role_column_missing(): void
+    {
+        Schema::table('users', function ($table) {
+            $table->dropColumn('role');
+        });
+
         $response = $this->from(route('jobseeker.register'))->post(route('jobseeker.register.store'), [
             'name' => 'Didit Aditya Rahman',
             'email' => 'didit@example.test',
@@ -48,5 +81,31 @@ class JobSeekerRegistrationTest extends TestCase
         $response->assertRedirect(route('jobseeker.register'));
         $response->assertSessionHasErrors('registration');
         $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_registration_creates_a_job_seeker_who_can_log_in(): void
+    {
+        $registration = [
+            'name' => 'Test User',
+            'email' => 'jobseeker@example.test',
+            'password' => 'test-password-123',
+            'password_confirmation' => 'test-password-123',
+        ];
+        $this->from(route('jobseeker.register'))
+            ->post(route('jobseeker.register.store'), $registration + ['role' => 'admin'])
+            ->assertSessionHasErrors('role');
+        $this->assertDatabaseCount('users', 0);
+
+        $this->post(route('jobseeker.register.store'), $registration)
+            ->assertRedirect(route('jobseeker.register'))->assertSessionHasNoErrors();
+        $user = User::where('email', $registration['email'])->firstOrFail();
+        $this->assertSame(User::ROLE_JOB_SEEKER, $user->role);
+        $this->assertTrue(Hash::check($registration['password'], $user->password));
+        $this->post(route('login.store'), [
+            'role' => User::ROLE_JOB_SEEKER,
+            'email' => $registration['email'],
+            'password' => $registration['password'],
+        ])->assertRedirect(route('dashboard.job_seeker'));
+        $this->assertAuthenticatedAs($user);
     }
 }

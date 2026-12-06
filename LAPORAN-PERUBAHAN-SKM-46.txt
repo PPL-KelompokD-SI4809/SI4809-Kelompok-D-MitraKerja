@@ -1,0 +1,28 @@
+﻿LAPORAN PERUBAHAN SKM-46
+
+Judul: Pengujian Pembaruan Pengalaman Kerja dan Keterampilan Pencari Kerja
+
+Deskripsi:
+Menambahkan pengujian untuk memastikan data pengalaman kerja dan keterampilan pencari kerja dapat disimpan, diperbarui, dan ditampilkan kembali dengan benar.
+
+Perubahan:
+1. Menguji penyimpanan data pengalaman kerja.
+2. Menguji pembaruan data pengalaman kerja.
+3. Menguji penyimpanan dan pembaruan keterampilan.
+4. Memastikan data terbaru tersimpan di database.
+5. Memastikan halaman profil menampilkan data terbaru dan tidak menampilkan data lama.
+
+File yang diubah:
+- tests/Feature/JobSeekerProfileTest.php
+- LAPORAN-PERUBAHAN-SKM-46.txt
+
+Pengujian:
+Perintah: php artisan test
+
+Hasil:
+107 tests passed
+829 assertions
+0 failed
+
+Kesimpulan:
+Pengujian berhasil dilakukan. Pembaruan dan penampilan kembali data pengalaman kerja serta keterampilan telah terverifikasi.

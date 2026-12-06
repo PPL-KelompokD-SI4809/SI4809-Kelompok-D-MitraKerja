@@ -1,16 +1,121 @@
+
 <?php
 
+use App\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\CompanyRegistrationController;
+use App\Http\Controllers\JobSeekerProfileDetailController;
 use App\Http\Controllers\JobSeekerRegistrationController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
+
+// ============================================================
+// Route Publik (tanpa login)
+// ============================================================
 
 Route::get('/', function () {
     return view('home');
 })->name('home');
 
-Route::view('/masuk', 'auth.login')->name('login');
+Route::get('/masuk', [AuthenticatedSessionController::class, 'create'])->name('login');
 
+Route::post('/masuk', [AuthenticatedSessionController::class, 'store'])
+    ->middleware(['guest', 'throttle:5,1'])->name('login.store');
+Route::view('/akun', 'auth.account')->middleware('auth')->name('account');
+Route::post('/keluar', [AuthenticatedSessionController::class, 'destroy'])
+    ->middleware('auth')->name('logout');
+
+// Pencari Kerja Registration Routes
 Route::get('/daftar/pencari-kerja', [JobSeekerRegistrationController::class, 'create'])
     ->name('jobseeker.register');
 
 Route::post('/daftar/pencari-kerja', [JobSeekerRegistrationController::class, 'store'])
     ->name('jobseeker.register.store');
+
+// Perusahaan / Employer Registration Routes
+Route::get('/daftar/perusahaan', [CompanyRegistrationController::class, 'create'])
+    ->name('employer.register');
+
+Route::post('/daftar/perusahaan', [CompanyRegistrationController::class, 'store'])
+    ->name('employer.register.store');
+
+// Unified Public Registration Endpoint
+Route::post('/daftar', [RegistrationController::class, 'store'])
+    ->name('register.store');
+
+Route::post('/register', [RegistrationController::class, 'store'])
+    ->name('register');
+
+// Backend User Account Storage Endpoint (SKM-45)
+Route::post('/users', [UserController::class, 'store'])
+    ->name('users.store');
+
+// ============================================================
+// Route yang Memerlukan Login (auth)
+// SKM-39
+// ============================================================
+
+Route::middleware(['auth'])->group(function () {
+
+    // Profile routes
+    Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/profile', [ProfileController::class, 'show']);
+    Route::match(['put', 'patch'], '/profil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::match(['put', 'patch'], '/profile', [ProfileController::class, 'update']);
+
+    // ============================================================
+    // Route Khusus Pencari Kerja
+    // ============================================================
+
+    Route::middleware(['role:job_seeker'])->group(function () {
+        Route::get('/dashboard/pencari-kerja', [ProfileController::class, 'dashboardJobSeeker'])
+            ->name('dashboard.job_seeker');
+
+        foreach ([
+            'jaringan' => ['Jaringan Saya', 'Fitur koneksi antar pengguna belum tersedia.'],
+            'pesan' => ['Pesan', 'Fitur percakapan dengan perekrut belum tersedia.'],
+            'notifikasi' => ['Notifikasi', 'Pemberitahuan aktivitas akun belum tersedia.'],
+        ] as $slug => [$title, $description]) {
+            Route::view('/dashboard/pencari-kerja/'.$slug, 'dashboard.nav-section', compact('title', 'description'))
+                ->name('jobseeker.'.$slug);
+        }
+
+        Route::get('/dashboard/pencari-kerja/profil', [ProfileController::class, 'editJobSeeker'])
+            ->name('jobseeker.profile.edit');
+        Route::patch('/dashboard/pencari-kerja/profil', [ProfileController::class, 'updateJobSeeker'])
+            ->name('jobseeker.profile.update');
+        Route::patch('/dashboard/pencari-kerja/profil/bagian/{section}', [JobSeekerProfileDetailController::class, 'update'])
+            ->whereIn('section', array_keys(JobSeekerProfileDetailController::SECTIONS))->name('jobseeker.profile.section');
+        Route::post('/dashboard/pencari-kerja/profil/cv', [JobSeekerProfileDetailController::class, 'uploadCv'])
+            ->name('jobseeker.profile.cv.upload');
+        Route::get('/dashboard/pencari-kerja/profil/cv', [JobSeekerProfileDetailController::class, 'downloadCv'])
+            ->name('jobseeker.profile.cv.download');
+        Route::delete('/dashboard/pencari-kerja/profil/cv', [JobSeekerProfileDetailController::class, 'deleteCv'])
+            ->name('jobseeker.profile.cv.delete');
+
+        Route::get('/lowongan', function () {
+            return response()->json(['message' => 'Daftar lowongan untuk pencari kerja']);
+        })->name('lowongan.index');
+    });
+
+    // ============================================================
+    // Route Khusus Perusahaan
+    // ============================================================
+
+    Route::middleware(['role:employer'])->group(function () {
+        Route::get('/dashboard/perusahaan', function () {
+            return view('dashboard.employer');
+        })->name('dashboard.employer');
+
+        Route::get('/dashboard/perusahaan/profil', [CompanyProfileController::class, 'edit'])
+            ->name('employer.profile.edit');
+        Route::patch('/dashboard/perusahaan/profil', [CompanyProfileController::class, 'update'])
+            ->name('employer.profile.update');
+
+        Route::get('/kelola-lowongan', function () {
+            return response()->json(['message' => 'Kelola lowongan untuk perusahaan']);
+        })->name('kelola-lowongan.index');
+    });
+});

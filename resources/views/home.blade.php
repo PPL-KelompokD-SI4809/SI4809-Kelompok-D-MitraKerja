@@ -4,441 +4,276 @@
 
 @section('content')
 
-{{-- ============================================================ --}}
-{{-- 1. HERO SECTION (Konsep JejakKota: Full Hero Background +   --}}
-{{--    Dark Navy Overlay & Palet Resmi Kementerian)              --}}
-{{-- ============================================================ --}}
-<section id="hero"
-         class="relative bg-[#071324] overflow-hidden border-b border-gray-900/40">
+@php
+    $lowonganList = [
+        [
+            'id'         => 1,
+            'perusahaan' => 'PT Nusantara Jaya',
+            'logo'       => 'nusantara-jaya',
+            'initials'   => 'NJ',
+            'posted_days_ago' => 1,
+            'lokasi'     => 'Jakarta Selatan',
+            'posisi'     => 'Staff Administrasi',
+            'tipe'       => 'Full Time',
+            'sistem'     => 'On-site',
+            'gaji'       => 'Rp 5.500.000 – Rp 7.000.000',
+            'pendidikan' => 'D3 / S1 Semua Jurusan',
+            'pengalaman' => 'Minimal 1 tahun',
+            'deskripsi'  => 'Mengelola dokumen administrasi kantor, pengarsipan berkas digital, pembuatan surat resmi, serta rekonsiliasi data operasional harian perusahaan.',
+        ],
+        [
+            'id'         => 2,
+            'perusahaan' => 'PT Solusi Digital',
+            'logo'       => 'solusi-digital',
+            'initials'   => 'SD',
+            'posted_days_ago' => 2,
+            'lokasi'     => 'Bandung',
+            'posisi'     => 'IT Support',
+            'tipe'       => 'Full Time',
+            'sistem'     => 'Hybrid',
+            'gaji'       => 'Rp 6.000.000 – Rp 8.500.000',
+            'pendidikan' => 'D3 / S1 Teknik Informatika / Sistem Informasi',
+            'pengalaman' => 'Minimal 1–2 tahun',
+            'deskripsi'  => 'Bertanggung jawab atas pemeliharaan perangkat keras, jaringan LAN/WLAN, troubleshooting sistem operasi, instalasi software, dan bantuan teknis internal.',
+        ],
+        [
+            'id'         => 3,
+            'perusahaan' => 'PT Karya Mandiri',
+            'logo'       => 'karya-mandiri',
+            'initials'   => 'KM',
+            'posted_days_ago' => 3,
+            'lokasi'     => 'Surabaya',
+            'posisi'     => 'Marketing Officer',
+            'tipe'       => 'Part Time',
+            'sistem'     => 'Hybrid',
+            'gaji'       => 'Rp 5.000.000 – Rp 7.500.000 + Insentif',
+            'pendidikan' => 'SMA / SMK / D3 / S1',
+            'pengalaman' => 'Fresh Graduate dipersilakan',
+            'deskripsi'  => 'Mengembangkan strategi pemasaran produk, menjalin komunikasi dengan klien potensial, menyusun penawaran bisnis, dan mencapai target penjualan perusahaan.',
+        ],
+        [
+            'id'         => 4,
+            'perusahaan' => 'PT Sumber Rezeki',
+            'logo'       => 'sumber-rezeki',
+            'initials'   => 'SR',
+            'posted_days_ago' => 5,
+            'lokasi'     => 'Yogyakarta',
+            'posisi'     => 'Operator Produksi',
+            'tipe'       => 'Full Time',
+            'sistem'     => 'Shift',
+            'gaji'       => 'Rp 4.000.000 – Rp 5.200.000',
+            'pendidikan' => 'SMA / SMK Sederajat',
+            'pengalaman' => 'Tidak diutamakan (Pelatihan disediakan)',
+            'deskripsi'  => 'Mengoperasikan mesin manufaktur sesuai SOP keselamatan kerja (K3), melakukan pemeriksaan kualitas barang hasil produksi, dan pelaporan harian.',
+        ],
+    ];
+@endphp
 
-    {{-- Foto Gedung Kementerian Ketenagakerjaan RI (Resolusi Tinggi & Tajam) --}}
-    <div class="absolute inset-0 pointer-events-none z-0 overflow-hidden">
-        <img src="{{ asset('images/kemnaker-hero-bg.jpg') }}"
-             alt="Gedung Kementerian Ketenagakerjaan Republik Indonesia"
-             class="w-full h-full object-cover object-center"
-             loading="eager">
-        {{-- Gradient Overlay Ala Konsep JejakKota (Disesuaikan ke Color Palette Kemnaker: Deep Navy) --}}
-        <div class="absolute inset-0 bg-gradient-to-r from-[#071324]/95 via-[#071324]/80 to-[#071324]/40"></div>
-        {{-- Gradient Halus Bawah --}}
-        <div class="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#071324]/50 to-transparent"></div>
-    </div>
 
-    {{-- Konten Utama Hero --}}
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-12 sm:py-16 lg:py-20">
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+@php
+    $viewer = auth()->user();
+    $canEditProfile = $viewer?->isJobSeeker();
+    $profileUrl = $canEditProfile ? route('jobseeker.profile.edit') : route('jobseeker.register');
+    $profileLinks = [
+        ['#data-diri', 'Data Diri', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 21v-2a7 7 0 0 1 14 0v2'],
+        ['#experience', 'Pengalaman Kerja', 'M4 7h16v13H4zM9 7V4h6v3M4 13h16m-8 0v2'],
+        ['#cv', 'Unggah CV', 'M6 3h8l4 4v14H6zM14 3v5h4m-9 5h6m-6 4h6'],
+    ];
+    $steps = [
+        ['Lengkapi Profil', 'Tambahkan data diri, pendidikan, pengalaman kerja, dan keahlian.', 'Buka Profil', $canEditProfile ? $profileUrl : '#lengkapi-profil'],
+        ['Unggah CV', 'Tambahkan CV untuk melengkapi profil Anda.', 'Unggah CV', $canEditProfile ? $profileUrl.'#cv' : $profileUrl],
+        ['Temukan Lowongan', 'Cari sendiri berdasarkan posisi, perusahaan, atau lokasi.', 'Cari Lowongan', '#lowongan-terbaru'],
+    ];
+@endphp
 
-            {{-- Kolom Kiri: Teks & Search Bar --}}
-            <div class="max-w-2xl">
+<section id="hero" class="landing-hero relative isolate overflow-hidden bg-[#0055DF] text-white">
+    <div class="landing-shell landing-hero-grid">
+        <div class="landing-hero-copy">
+            <h1>
+                <span class="block">Peluang Kerja untuk</span>
+                <span class="block">Masa Depan yang</span>
+                <span class="block">Lebih Baik</span>
+            </h1>
+            <p>Temukan pekerjaan yang sesuai dengan keahlian dan minat Anda.</p>
 
-                {{-- Eyebrow / Tagline Resmi --}}
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-semibold tracking-wider uppercase mb-3.5">
-                    <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
-                    PLATFORM RESMI KEMENTERIAN KETENAGAKERJAAN
-                </div>
-
-                {{-- Judul Utama --}}
-                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-[1.16] tracking-tight mb-3">
-                    Peluang Kerja untuk<br>
-                    <span class="text-[#38BDF8]">Masa Depan yang Lebih Baik</span>
-                </h1>
-
-                {{-- Deskripsi --}}
-                <p class="text-xs sm:text-sm lg:text-[15px] text-slate-200 leading-relaxed max-w-xl mb-6">
-                    Temukan pekerjaan yang sesuai dengan keahlian dan minat Anda, dan wujudkan karir impian bersama MitraKerja.
-                </p>
-
-                {{-- Search Bar MitraKerja (Dipertahankan Fungsional & Nyaman Sesuai Permintaan) --}}
-                <div class="max-w-xl">
-                    <form id="hero-search-form"
-                          onsubmit="handleSearch(event)"
-                          class="flex items-center bg-white rounded-2xl shadow-[0_10px_35px_rgba(0,0,0,0.35)] p-1.5 focus-within:ring-4 focus-within:ring-blue-500/30 transition-all border border-white/20">
-                        {{-- Icon --}}
-                        <div class="pl-3.5 pr-1.5 text-gray-400 flex items-center flex-shrink-0">
-                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                            </svg>
-                        </div>
-                        {{-- Input --}}
-                        <input type="text"
-                               id="search-input"
-                               name="q"
-                               placeholder="Cari lowongan, posisi, atau perusahaan..."
-                               autocomplete="off"
-                               oninput="handleLiveFilter(this.value)"
-                               class="flex-grow text-xs sm:text-sm text-[#0B1A30] placeholder-gray-400 bg-transparent py-2.5 px-2 focus:outline-none min-w-0 font-medium">
-                        {{-- Clear button --}}
-                        <button type="button"
-                                id="btn-clear-search"
-                                onclick="clearSearch()"
-                                class="hidden p-1 mr-1 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition cursor-pointer flex-shrink-0"
-                                title="Hapus pencarian">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                            </svg>
-                        </button>
-                        {{-- Tombol Cari --}}
-                        <button type="submit"
-                                class="px-6 py-2.5 bg-[#0062E3] hover:bg-blue-700 active:scale-95 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-md transition flex-shrink-0 cursor-pointer">
-                            Cari
-                        </button>
-                    </form>
-
-                    {{-- Pencarian Populer --}}
-                    <div class="flex items-center gap-2 mt-3 flex-wrap text-xs text-slate-300">
-                        <span class="text-slate-400">Pencarian populer:</span>
-                        <button type="button" onclick="quickSearch('Staff Administrasi')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 text-slate-200 transition cursor-pointer">Staff Administrasi</button>
-                        <button type="button" onclick="quickSearch('IT Support')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 text-slate-200 transition cursor-pointer">IT Support</button>
-                        <button type="button" onclick="quickSearch('Marketing')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 text-slate-200 transition cursor-pointer">Marketing</button>
-                        <button type="button" onclick="quickSearch('Operator Produksi')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 text-slate-200 transition cursor-pointer">Operator Produksi</button>
-                    </div>
-                </div>
-
-            </div>
-
-            {{-- Kolom Kanan: Floating Landmark Badge (Sesuai Konsep JejakKota "LOKASI JEJAK: Gedung Sate") --}}
-        <div class="hidden lg:flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#0B1A30]/90 border border-white/15 shadow-2xl text-white flex-shrink-0 mb-1">
-                <div class="w-9 h-9 rounded-xl bg-blue-500/25 border border-blue-400/30 flex items-center justify-center text-blue-400 flex-shrink-0">
-                    <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                    </svg>
-                </div>
-                <div class="text-left leading-tight">
-                    <p class="text-[10px] text-blue-300 uppercase font-semibold tracking-wider">KANTOR PUSAT</p>
-                    <p class="text-xs font-bold text-white">Gedung Kemnaker RI, Jakarta</p>
-                </div>
-            </div>
-
-        </div>
-    </div>
-</section>
-
-{{-- ============================================================ --}}
-{{-- 2. CARA KERJA MITRAKERJA                                     --}}
-{{-- ============================================================ --}}
-<section id="cara-kerja" class="py-12 sm:py-16 bg-white border-b border-gray-100/80 relative overflow-hidden">
-
-    {{-- Aksen Dekoratif Background --}}
-    <div class="absolute inset-0 pointer-events-none" aria-hidden="true">
-        {{-- Dot grid sudut kanan atas --}}
-        <div class="absolute top-8 right-10 opacity-[0.08]" style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;">
-            @for($i=0;$i<20;$i++)<div class="w-1.5 h-1.5 rounded-full bg-[#0062E3]"></div>@endfor
-        </div>
-        {{-- Dot grid sudut kiri bawah --}}
-        <div class="absolute bottom-12 left-10 opacity-[0.06]" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;">
-            @for($i=0;$i<12;$i++)<div class="w-1.5 h-1.5 rounded-full bg-[#0062E3]"></div>@endfor
-        </div>
-        {{-- Soft glow --}}
-        <div class="absolute -top-20 right-1/4 w-72 h-72 rounded-full bg-blue-200/30 blur-2xl"></div>
-        <div class="absolute -bottom-16 left-1/3 w-56 h-56 rounded-full bg-amber-100/25 blur-2xl"></div>
-    </div>
-
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-
-        {{-- Header --}}
-        <div class="text-center mb-10">
-            <p class="text-[11px] font-bold text-[#0062E3] uppercase tracking-widest mb-2">
-                CARA KERJA MITRAKERJA
-            </p>
-            <h2 class="text-2xl sm:text-3xl lg:text-[34px] font-extrabold text-[#0B1A30] tracking-tight leading-tight">
-                Langkah Mudah Menuju Peluang Kerja
-            </h2>
-            <p class="text-sm text-[#64748B] mt-2 max-w-lg mx-auto">Tiga langkah sederhana untuk memulai perjalanan karier Anda bersama MitraKerja.</p>
+            <form id="hero-search-form" onsubmit="handleSearch(event)" role="search"
+                  class="flex min-h-13 items-center gap-2 rounded-xl bg-white p-1.5 text-[#0B1A30] focus-within:ring-3 focus-within:ring-sky-200">
+                <svg class="ml-2 size-5 shrink-0 text-[#294777]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>
+                </svg>
+                <label class="sr-only" for="search-input">Cari lowongan, posisi, atau perusahaan</label>
+                <input id="search-input" name="q" type="search" autocomplete="off" placeholder="Cari lowongan, posisi, atau perusahaan"
+                       oninput="handleLiveFilter(this.value)"
+                       class="min-w-0 flex-1 py-2 text-sm font-medium text-[#0B1A30] outline-none placeholder:text-[#3D5277] [&::-webkit-search-cancel-button]:appearance-none">
+                <button id="btn-clear-search" type="button" onclick="clearSearch()" aria-label="Hapus pencarian"
+                        class="hidden min-h-9 min-w-8 cursor-pointer rounded-md text-[#294777] hover:bg-blue-50">
+                    <svg class="mx-auto size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+                <button type="submit" class="min-h-10 shrink-0 cursor-pointer rounded-lg bg-[#0055DF] px-5 text-sm font-bold text-white hover:bg-[#0046B7] sm:px-8">Cari</button>
+            </form>
         </div>
 
-        {{-- 3 Langkah --}}
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-
-            {{-- Langkah 01 --}}
-            <div class="relative z-10 bg-white rounded-2xl border border-gray-200 shadow-[0_4px_20px_rgba(0,0,0,0.05)] hover:shadow-xl hover:border-blue-300 transition-all duration-300 p-6 sm:p-7 text-center group cursor-default">
-                <div class="w-14 h-14 rounded-2xl bg-[#EBF3FF] flex items-center justify-center mx-auto mb-5 border border-blue-100">
-                    <svg class="w-7 h-7 text-[#0062E3]" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
-                    </svg>
-                </div>
-                <span class="inline-block text-xs font-bold text-[#0062E3] bg-[#EBF3FF] px-3 py-1 rounded-full mb-3 tracking-wide">LANGKAH 01</span>
-                <h3 class="text-base sm:text-lg font-extrabold text-[#0B1A30] mb-2">Lengkapi Profil</h3>
-                <p class="text-xs sm:text-sm text-[#64748B] leading-relaxed">
-                    Buat profil Anda dengan data diri, keahlian, dan pengalaman kerja.
-                </p>
-            </div>
-
-            {{-- Langkah 02 --}}
-            <div class="relative z-10 bg-white rounded-2xl border border-gray-200 shadow-[0_4px_20px_rgba(0,0,0,0.05)] hover:shadow-xl hover:border-amber-300 transition-all duration-300 p-6 sm:p-7 text-center group cursor-default">
-                <div class="w-14 h-14 rounded-2xl bg-[#FEF6E6] flex items-center justify-center mx-auto mb-5 border border-amber-100">
-                    <svg class="w-7 h-7 text-[#F59E0B]" viewBox="0 0 24 24" fill="currentColor">
-                        <path fill-rule="evenodd" d="M10 2a8 8 0 1 0 5.293 14.707l5 5a1 1 0 0 0 1.414-1.414l-5-5A8 8 0 0 0 10 2zm-6 8a6 6 0 1 1 12 0 6 6 0 0 1-12 0z" clip-rule="evenodd"/>
-                    </svg>
-                </div>
-                <span class="inline-block text-xs font-bold text-[#F59E0B] bg-[#FEF6E6] px-3 py-1 rounded-full mb-3 tracking-wide">LANGKAH 02</span>
-                <h3 class="text-base sm:text-lg font-extrabold text-[#0B1A30] mb-2">Pencocokan Otomatis</h3>
-                <p class="text-xs sm:text-sm text-[#64748B] leading-relaxed">
-                    Sistem kami akan mencocokkan profil Anda dengan lowongan yang tersedia.
-                </p>
-            </div>
-
-            {{-- Langkah 03 --}}
-            <div class="relative z-10 bg-white rounded-2xl border border-gray-200 shadow-[0_4px_20px_rgba(0,0,0,0.05)] hover:shadow-xl hover:border-emerald-300 transition-all duration-300 p-6 sm:p-7 text-center group cursor-default">
-                <div class="w-14 h-14 rounded-2xl bg-[#E8F8F0] flex items-center justify-center mx-auto mb-5 border border-emerald-100">
-                    <svg class="w-7 h-7 text-[#10B981]" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/>
-                    </svg>
-                </div>
-                <span class="inline-block text-xs font-bold text-[#10B981] bg-[#E8F8F0] px-3 py-1 rounded-full mb-3 tracking-wide">LANGKAH 03</span>
-                <h3 class="text-base sm:text-lg font-extrabold text-[#0B1A30] mb-2">Peluang Kerja</h3>
-                <p class="text-xs sm:text-sm text-[#64748B] leading-relaxed">
-                    Dapatkan rekomendasi lowongan terbaik sesuai dengan kriteria Anda.
-                </p>
-            </div>
-
+        <div class="landing-hero-art" aria-hidden="true">
+            <img src="{{ asset('images/landing-career-portrait.webp') }}" width="1060" height="1002" alt="" fetchpriority="high">
         </div>
     </div>
 </section>
 
-{{-- ============================================================ --}}
-{{-- 3. LOWONGAN TERBARU (Spacing Rapat & Compact)                --}}
-{{-- ============================================================ --}}
-<section id="lowongan-terbaru" class="py-8 sm:py-10 bg-[#F8FAFC] relative overflow-hidden">
-
-    {{-- Aksen Dekoratif Background --}}
-    <div class="absolute inset-0 pointer-events-none" aria-hidden="true">
-        {{-- Dot grid sudut kiri atas --}}
-        <div class="absolute top-10 left-8 opacity-[0.07]" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;">
-            @for($i=0;$i<16;$i++)<div class="w-1.5 h-1.5 rounded-full bg-[#0B1A30]"></div>@endfor
-        </div>
-        {{-- Dot grid sudut kanan bawah --}}
-        <div class="absolute bottom-8 right-10 opacity-[0.06]" style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;">
-            @for($i=0;$i<15;$i++)<div class="w-1.5 h-1.5 rounded-full bg-[#0062E3]"></div>@endfor
-        </div>
-        {{-- Soft glow --}}
-        <div class="absolute -top-20 left-1/3 w-80 h-80 rounded-full bg-blue-100/25 blur-2xl"></div>
-        <div class="absolute -bottom-16 right-1/4 w-60 h-60 rounded-full bg-sky-100/30 blur-2xl"></div>
-    </div>
-
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-
-        {{-- Header & Badge & Lihat Semua --}}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div>
-                <p class="text-[11px] font-bold text-[#334155] uppercase tracking-widest mb-1">
-                    LOWONGAN TERBARU
-                </p>
-                <div class="flex items-center gap-2.5 flex-wrap">
-                    <h2 class="text-2xl sm:text-3xl font-extrabold text-[#0B1A30] tracking-tight">
-                        Temukan Peluang Kerja
-                    </h2>
-                    <span id="job-count-badge"
-                          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EBF3FF] text-[#0062E3] border border-blue-100">
-                        4 Lowongan
-                    </span>
+<section id="lengkapi-profil" class="landing-profile">
+    <div class="landing-shell landing-profile-grid">
+        <div class="landing-profile-art">
+            <div class="landing-profile-card">
+                <p class="text-sm font-bold text-[#40547A] sm:text-base">Contoh profil</p>
+                <img class="landing-avatar" src="{{ asset('images/landing-profile-avatar.webp') }}" width="320" height="320" alt="" loading="lazy">
+                <p class="mt-3 text-center text-xl leading-tight font-extrabold tracking-tight text-[#0B1022] sm:text-2xl">Dewi Anggraini</p>
+                <p class="mt-1 text-center text-sm font-semibold text-[#40547A]">Pencari Kerja</p>
+                <div class="landing-profile-lines" aria-hidden="true">
+                    @foreach ([$profileLinks[0][2], $profileLinks[1][2], 'M2 9l10-5 10 5-10 5zm4 2v5c3 3 9 3 12 0v-5'] as $path)
+                        <div>
+                            @include('partials.navbar-icon', ['path' => $path])
+                            <span></span>
+                        </div>
+                    @endforeach
                 </div>
             </div>
-            <button type="button"
-                    onclick="resetAllFilters()"
-                    class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#0062E3] hover:text-blue-800 transition group cursor-pointer flex-shrink-0">
-                Lihat Semua Lowongan
-                <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-                </svg>
-            </button>
+
+            @if (! $viewer || $canEditProfile)
+                @foreach ($profileLinks as [$fragment, $label, $path])
+                    <a href="{{ $profileUrl }}{{ $canEditProfile ? $fragment : '' }}" class="landing-profile-chip">
+                        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-[#E8F2FF] text-[#0055DF]">
+                            @include('partials.navbar-icon', ['path' => $path])
+                        </span>
+                        {{ $label }}
+                        <svg class="ml-auto size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                    </a>
+                @endforeach
+            @endif
         </div>
 
-        {{-- Filter Dropdown --}}
-        <div class="flex flex-wrap items-center gap-2 mb-5">
-            <span class="text-xs text-gray-500 font-medium">Filter :</span>
-
-            <button type="button"
-                    onclick="filterByTag('all')"
-                    data-tag="all"
-                    class="filter-btn inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold bg-[#0062E3] text-white shadow-xs transition cursor-pointer">
-                Semua
-                <svg class="w-3 h-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
-                </svg>
-            </button>
-
-            <button type="button"
-                    onclick="filterByTag('Full Time')"
-                    data-tag="Full Time"
-                    class="filter-btn inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:border-[#0062E3] hover:text-[#0062E3] transition cursor-pointer shadow-xs">
-                Full Time
-                <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
-                </svg>
-            </button>
-
-            <button type="button"
-                    onclick="filterByTag('Onsite')"
-                    data-tag="Onsite"
-                    class="filter-btn inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:border-[#0062E3] hover:text-[#0062E3] transition cursor-pointer shadow-xs">
-                Onsite
-                <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
-                </svg>
-            </button>
-
-            <button type="button"
-                    onclick="filterByTag('Hybrid')"
-                    data-tag="Hybrid"
-                    class="filter-btn inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:border-[#0062E3] hover:text-[#0062E3] transition cursor-pointer shadow-xs">
-                Hybrid
-                <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
-                </svg>
-            </button>
-
-            <button type="button"
-                    onclick="filterByTag('Shift')"
-                    data-tag="Shift"
-                    class="filter-btn inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:border-[#0062E3] hover:text-[#0062E3] transition cursor-pointer shadow-xs">
-                Shift
-                <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
-                </svg>
-            </button>
+        <div class="landing-profile-copy">
+            <h2 class="landing-heading text-[#0055DF]">Lengkapi Profil</h2>
+            <p class="landing-description">Tampilkan keahlian, pengalaman, dan CV Anda dalam satu profil.</p>
+            @if (! $viewer || $canEditProfile)
+                <a class="landing-button mt-6" href="{{ $profileUrl }}">{{ $canEditProfile ? 'Buka Profil' : 'Daftar Sekarang' }}</a>
+            @endif
         </div>
+    </div>
+</section>
 
-        {{-- Data Lowongan --}}
-        @php
-            $lowonganList = [
-                [
-                    'id'         => 1,
-                    'perusahaan' => 'PT Nusantara Jaya',
-                    'logo'       => 'nusantara-jaya',
-                    'lokasi'     => 'Jakarta Selatan',
-                    'posisi'     => 'Staff Administrasi',
-                    'tipe'       => 'Full Time',
-                    'sistem'     => 'On-site',
-                    'gaji'       => 'Rp 5.500.000 – Rp 7.000.000',
-                    'pendidikan' => 'D3 / S1 Semua Jurusan',
-                    'pengalaman' => 'Minimal 1 tahun',
-                    'deskripsi'  => 'Mengelola dokumen administrasi kantor, pengarsipan berkas digital, pembuatan surat resmi, serta rekonsiliasi data operasional harian perusahaan.',
-                ],
-                [
-                    'id'         => 2,
-                    'perusahaan' => 'PT Solusi Digital',
-                    'logo'       => 'solusi-digital',
-                    'lokasi'     => 'Bandung',
-                    'posisi'     => 'IT Support',
-                    'tipe'       => 'Full Time',
-                    'sistem'     => 'Hybrid',
-                    'gaji'       => 'Rp 6.000.000 – Rp 8.500.000',
-                    'pendidikan' => 'D3 / S1 Teknik Informatika / Sistem Informasi',
-                    'pengalaman' => 'Minimal 1–2 tahun',
-                    'deskripsi'  => 'Bertanggung jawab atas pemeliharaan perangkat keras, jaringan LAN/WLAN, troubleshooting sistem operasi, instalasi software, dan bantuan teknis internal.',
-                ],
-                [
-                    'id'         => 3,
-                    'perusahaan' => 'PT Karya Mandiri',
-                    'logo'       => 'karya-mandiri',
-                    'lokasi'     => 'Surabaya',
-                    'posisi'     => 'Marketing Officer',
-                    'tipe'       => 'Part Time',
-                    'sistem'     => 'Hybrid',
-                    'gaji'       => 'Rp 5.000.000 – Rp 7.500.000 + Insentif',
-                    'pendidikan' => 'SMA / SMK / D3 / S1',
-                    'pengalaman' => 'Fresh Graduate dipersilakan',
-                    'deskripsi'  => 'Mengembangkan strategi pemasaran produk, menjalin komunikasi dengan klien potensial, menyusun penawaran bisnis, dan mencapai target penjualan perusahaan.',
-                ],
-                [
-                    'id'         => 4,
-                    'perusahaan' => 'PT Sumber Rezeki',
-                    'logo'       => 'sumber-rezeki',
-                    'lokasi'     => 'Yogyakarta',
-                    'posisi'     => 'Operator Produksi',
-                    'tipe'       => 'Full Time',
-                    'sistem'     => 'Shift',
-                    'gaji'       => 'Rp 4.000.000 – Rp 5.200.000',
-                    'pendidikan' => 'SMA / SMK Sederajat',
-                    'pengalaman' => 'Tidak diutamakan (Pelatihan disediakan)',
-                    'deskripsi'  => 'Mengoperasikan mesin manufaktur sesuai SOP keselamatan kerja (K3), melakukan pemeriksaan kualitas barang hasil produksi, dan pelaporan harian.',
-                ],
-            ];
-        @endphp
+<section id="lowongan-terbaru" class="landing-jobs">
+    <div class="landing-shell">
+        <div class="text-center">
+            <h2 class="landing-heading">Temukan Peluang Kerja</h2>
+            <p class="landing-description">Jelajahi lowongan berdasarkan posisi dan lokasi.</p>
+            <p class="mt-2 text-xs font-medium text-[#526587]">Contoh lowongan</p>
+        </div>
+        <p id="job-count-badge" role="status" class="sr-only">{{ count($lowonganList) }} Lowongan</p>
 
-        {{-- Grid Kartu Lowongan --}}
-        <div id="job-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            @foreach ($lowonganList as $item)
-                <div class="job-card bg-white rounded-xl border border-gray-200 shadow-[0_2px_12px_rgba(0,0,0,0.06)] hover:shadow-xl hover:border-blue-400 hover:-translate-y-1 transition-all duration-200 flex flex-col cursor-pointer group"
-                     data-id="{{ $item['id'] }}"
-                     data-title="{{ strtolower($item['posisi']) }}"
-                     data-company="{{ strtolower($item['perusahaan']) }}"
-                     data-location="{{ strtolower($item['lokasi']) }}"
-                     data-tags="{{ $item['tipe'] }},{{ $item['sistem'] }}"
-                     onclick="openJobDetailModal({{ json_encode($item, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }})">
-
-                    <div class="p-4 flex-grow">
-                        {{-- Logo & Nama Perusahaan --}}
-                        <div class="flex items-center gap-2.5 mb-3">
-                            <div class="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-white border border-gray-100 shadow-xs flex items-center justify-center">
-                                <img src="{{ asset('images/company-' . $item['logo'] . '.png') }}"
-                                     alt="Logo {{ $item['perusahaan'] }}"
-                                     class="w-full h-full object-contain">
-                            </div>
-                            <div class="min-w-0">
-                                <p class="text-xs font-bold text-[#0F172A] truncate leading-tight">
-                                    {{ $item['perusahaan'] }}
-                                </p>
-                                <div class="flex items-center gap-1 text-[11px] text-gray-500 mt-0.5">
-                                    <svg class="w-3 h-3 text-gray-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                        <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
-                                    </svg>
-                                    <span class="truncate">{{ $item['lokasi'] }}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- Posisi --}}
-                        <h3 class="text-sm sm:text-[15px] font-extrabold text-[#0B1A30] leading-snug">
-                            {{ $item['posisi'] }}
-                        </h3>
-                    </div>
-
-                    {{-- Footer Card: Badge & Tombol --}}
-                    <div class="px-4 pb-4 pt-2.5 border-t border-gray-50 flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-[#EBF3FF] text-[#0062E3]">
-                                {{ $item['tipe'] }}
-                            </span>
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-[#EBF3FF] text-[#0062E3]">
-                                {{ $item['sistem'] }}
-                            </span>
-                        </div>
-                        <div class="w-6 h-6 rounded-full bg-[#EBF3FF] text-[#0062E3] group-hover:bg-[#0062E3] group-hover:text-white flex items-center justify-center transition-colors flex-shrink-0">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-                            </svg>
-                        </div>
-                    </div>
-
-                </div>
+        <div id="job-filters" class="mt-5 hidden flex-wrap gap-2" role="group" aria-label="Filter lowongan">
+            @foreach (['all' => 'Semua', 'Full Time' => 'Full Time', 'On-site' => 'On-site', 'Hybrid' => 'Hybrid', 'Shift' => 'Shift'] as $tag => $label)
+                <button type="button" data-tag="{{ $tag }}" aria-pressed="{{ $tag === 'all' ? 'true' : 'false' }}"
+                        onclick="filterByTag(this.dataset.tag)" class="filter-btn cursor-pointer rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-[#294777] hover:border-[#0055DF] aria-pressed:border-[#0055DF] aria-pressed:bg-[#0055DF] aria-pressed:text-white">{{ $label }}</button>
             @endforeach
         </div>
 
-        {{-- Empty state --}}
-        <div id="no-jobs-found" class="hidden mt-4 text-center py-10 bg-white rounded-xl border border-gray-200/80">
-            <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-blue-50 flex items-center justify-center text-[#0062E3]">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-            </div>
-            <h3 class="text-base font-bold text-gray-900 mb-1">Lowongan Tidak Ditemukan</h3>
-            <p class="text-xs text-gray-500 mb-3 max-w-md mx-auto">
-                Tidak ada lowongan dengan kata kunci "<span id="empty-query-text" class="font-semibold text-gray-800"></span>".
-            </p>
-            <button type="button"
-                    onclick="resetAllFilters()"
-                    class="px-5 py-2 rounded-lg bg-[#0062E3] text-white text-xs font-semibold hover:bg-blue-700 transition cursor-pointer">
-                Tampilkan Semua Lowongan
-            </button>
+        <div id="job-grid" class="landing-job-grid">
+            @foreach ($lowonganList as $item)
+                <article class="job-card landing-job-card"
+                         data-title="{{ strtolower($item['posisi']) }}"
+                         data-company="{{ strtolower($item['perusahaan']) }}"
+                         data-location="{{ strtolower($item['lokasi']) }}"
+                         data-tags="{{ $item['tipe'] }},{{ $item['sistem'] }}">
+                    <div class="landing-job-surface">
+                        <div class="flex items-center gap-3">
+                            <span class="landing-company-mark" aria-hidden="true">{{ $item['initials'] }}</span>
+                            <div class="min-w-0">
+                                <p class="text-sm leading-tight font-medium text-[#0B1022] sm:text-base">{{ $item['perusahaan'] }}</p>
+                                <p class="mt-1 text-xs leading-tight text-slate-600">{{ $item['posted_days_ago'] }} hari lalu</p>
+                            </div>
+                            <svg class="landing-job-arrow ml-auto size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+                        </div>
+                        <h3 id="landing-job-title-{{ $item['id'] }}" class="landing-job-title mt-2.5 text-xl leading-tight font-semibold tracking-tight text-[#0B1022] sm:text-[1.6rem]">
+                            {{ $item['posisi'] }}
+                        </h3>
+                        <p class="mt-2 flex items-center gap-2 text-sm text-[#294777] sm:text-base">
+                            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg>
+                            {{ $item['lokasi'] }}
+                        </p>
+                        <p class="landing-job-tag">{{ $item['tipe'] }} · {{ $item['sistem'] }}</p>
+                    </div>
+                    <button type="button" aria-labelledby="landing-job-title-{{ $item['id'] }}" aria-haspopup="dialog"
+                            onclick="openJobDetailModal(@js($item), this)"
+                            class="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-none"></button>
+                </article>
+            @endforeach
         </div>
 
+        <div id="no-jobs-found" class="mt-5 hidden rounded-xl border border-blue-100 bg-white px-4 py-8 text-center">
+            <h3 class="text-lg font-bold text-[#0B1022]">Lowongan tidak ditemukan</h3>
+            <p class="mt-1 text-sm text-[#40547A]">Tidak ada lowongan yang cocok dengan “<span id="empty-query-text"></span>”.</p>
+        </div>
+        <div class="mt-7 text-center sm:mt-9">
+            <button type="button" onclick="resetAllFilters()" aria-controls="job-filters"
+                    class="landing-button landing-button-outline">Lihat Semua Lowongan</button>
+        </div>
     </div>
 </section>
 
-{{-- ============================================================ --}}
-{{-- 4. TENTANG KAMI (Tentang MitraKerja & Sinergi Kemnaker RI)    --}}
-{{-- ============================================================ --}}
-<section id="tentang-kami" class="py-12 sm:py-16 bg-[#E9EEF5] border-y border-slate-200/80 relative overflow-hidden">
+<section id="cara-kerja" class="landing-steps">
+    <div class="landing-shell">
+        <h2 class="landing-heading">Langkah Mudah Menuju Peluang Kerja</h2>
+        <p class="landing-description">Mulai perjalanan karier Anda dalam tiga langkah.</p>
+        <ol class="landing-steps-grid">
+            @foreach ($steps as [$title, $description, $label, $url])
+                <li class="landing-step-card">
+                    <span class="text-xl font-extrabold text-[#0055DF] sm:text-2xl" aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                    <h3 class="mt-1 text-xl leading-tight font-extrabold tracking-tight">{{ $title }}</h3>
+                    <p class="mt-2 text-sm leading-relaxed text-[#294777] sm:text-base">{{ $description }}</p>
+                    @if (! $viewer || $canEditProfile || $url === '#lowongan-terbaru')
+                        <a class="landing-step-link" href="{{ $url }}">
+                            {{ $label }}
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+                        </a>
+                    @endif
+                </li>
+            @endforeach
+        </ol>
+        @guest
+            <div class="mt-8 text-center sm:mt-10">
+                <a class="landing-button min-w-44" href="{{ route('jobseeker.register') }}">Daftar Sekarang</a>
+            </div>
+        @endguest
+    </div>
+</section>
+
+<section id="banner-perusahaan" class="bg-white py-10 sm:py-14">
+    <div class="landing-shell">
+        <div class="landing-employer-card">
+            <svg class="landing-skyline" viewBox="0 0 410 200" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+                <g stroke-width="2.2">
+                    <path d="M8 177h394M36 177v-36l47-13 52 12v37m-52 0v-49m52 17 48 11v21M108 135V77l46-17 35 13v104m-35 0V60m35 117V32l57-23 34 17v151M246 9v168m45 0v-76l44-14 26 9v81m-26 0V87M36 159l47-8 52 9"/>
+                </g>
+                <g stroke-width="1" opacity=".65">
+                    <path d="M24 188h355m-283 8h218M53 169v-12m15 12v-15m29 15v-13m16 13v-11m10-75 23-8v8l-23 8zm0 16 23-7v8l-23 7zm0 16 23-6v8l-23 6zm0 17 23-5v8l-23 5zm40-53 17 6v8l-17-6zm0 17 17 5v8l-17-5zm0 17 17 4v8l-17-4zm0 17 17 3v8l-17-3zM199 40l38-13v9l-38 13zm0 17 38-11v9l-38 11zm0 17 38-9v9l-38 9zm0 17 38-8v9l-38 8zm0 17 38-6v9l-38 6zm0 17 38-5v9l-38 5zm0 17 38-3v9l-38 3zm0 17 38-1v9l-38 1zM253 29l19 8v9l-19-7zm0 17 19 7v9l-19-6zm0 17 19 6v9l-19-5zm0 17 19 5v9l-19-4zm0 17 19 4v9l-19-3zm0 17 19 3v9l-19-2zm0 17 19 2v9l-19-1zm0 17 19 1v9l-19-1zM300 108l26-7v8l-26 7zm0 14 26-6v8l-26 6zm0 14 26-5v8l-26 5zm0 14 26-3v8l-26 3zm0 14 26-2v8l-26 2zM341 101l13 4v7l-13-4zm0 14 13 3v7l-13-3zm0 14 13 2v7l-13-2zm0 14 13 1v7l-13-1z"/>
+                </g>
+            </svg>
+            <div>
+                <h2 class="landing-heading text-white">Untuk Perusahaan</h2>
+                <p class="mt-2 max-w-md text-base leading-relaxed text-white">Temukan kandidat yang sesuai dengan kebutuhan perusahaan Anda.</p>
+                @guest
+                    <a class="landing-button landing-button-white mt-4" href="{{ route('employer.register') }}">Daftar sebagai Pemberi Kerja</a>
+                @else
+                    @if ($viewer->isEmployer())
+                        <a class="landing-button landing-button-white mt-4" href="{{ route('dashboard.employer') }}">Buka Dashboard Perusahaan</a>
+                    @endif
+                @endguest
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<section id="tentang-kami" class="hidden target:block py-12 sm:py-16 bg-[#E9EEF5] border-y border-slate-200/80 relative overflow-hidden">
 
     {{-- Aksen Dekoratif Background --}}
     <div class="absolute inset-0 pointer-events-none" aria-hidden="true">
@@ -538,54 +373,8 @@
     </div>
 </section>
 
-{{-- ============================================================ --}}
-{{-- 5. BANNER PERUSAHAAN (Bersih, Rapi & Tanpa Duplikasi Gambar) --}}
-{{-- ============================================================ --}}
-<section id="banner-perusahaan" class="py-10 sm:py-12 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#dbeafe] via-[#eff6ff] to-[#e0edff] border border-blue-200/60 shadow-xs p-7 sm:p-9 lg:p-11">
-
-            {{-- Dekorasi Aksen Vektor Halus (Bukan Gambar Bitmap yang Menduplikasi) --}}
-            <div class="absolute -right-10 -top-10 w-60 h-60 rounded-full bg-blue-300/20 blur-2xl pointer-events-none" aria-hidden="true"></div>
-            <div class="absolute right-24 -bottom-12 w-48 h-48 rounded-full bg-blue-400/15 blur-xl pointer-events-none" aria-hidden="true"></div>
-
-            <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                {{-- Teks --}}
-                <div class="max-w-xl">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100 text-[#0062E3] text-[11px] font-bold uppercase tracking-wider mb-2.5">
-                        Kemitraan Perusahaan
-                    </span>
-                    <h2 class="text-2xl sm:text-3xl font-extrabold text-[#0B1A30] tracking-tight mb-2">
-                        Untuk Perusahaan
-                    </h2>
-                    <p class="text-xs sm:text-sm text-[#475569] leading-relaxed">
-                        Pasang lowongan kerja, temukan kandidat yang sesuai, dan kelola proses rekrutmen dengan mudah.
-                    </p>
-                </div>
-
-                {{-- CTA Tunggal --}}
-                <div class="flex-shrink-0 w-full md:w-auto">
-                    <button type="button"
-                            onclick="showToast('Pendaftaran pemberi kerja belum tersedia pada versi ini.', false)"
-                            class="w-full md:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 bg-[#0062E3] hover:bg-blue-700 active:scale-95 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-md hover:shadow-lg transition cursor-pointer">
-                        <span>Daftar sebagai Pemberi Kerja</span>
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-
-        </div>
-    </div>
-</section>
-
-
-{{-- ============================================================ --}}
-{{-- MODAL 1: DETAIL LOWONGAN                                     --}}
-{{-- ============================================================ --}}
 <div id="job-modal"
-     class="hidden fixed inset-0 z-50"
+     class="hidden fixed inset-0 z-50 overflow-y-auto"
      role="dialog"
      aria-modal="true"
      aria-labelledby="job-modal-title">
@@ -594,11 +383,11 @@
     <div class="fixed inset-0 bg-gray-900/55" onclick="closeJobModal()"></div>
 
     <div class="relative min-h-full flex items-center justify-center p-4 sm:p-6">
-        <div class="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden">
+        <div class="landing-job-panel relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden">
 
             {{-- Tombol Tutup --}}
             <button type="button"
-                    onclick="closeJobModal()"
+                    onclick="closeJobModal()" aria-label="Tutup detail lowongan"
                     class="absolute top-5 right-5 p-2 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition cursor-pointer z-10">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -614,12 +403,7 @@
                     <div class="min-w-0 flex-grow">
                         <div class="flex items-center gap-2 flex-wrap mb-1">
                             <h4 id="modal-company-name" class="text-sm font-bold text-gray-700"></h4>
-                            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
-                                <svg class="w-3 h-3 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                                </svg>
-                                Terverifikasi
-                            </span>
+                            <span class="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-[#0055DF]">Contoh lowongan</span>
                         </div>
                         <h3 id="job-modal-title" class="text-xl sm:text-2xl font-extrabold text-[#0B1A30] leading-tight"></h3>
                         <div class="flex flex-wrap items-center gap-3 text-xs text-gray-500 mt-2">
@@ -633,7 +417,6 @@
                 <div class="flex flex-wrap items-center gap-2 py-3.5 border-y border-gray-100 mb-6">
                     <span id="modal-badge-tipe" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[#EBF3FF] text-[#0062E3]"></span>
                     <span id="modal-badge-sistem" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[#EBF3FF] text-[#0062E3]"></span>
-                    <span class="px-3 py-1 rounded-lg text-xs font-medium bg-gray-100 text-gray-600">Dipublikasikan: Hari ini</span>
                 </div>
 
                 {{-- Konten --}}
@@ -674,8 +457,10 @@
 </div>
 
 {{-- ============================================================ --}}
-{{-- MODAL 2: AUTENTIKASI (MASUK / DAFTAR)                        --}}
+{{-- MODAL 2: DAFTAR                                               --}}
 {{-- ============================================================ --}}
+@include('partials.login-role-dialog')
+
 <div id="auth-modal"
      class="hidden fixed inset-0 z-50"
      role="dialog"
@@ -734,9 +519,9 @@
                         </div>
                         <div class="min-w-0 flex-1">
                             <h4 class="text-sm font-bold text-slate-700 transition-colors group-hover:text-amber-700">Pemberi Kerja / Perusahaan</h4>
-                            <p id="auth-employer-copy" class="mt-1 text-xs leading-relaxed text-slate-500">Pendaftaran perusahaan sedang dipersiapkan.</p>
+                            <p id="auth-employer-copy" class="mt-1 text-xs leading-relaxed text-slate-500">Buat akun untuk kebutuhan rekrutmen perusahaan.</p>
                         </div>
-                        <span class="shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-amber-600">&rarr;</span>
+                        <span id="auth-employer-arrow" class="shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-amber-600">&rarr;</span>
                     </button>
                 </div>
 
@@ -752,10 +537,10 @@
 {{-- TOAST NOTIFIKASI                                             --}}
 {{-- ============================================================ --}}
 <div id="toast-notification"
-     class="fixed bottom-6 right-6 z-[60] transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none"
+     class="fixed bottom-6 right-6 z-[60] translate-y-2 opacity-0 motion-safe:transition-[opacity,translate] motion-safe:duration-150 motion-reduce:translate-y-0 pointer-events-none"
      aria-live="polite">
     <div class="flex items-center gap-3 bg-[#0F172A] text-white px-5 py-3.5 rounded-2xl shadow-xl text-sm font-medium border border-white/10">
-        <span id="toast-icon" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
+        <span id="toast-icon" class="w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0"></span>
         <span id="toast-message">Notifikasi</span>
     </div>
 </div>
@@ -768,6 +553,7 @@
 let currentTag    = 'all';
 let currentSearch = '';
 let currentModalJob  = null;
+let currentJobTrigger = null;
 let savedJobIds   = new Set();
 let toastTimer    = null;
 let scrollLockState = null;
@@ -808,18 +594,30 @@ function showToast(message, isSuccess = true) {
     if (toastTimer) clearTimeout(toastTimer);
 
     msgEl.textContent = message;
-    iconEl.className  = `w-2 h-2 rounded-full flex-shrink-0 animate-pulse ${isSuccess ? 'bg-emerald-400' : 'bg-blue-400'}`;
+    iconEl.className  = `w-2 h-2 rounded-full flex-shrink-0 ${isSuccess ? 'bg-emerald-400' : 'bg-blue-400'}`;
 
-    toast.classList.remove('translate-y-24', 'opacity-0');
+    toast.classList.remove('translate-y-2', 'opacity-0', 'pointer-events-none');
     toast.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
 
     toastTimer = setTimeout(() => {
         toast.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
-        toast.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+        toast.classList.add('translate-y-2', 'opacity-0', 'pointer-events-none');
     }, 3200);
 }
 
 // ===== Search =====
+const compactSearch = window.matchMedia('(max-width: 30rem)');
+const searchInput = document.getElementById('search-input');
+
+function updateSearchPlaceholder() {
+    searchInput.placeholder = compactSearch.matches
+        ? 'Cari lowongan atau posisi'
+        : 'Cari lowongan, posisi, atau perusahaan';
+}
+
+updateSearchPlaceholder();
+compactSearch.addEventListener('change', updateSearchPlaceholder);
+
 function handleLiveFilter(query) {
     currentSearch = query.trim().toLowerCase();
     const clearBtn = document.getElementById('btn-clear-search');
@@ -831,15 +629,7 @@ function handleSearch(e) {
     e.preventDefault();
     const input = document.getElementById('search-input');
     handleLiveFilter(input.value);
-    document.getElementById('lowongan-terbaru')?.scrollIntoView({ behavior: 'smooth' });
-}
-
-function quickSearch(keyword) {
-    const input = document.getElementById('search-input');
-    input.value = keyword;
-    handleLiveFilter(keyword);
-    document.getElementById('lowongan-terbaru')?.scrollIntoView({ behavior: 'smooth' });
-    showToast(`Menampilkan: "${keyword}"`);
+    document.getElementById('lowongan-terbaru')?.scrollIntoView();
 }
 
 function clearSearch() {
@@ -852,13 +642,8 @@ function clearSearch() {
 // ===== Filter =====
 function filterByTag(tag) {
     currentTag = tag;
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-        const isActive = btn.dataset.tag === tag;
-        if (isActive) {
-            btn.className = 'filter-btn inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0062E3] text-white shadow-sm transition cursor-pointer';
-        } else {
-            btn.className = 'filter-btn inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:border-[#0062E3] hover:text-[#0062E3] transition cursor-pointer shadow-sm';
-        }
+    document.querySelectorAll('.filter-btn').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.tag === tag));
     });
     applyFilters();
 }
@@ -904,22 +689,19 @@ function resetAllFilters() {
     if (input) input.value = '';
     document.getElementById('btn-clear-search')?.classList.add('hidden');
 
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-        if (btn.dataset.tag === 'all') {
-            btn.className = 'filter-btn inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0062E3] text-white shadow-sm transition cursor-pointer';
-        } else {
-            btn.className = 'filter-btn inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:border-[#0062E3] hover:text-[#0062E3] transition cursor-pointer shadow-sm';
-        }
-    });
-
-    applyFilters();
-    document.getElementById('lowongan-terbaru')?.scrollIntoView({ behavior: 'smooth' });
+    const filters = document.getElementById('job-filters');
+    filters.classList.remove('hidden');
+    filters.classList.add('flex');
+    filterByTag('all');
+    filters.querySelector('button')?.focus({ preventScroll: true });
+    document.getElementById('lowongan-terbaru')?.scrollIntoView();
     showToast('Semua lowongan ditampilkan');
 }
 
 // ===== Modal Detail Lowongan =====
-function openJobDetailModal(job) {
+function openJobDetailModal(job, trigger) {
     currentModalJob = job;
+    currentJobTrigger = trigger;
 
     const baseUrl = '{{ asset("images/company-") }}';
     document.getElementById('modal-company-logo').src   = baseUrl + job.logo + '.png';
@@ -941,13 +723,18 @@ function openJobDetailModal(job) {
         <span>${job.lokasi}</span>`;
 
     updateSaveButton();
-    document.getElementById('job-modal').classList.remove('hidden');
+    const modal = document.getElementById('job-modal');
+    modal.classList.remove('hidden');
     lockPageScroll();
+    modal.querySelector('button')?.focus();
 }
 
 function closeJobModal() {
-    document.getElementById('job-modal').classList.add('hidden');
+    const modal = document.getElementById('job-modal');
+    if (modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
     unlockPageScroll();
+    currentJobTrigger?.focus({ preventScroll: true });
 }
 
 function toggleSaveJob() {
@@ -976,19 +763,14 @@ function updateSaveButton() {
 }
 
 function applyJob() {
-    const posisi = currentModalJob?.posisi || 'lowongan ini';
     closeJobModal();
-    showToast(`Lamaran untuk "${posisi}" berhasil dikirim!`);
+    showToast('Lamaran belum tersedia untuk contoh lowongan ini.', false);
 }
 
 // ===== Pilihan jenis akun =====
 let authModalMode = 'daftar';
 
 function openAuthModal(mode) {
-    if (mode === 'masuk') {
-        window.location.href = '{{ route('login') }}';
-        return;
-    }
     authModalMode = mode === 'masuk' ? 'masuk' : 'daftar';
 
     const isRegistration = authModalMode === 'daftar';
@@ -999,6 +781,8 @@ function openAuthModal(mode) {
     const employerOption = document.getElementById('auth-employer-option');
     const jobseekerCopy = document.getElementById('auth-jobseeker-copy');
     const jobseekerArrow = document.getElementById('auth-jobseeker-arrow');
+    const employerCopy = document.getElementById('auth-employer-copy');
+    const employerArrow = document.getElementById('auth-employer-arrow');
 
     eyebrowEl.textContent = isRegistration ? 'MULAI BERSAMA MITRAKERJA' : 'AKSES MITRAKERJA';
     titleEl.textContent = isRegistration
@@ -1014,6 +798,10 @@ function openAuthModal(mode) {
         ? 'Buat akun untuk mulai mencari peluang kerja.'
         : 'Akses masuk pencari kerja belum tersedia pada versi ini.';
     jobseekerArrow.classList.toggle('opacity-0', !isRegistration);
+    employerCopy.textContent = isRegistration
+        ? 'Buat akun untuk kebutuhan rekrutmen perusahaan.'
+        : 'Akses masuk perusahaan belum tersedia pada versi ini.';
+    employerArrow.classList.toggle('opacity-0', !isRegistration);
 
     document.getElementById('auth-modal').classList.remove('hidden');
     lockPageScroll();
@@ -1032,14 +820,32 @@ function chooseJobSeekerAuth() {
 
 function chooseEmployerAuth() {
     if (authModalMode === 'daftar') {
-        closeAuthModal();
-        showToast('Pendaftaran pemberi kerja sedang dipersiapkan.', false);
+        window.location.href = '{{ route('employer.register') }}';
     }
 }
 
 // ===== Keyboard ESC =====
+const loginRoleDialog = document.getElementById('login-role-dialog');
+let loginRoleTrigger;
+
+function openLoginRoleDialog(trigger) {
+    loginRoleTrigger = trigger;
+    trigger.focus();
+    loginRoleDialog.showModal();
+    lockPageScroll();
+}
+
+loginRoleDialog.addEventListener('click', event => {
+    if (event.target === loginRoleDialog) loginRoleDialog.close();
+});
+
+loginRoleDialog.addEventListener('close', () => {
+    unlockPageScroll();
+    loginRoleTrigger?.focus();
+});
+
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && !loginRoleDialog.open) {
         closeJobModal();
         closeAuthModal();
     }
