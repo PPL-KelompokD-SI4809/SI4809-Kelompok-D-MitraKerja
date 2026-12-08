@@ -22,42 +22,123 @@
                 <h2 class="text-xl font-bold">Informasi pekerjaan</h2><p class="mt-1 text-sm text-slate-600">Informasi dasar yang akan dilihat pencari kerja.</p>
                 <div class="mt-6 grid gap-5 sm:grid-cols-2">
                     @foreach (['position' => ['Posisi pekerjaan', 'Contoh: Staf Administrasi'], 'location' => ['Lokasi kerja', 'Contoh: Jakarta Selatan']] as $field => [$label, $placeholder])
-                        <div><label for="{{ $field }}" class="block text-sm font-semibold">{{ $label }}</label><input id="{{ $field }}" name="{{ $field }}" value="{{ old($field, $vacancy->$field) }}" placeholder="{{ $placeholder }}" maxlength="255" class="{{ $inputClass }}"></div>
+                        <div><label for="{{ $field }}" class="block text-sm font-semibold">{{ $label }} <span class="text-red-600" aria-hidden="true">*</span> <span class="sr-only">(wajib diisi)</span></label><input id="{{ $field }}" name="{{ $field }}" value="{{ old($field, $vacancy->$field) }}" placeholder="{{ $placeholder }}" maxlength="255" required class="{{ $inputClass }}"></div>
                     @endforeach
                     @foreach (['employment_type' => ['Tipe pekerjaan', ['Penuh waktu','Paruh waktu','Kontrak','Magang','Freelance']], 'work_arrangement' => ['Sistem kerja', ['On-site','Hybrid','Remote']]] as $field => [$label, $options])
-                        <div><label for="{{ $field }}" class="block text-sm font-semibold">{{ $label }}</label><div class="vacancy-select-wrap"><select id="{{ $field }}" name="{{ $field }}" class="vacancy-select {{ $inputClass }}"><option value="">Pilih {{ strtolower($label) }}</option>@foreach ($options as $option)<option value="{{ $option }}" @selected(old($field, $vacancy->$field) === $option)>{{ $option }}</option>@endforeach</select><svg class="vacancy-select-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
+                        <div><label for="{{ $field }}" class="block text-sm font-semibold">{{ $label }} <span class="text-red-600" aria-hidden="true">*</span> <span class="sr-only">(wajib diisi)</span></label><div class="vacancy-select-wrap"><select id="{{ $field }}" name="{{ $field }}" class="vacancy-select {{ $inputClass }}"><option value="">Pilih {{ strtolower($label) }}</option>@foreach ($options as $option)<option value="{{ $option }}" @selected(old($field, $vacancy->$field) === $option)>{{ $option }}</option>@endforeach</select><svg class="vacancy-select-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
                     @endforeach
-                    <div class="sm:col-span-2"><label for="description" class="block text-sm font-semibold">Deskripsi pekerjaan</label><textarea id="description" name="description" rows="4" maxlength="10000" placeholder="Jelaskan peran dan tanggung jawab pekerjaan." class="{{ $inputClass }}">{{ old('description', $vacancy->description) }}</textarea></div>
+                    <div class="sm:col-span-2"><label for="description" class="block text-sm font-semibold">Deskripsi pekerjaan <span class="text-red-600" aria-hidden="true">*</span> <span class="sr-only">(wajib diisi)</span></label><textarea id="description" name="description" rows="4" maxlength="10000" required placeholder="Jelaskan peran dan tanggung jawab pekerjaan." class="{{ $inputClass }}">{{ old('description', $vacancy->description) }}</textarea></div>
                 </div>
             </section>
             <section class="rounded-2xl border border-blue-100 bg-white p-6 sm:p-8">
                 <h2 class="text-xl font-bold">Keterampilan</h2><p class="mt-1 text-sm text-slate-600">Tambahkan keterampilan yang dibutuhkan untuk posisi ini.</p>
                 <div class="mt-6 grid gap-5 sm:grid-cols-2">
                     @foreach (['required_skills' => ['Keterampilan wajib', 'Contoh: Microsoft Excel, Administrasi'], 'preferred_skills' => ['Keterampilan nilai tambah', 'Contoh: Canva, Desain Grafis'], 'languages' => ['Bahasa', 'Contoh: Bahasa Inggris, Bahasa Indonesia']] as $field => [$label, $placeholder])
-                        <div class="vacancy-skills"><label for="{{ $field }}" class="block text-sm font-semibold">{{ $label }}</label><input id="{{ $field }}" name="{{ $field }}" value="{{ $skillValue($field) }}" placeholder="{{ $placeholder }}" class="vacancy-skills-original {{ $inputClass }}"><p class="vacancy-skills-hint mt-2 text-xs text-slate-600">Pisahkan dengan koma. Maksimal 30 keterampilan.</p></div>
+                        <div class="vacancy-skills" @if ($field === 'languages') data-levels="{{ json_encode(old('language_levels', $vacancy->language_levels ?? [])) }}" @endif><label for="{{ $field }}" class="block text-sm font-semibold">{{ $label }} @if ($field !== 'preferred_skills') <span class="text-red-600" aria-hidden="true">*</span> <span class="sr-only">(wajib diisi)</span> @endif</label><input id="{{ $field }}" name="{{ $field }}" value="{{ $skillValue($field) }}" placeholder="{{ $placeholder }}" class="vacancy-skills-original {{ $inputClass }}"><p class="vacancy-skills-hint mt-2 text-xs text-slate-600">Pisahkan dengan koma. Maksimal 30 keterampilan.</p></div>
                     @endforeach
                 </div>
             </section>
             <section class="rounded-2xl border border-blue-100 bg-white p-6 sm:p-8">
-                <h2 class="text-xl font-bold">Pengalaman dan pendidikan</h2><p class="mt-1 text-sm text-slate-600">Isi sesuai kebutuhan posisi. Kosongkan jika tidak ditentukan.</p>
+                <h2 class="text-xl font-bold">Pengalaman kerja</h2><p class="mt-1 text-sm text-slate-600">Sebutkan pengalaman yang relevan dengan posisi ini.</p>
+                @php $experiences = old('experience_requirements', $vacancy->experience_requirements ?? [['field' => $vacancy->experience_field, 'months' => $vacancy->experience_months]]); @endphp
+                <div id="experience-list" class="mt-6 space-y-5">
+                    @foreach ($experiences as $index => $experience)
+                        <div class="experience-row grid gap-4 sm:grid-cols-2">
+                            <div><label for="experience-field-{{ $index }}" class="block text-sm font-semibold">Pengalaman yang relevan <span class="text-red-600">*</span></label><input id="experience-field-{{ $index }}" name="experience_requirements[{{ $index }}][field]" value="{{ $experience['field'] ?? '' }}" maxlength="255" required placeholder="Contoh: Administrasi perkantoran" class="{{ $inputClass }}"></div>
+                            <div><label for="experience-months-{{ $index }}" class="block text-sm font-semibold">Minimal pengalaman (bulan) <span class="text-red-600">*</span></label><input id="experience-months-{{ $index }}" name="experience_requirements[{{ $index }}][months]" type="number" min="0" max="600" value="{{ $experience['months'] ?? '' }}" required placeholder="Contoh: 12" class="{{ $inputClass }}"></div>
+                        </div>
+                    @endforeach
+                </div>
+                <p class="mt-3 text-xs text-slate-600">Isi 0 jika pengalaman tidak diperlukan. Setiap pengalaman memiliki durasi tersendiri.</p>
+                <div class="mt-4 flex justify-end"><button id="add-experience" type="button" class="experience-add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah pengalaman</button></div>
+            </section>
+            <section class="rounded-2xl border border-blue-100 bg-white p-6 sm:p-8">
+                <h2 class="text-xl font-bold">Pendidikan</h2><p class="mt-1 text-sm text-slate-600">Sebutkan jenjang dan bidang pendidikan yang dibutuhkan.</p>
                 <div class="mt-6 grid gap-5 sm:grid-cols-2">
-                    <div><label for="experience_months" class="block text-sm font-semibold">Minimal pengalaman (bulan)</label><input id="experience_months" name="experience_months" type="number" min="0" max="600" value="{{ old('experience_months', $vacancy->experience_months) }}" placeholder="Contoh: 12" class="{{ $inputClass }}"><p class="mt-2 text-xs text-slate-600">Isi 0 jika tidak memerlukan pengalaman.</p></div>
-                    <div><label for="education_level" class="block text-sm font-semibold">Pendidikan minimal</label><div class="vacancy-select-wrap"><select id="education_level" name="education_level" class="vacancy-select {{ $inputClass }}"><option value="">Tidak ditentukan</option>@foreach (['SMA/SMK','Diploma','S1','S2','S3'] as $option)<option value="{{ $option }}" @selected(old('education_level', $vacancy->education_level) === $option)>{{ $option }}</option>@endforeach</select><svg class="vacancy-select-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
-                    <div class="sm:col-span-2"><label for="education_field" class="block text-sm font-semibold">Bidang pendidikan</label><input id="education_field" name="education_field" value="{{ old('education_field', $vacancy->education_field) }}" maxlength="255" placeholder="Contoh: Administrasi Bisnis" class="{{ $inputClass }}"></div>
+                    <div><label for="education_level" class="block text-sm font-semibold">Pendidikan minimal <span class="text-red-600" aria-hidden="true">*</span> <span class="sr-only">(wajib diisi)</span></label><div class="vacancy-select-wrap"><select id="education_level" name="education_level" class="vacancy-select {{ $inputClass }}"><option value="">Pilih pendidikan</option>@foreach (['SMA/SMK','Diploma','S1','S2','S3'] as $option)<option value="{{ $option }}" @selected(old('education_level', $vacancy->education_level) === $option)>{{ $option }}</option>@endforeach</select><svg class="vacancy-select-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
+                    <div><label for="education_field" class="block text-sm font-semibold">Bidang pendidikan <span class="text-red-600" aria-hidden="true">*</span> <span class="sr-only">(wajib diisi)</span></label><input id="education_field" name="education_field" value="{{ old('education_field', $vacancy->education_field) }}" maxlength="255" required placeholder="Contoh: Administrasi Bisnis atau semua jurusan" class="{{ $inputClass }}"></div>
                 </div>
             </section>
             <section class="rounded-2xl border border-blue-100 bg-white p-6 sm:p-8">
                 <h2 class="text-xl font-bold">Persyaratan tambahan</h2><p class="mt-1 text-sm text-slate-600">Tambahkan informasi lain yang relevan untuk posisi ini.</p>
                 <div class="mt-6 grid gap-5">@foreach (['requirements' => 'Persyaratan lainnya', 'qualifications' => 'Kualifikasi lainnya'] as $field => $label)<div><label for="{{ $field }}" class="block text-sm font-semibold">{{ $label }}</label><textarea id="{{ $field }}" name="{{ $field }}" rows="3" maxlength="10000" class="{{ $inputClass }}">{{ old($field, $vacancy->$field) }}</textarea></div>@endforeach</div>
             </section>
-            <div class="flex flex-wrap items-center justify-between gap-4 pb-4"><p class="max-w-xl text-sm text-slate-600">Semua bagian boleh dikosongkan saat menyimpan draft. Draft belum dipublikasikan.</p><button type="submit" class="vacancy-button rounded-lg bg-[#0055DF] px-7 py-3 font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Simpan draft</button></div>
+            <div class="flex flex-wrap items-center justify-between gap-4 pb-4"><p class="max-w-xl text-sm text-slate-600"><span class="text-red-600">*</span> Wajib diisi. Draft belum dipublikasikan.</p><button type="submit" class="vacancy-button rounded-lg bg-[#0055DF] px-7 py-3 font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Simpan draft</button></div>
         </form>
+        <dialog id="experience-delete-dialog" class="experience-dialog" aria-labelledby="experience-delete-title" aria-describedby="experience-delete-description">
+            <h2 id="experience-delete-title">Hapus pengalaman?</h2>
+            <p id="experience-delete-description">Data pengalaman yang sudah diisi akan dihapus dari formulir.</p>
+            <div class="experience-dialog-actions"><button id="cancel-experience-delete" type="button" autofocus>Batalkan</button><button id="confirm-experience-delete" type="button">Hapus</button></div>
+        </dialog>
     </div>
 </div>
 @endsection
 
 @push('scripts')
 <script>
+const experienceList = document.getElementById('experience-list');
+const experienceDialog = document.getElementById('experience-delete-dialog');
+let experienceToDelete = null;
+let experienceDeleteTrigger = null;
+let experienceSequence = experienceList.children.length;
+function deleteExperience(row) {
+    if (experienceList.children.length === 1) {
+        row.querySelectorAll('input').forEach((input) => { input.value = ''; });
+        row.querySelector('input').focus();
+    } else {
+        row.remove();
+        updateExperienceRemovals();
+        document.getElementById('add-experience').focus();
+    }
+}
+function addExperienceRemoval(row) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Hapus pengalaman');
+    button.title = 'Hapus pengalaman';
+    button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>';
+    button.className = 'experience-remove sm:col-span-2';
+    button.addEventListener('click', () => {
+        if (!Array.from(row.querySelectorAll('input')).some((input) => input.value.trim() !== '')) { deleteExperience(row); return; }
+        experienceToDelete = row;
+        experienceDeleteTrigger = button;
+        experienceDialog.showModal();
+    });
+    row.append(button);
+}
+function updateExperienceRemovals() {
+    experienceList.querySelectorAll('.experience-remove').forEach((button) => {
+        button.hidden = experienceList.children.length === 1;
+    });
+}
+document.getElementById('cancel-experience-delete').addEventListener('click', () => experienceDialog.close());
+document.getElementById('confirm-experience-delete').addEventListener('click', () => {
+    const row = experienceToDelete;
+    experienceToDelete = null;
+    experienceDeleteTrigger = null;
+    experienceDialog.close();
+    if (row) deleteExperience(row);
+});
+experienceDialog.addEventListener('close', () => { if (experienceDeleteTrigger?.isConnected) experienceDeleteTrigger.focus(); experienceDeleteTrigger = null; experienceToDelete = null; });
+experienceList.querySelectorAll('.experience-row').forEach(addExperienceRemoval);
+updateExperienceRemovals();
+document.getElementById('add-experience').addEventListener('click', () => {
+    if (experienceList.children.length >= 30) return;
+    const row = experienceList.querySelector('.experience-row').cloneNode(true);
+    row.querySelector('.experience-remove')?.remove();
+    row.querySelectorAll('input').forEach((input) => {
+        const key = input.type === 'number' ? 'months' : 'field';
+        input.name = `experience_requirements[${experienceSequence}][${key}]`;
+        input.id = `experience-${key}-${experienceSequence}`;
+        input.value = '';
+        input.parentElement.querySelector('label').htmlFor = input.id;
+    });
+    experienceSequence++;
+    addExperienceRemoval(row);
+    experienceList.append(row);
+    updateExperienceRemovals();
+    row.querySelector('input').focus();
+});
 document.querySelectorAll('.vacancy-skills').forEach((container) => {
     const original = container.querySelector('.vacancy-skills-original');
     const label = container.querySelector('label');
@@ -70,6 +151,7 @@ document.querySelectorAll('.vacancy-skills').forEach((container) => {
     const notice = document.createElement('p');
     const itemName = original.name === 'languages' ? 'bahasa' : 'keterampilan';
     let skills = original.value.split(',').map((skill) => skill.trim()).filter(Boolean);
+    let levels = original.name === 'languages' ? JSON.parse(container.dataset.levels || '[]') : [];
     editor.className = 'vacancy-skills-editor';
     tags.className = 'vacancy-skills-tags';
     row.className = 'vacancy-skills-row';
@@ -102,9 +184,32 @@ document.querySelectorAll('.vacancy-skills').forEach((container) => {
             remove.className = 'vacancy-skill-remove';
             remove.setAttribute('aria-label', `Hapus ${skill}`);
             remove.textContent = '×';
-            remove.addEventListener('click', () => { skills.splice(index, 1); renderSkills(); notice.textContent = `${skill} dihapus.`; input.focus(); });
-            tag.append(text, remove);
+            remove.addEventListener('click', () => { skills.splice(index, 1); levels.splice(index, 1); renderSkills(); notice.textContent = `${skill} dihapus.`; input.focus(); });
+            tag.append(text);
+            if (original.name === 'languages') {
+                const level = document.createElement('select');
+                const levelWrap = document.createElement('span');
+                const levelLabel = document.createElement('label');
+                level.name = 'language_levels[]';
+                level.id = `language-level-${index}`;
+                level.className = 'vacancy-language-level';
+                levelLabel.htmlFor = level.id;
+                levelLabel.className = 'sr-only';
+                levelLabel.textContent = `Tingkat kemampuan ${skill}`;
+                levelWrap.className = 'vacancy-select-wrap vacancy-language-wrap';
+                level.setAttribute('aria-label', `Tingkat kemampuan ${skill}`);
+                [['', 'Pilih tingkat'], ['Dasar', 'Dasar'], ['Menengah', 'Menengah'], ['Mahir', 'Mahir'], ['Penutur asli atau bilingual', 'Penutur asli atau bilingual']].forEach(([value, label]) => {
+                    const option = document.createElement('option');
+                    option.value = value; option.textContent = label; level.append(option);
+                });
+                level.value = levels[index] || '';
+                level.addEventListener('change', () => { levels[index] = level.value; });
+                levelWrap.append(levelLabel, level);
+                tag.append(levelWrap);
+            }
+            tag.append(remove);
             tags.append(tag);
+            if (original.name === 'languages') enhanceVacancySelect(tag.querySelector('.vacancy-language-wrap'));
         });
         tags.hidden = skills.length === 0;
     };
@@ -130,7 +235,7 @@ document.querySelectorAll('.vacancy-skills').forEach((container) => {
     original.type = 'hidden';
     renderSkills();
 });
-document.querySelectorAll('.vacancy-select-wrap').forEach((wrap) => {
+function enhanceVacancySelect(wrap) {
     const select = wrap.querySelector('select');
     const label = document.querySelector(`label[for="${select.id}"]`);
     const trigger = document.createElement('button');
@@ -212,6 +317,7 @@ document.querySelectorAll('.vacancy-select-wrap').forEach((wrap) => {
     select.hidden = true;
     label.addEventListener('click', (event) => { event.preventDefault(); trigger.focus(); });
     render();
-});
+}
+document.querySelectorAll('.vacancy-select-wrap:not(.is-enhanced)').forEach(enhanceVacancySelect);
 </script>
 @endpush

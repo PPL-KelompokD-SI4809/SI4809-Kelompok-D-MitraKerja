@@ -21,6 +21,26 @@
     .vacancy-ui .vacancy-skills-tags { display: flex; flex-wrap: wrap; gap: .4rem; padding: .75rem .75rem 0; }
     .vacancy-ui .vacancy-skills-tags[hidden] { display: none; }
     .vacancy-ui .vacancy-skill-tag { display: inline-flex; align-items: center; gap: .35rem; max-width: 100%; padding: .25rem .35rem .25rem .65rem; border-radius: .45rem; background: #eaf2ff; color: #174b9c; font-size: .8125rem; overflow-wrap: anywhere; }
+    .vacancy-ui .vacancy-language-level { max-width: 100%; padding: .3rem; border: 1px solid #bdd2ef; border-radius: .35rem; background: #fff; color: #174b9c; font-size: .8125rem; }
+    .vacancy-ui .vacancy-language-wrap { display: block; min-width: 12rem; }
+    .vacancy-ui .vacancy-language-wrap .vacancy-select-trigger { margin-top: 0; min-height: 40px; padding: .5rem .7rem; }
+    .vacancy-ui .vacancy-language-wrap .vacancy-menu { min-width: 15rem; }
+    .vacancy-ui .experience-add, .vacancy-ui .experience-remove { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 40px; border-radius: .5rem; color: #0055df; cursor: pointer; }
+    .vacancy-ui .experience-add { padding: .55rem .8rem; font-size: .875rem; font-weight: 600; }
+    .vacancy-ui .experience-remove { justify-self: end; width: 40px; color: #607493; }
+    .vacancy-ui .experience-remove[hidden] { display: none; }
+    .vacancy-ui .experience-add svg, .vacancy-ui .experience-remove svg { width: 1.2rem; height: 1.2rem; }
+    .vacancy-ui .experience-add:hover, .vacancy-ui .experience-remove:hover { background: #eff6ff; color: #0055df; }
+    .vacancy-ui .experience-add:focus-visible, .vacancy-ui .experience-remove:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    .vacancy-ui .experience-dialog { width: min(90vw, 420px); margin: auto; padding: 1.75rem; border: 0; border-radius: 1rem; color: #0b1a30; box-shadow: 0 20px 60px rgb(15 40 80 / .2); }
+    .vacancy-ui .experience-dialog::backdrop { background: rgb(9 27 53 / .46); }
+    .vacancy-ui .experience-dialog h2 { font-size: 1.2rem; font-weight: 700; }
+    .vacancy-ui .experience-dialog p { margin-top: .6rem; color: #52647d; font-size: .875rem; line-height: 1.6; }
+    .vacancy-ui .experience-dialog-actions { display: flex; justify-content: flex-end; gap: .65rem; margin-top: 1.5rem; }
+    .vacancy-ui .experience-dialog-actions button { min-height: 42px; padding: .6rem 1rem; border-radius: .5rem; font-size: .875rem; font-weight: 600; cursor: pointer; }
+    .vacancy-ui #cancel-experience-delete { border: 1px solid #cbd5e1; background: #fff; color: #344866; }
+    .vacancy-ui #confirm-experience-delete { background: #c93243; color: #fff; }
+    .vacancy-ui .experience-dialog-actions button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
     .vacancy-ui .vacancy-skill-remove { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: .3rem; font-size: 1.1rem; cursor: pointer; }
     .vacancy-ui .vacancy-skill-remove:hover, .vacancy-ui .vacancy-skill-remove:focus-visible { background: #d2e4ff; outline: 2px solid #2563eb; outline-offset: 1px; }
     .vacancy-ui .vacancy-skills-row { display: flex; align-items: center; gap: .5rem; padding: .35rem .5rem .35rem .85rem; }
