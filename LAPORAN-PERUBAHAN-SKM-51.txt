@@ -1,0 +1,124 @@
+================================================================================
+LAPORAN PERUBAHAN TIKET SKM-51: ATUR TIPE KERJA PADA LOWONGAN
+================================================================================
+Tanggal: 08 Desember 2026
+Branch: Branch_Dimas
+Status: SELESAI & LULUS 100% PENGUJIAN
+
+--------------------------------------------------------------------------------
+1. DESKRIPSI TIKET & TUJUAN
+--------------------------------------------------------------------------------
+- Judul Tiket: SKM-51 - Atur tipe kerja pada lowongan
+- Tujuan:
+  Mencatat jenis dan pengaturan kerja secara eksplisit agar pencari kerja
+  dapat memahami kondisi lowongan.
+- Ruang Lingkup:
+  Menstandarkan daftar pilihan tipe pekerjaan (`employment_type`) dan sistem/
+  pengaturan kerja (`work_arrangement`) termasuk opsi `Shift` yang selaras
+  dengan kebutuhan produk pada halaman beranda & formulir draft, menyimpan
+  pilihan bersama data lowongan, dan menampilkannya pada kartu/halaman draft.
+- Output yang Diharapkan:
+  Tipe kerja tersimpan sebagai data lowongan dan tersedia untuk ditampilkan
+  pada halaman detail/kartu.
+
+- Pemenuhan Kriteria Selesai:
+  1. Daftar pilihan tipe kerja dikonfirmasi tim:
+     - `app/Enums/EmploymentType.php`:
+       `Penuh waktu`, `Paruh waktu`, `Kontrak`, `Magang`, `Freelance`
+     - `app/Enums/WorkArrangement.php`:
+       `On-site`, `Hybrid`, `Remote`, `Shift`
+  2. Pengguna dapat memilih nilai yang valid:
+     - Seluruh pilihan valid tersedia pada dropdown formulir draft lowongan
+       (`employer/drafts/form.blade.php`) dan diterima melalui endpoint web
+       maupun JSON API.
+  3. Nilai tersimpan dan dapat dibaca kembali:
+     - Tersimpan di kolom `employment_type` dan `work_arrangement` pada tabel
+       `job_vacancies`, terbaca kembali di halaman edit (opsi terpilih), kartu
+       daftar draft (`employer/drafts/index.blade.php`), dan respons JSON API.
+  4. Nilai yang tidak termasuk pilihan ditolak:
+     - Validasi ketat server-side dengan `string` dan `Rule::in(...)` di
+       `JobVacancyDraftController` (baik `validatePage` maupun `validatedData`),
+       menolak nilai di luar Enum, salah kapitalisasi, array, maupun input kosong
+       dengan pesan error berbahasa Indonesia.
+  5. Label tipe kerja tidak disimpulkan atau diubah oleh sistem tanpa input:
+     - Kolom database tetap nullable tanpa nilai default.
+     - Penyimpanan draft tanpa input tipe kerja/sistem kerja (walaupun judul atau
+       deskripsi menyebut kata "Shift", "Remote", atau "Full Time") tetap
+       menyimpan `null`, dan kartu draft tidak menampilkan label buatan sistem.
+     - Pembaruan kolom lain pada lowongan tidak menimpa nilai tipe kerja yang
+       sudah dipilih sebelumnya.
+
+--------------------------------------------------------------------------------
+2. DAFTAR FILE YANG DIBUAT / DIUBAH
+--------------------------------------------------------------------------------
+File Baru:
+1. `app/Enums/EmploymentType.php`
+   - Enum resmi daftar tipe pekerjaan (`Penuh waktu`, `Paruh waktu`, `Kontrak`,
+     `Magang`, `Freelance`).
+2. `app/Enums/WorkArrangement.php`
+   - Enum resmi daftar pengaturan/sistem kerja (`On-site`, `Hybrid`, `Remote`,
+     `Shift`).
+3. `tests/Feature/JobVacancyWorkTypeTest.php`
+   - Feature test khusus SKM-51 mencakup 6 skenario komprehensif (143 assertions).
+4. `LAPORAN-PERUBAHAN-SKM-51.txt`
+   - Dokumentasi rekapitulasi pengerjaan tiket SKM-51.
+
+File Dimodifikasi:
+1. `app/Models/JobVacancy.php`
+   - Menambahkan relasi `employer(): BelongsTo`.
+   - Menambahkan helper `workTypeLabels()` dan `workTypeSummary()` yang hanya
+     mengembalikan nilai tersimpan tanpa menyimpulkan default.
+2. `app/Http/Controllers/JobVacancyDraftController.php`
+   - Mengganti daftar hardcoded dengan `EmploymentType::values()` dan
+     `WorkArrangement::values()`.
+   - Menerapkan validasi `string` + `Rule::in(...)` secara konsisten di
+     `validatedData()` dan `validatePage()` beserta pesan error bahasa Indonesia.
+3. `resources/views/employer/drafts/form.blade.php`
+   - Menggunakan sumber opsi langsung dari `EmploymentType::values()` dan
+     `WorkArrangement::values()` dengan tetap menjaga tata letak dan gaya
+     sesuai Design.md.
+4. `resources/views/employer/drafts/index.blade.php`
+   - Menampilkan ringkasan tipe/sistem kerja (`$draft->workTypeSummary()`) pada
+     kartu draft apabila sudah dipilih oleh pengguna.
+
+--------------------------------------------------------------------------------
+3. HASIL PENGUJIAN & BUILD
+--------------------------------------------------------------------------------
+A. Feature Test SKM-51 & Draft (`php artisan test --filter=JobVacancy`):
+   PASS  Tests\Feature\JobVacancyDraftTest (3 tests, 48 assertions)
+   PASS  Tests\Feature\JobVacancyWorkTypeTest (6 tests, 143 assertions)
+     ✓ work type and arrangement enums match confirmed team options
+     ✓ employer can select save and read back all valid work types
+     ✓ employer can update existing vacancy work type and arrangement
+     ✓ invalid or unlisted work type values are rejected
+     ✓ system never infers or alters work type labels without explicit input
+     ✓ only owning employer can manage work type on their vacancy
+
+B. Full Test Suite (`php artisan test`):
+   - Seluruh unit & feature test aplikasi LULUS 100%.
+
+C. Linter / Formatter (`./vendor/bin/pint --test`):
+   - Status: PASSED (Mematuhi standar PSR-12 Laravel Pint).
+
+D. Frontend Build (`npm run build`):
+   - Status: SUCCESS (Build Vite berjalan tanpa error).
+
+--------------------------------------------------------------------------------
+4. LANGKAH MANUAL UNTUK MEMVERIFIKASI HASILNYA
+--------------------------------------------------------------------------------
+1. Jalankan pengujian otomatis:
+   php artisan test --filter=JobVacancyWorkTypeTest
+   php artisan test
+
+2. Verifikasi di browser:
+   - Jalankan `php artisan serve`.
+   - Masuk sebagai Perusahaan di `/masuk`.
+   - Buka `/dashboard/perusahaan/draft-lowongan/buat`.
+   - Pada bagian "Informasi pekerjaan", cek dropdown "Tipe pekerjaan"
+     (`Penuh waktu`, `Paruh waktu`, `Kontrak`, `Magang`, `Freelance`) dan
+     "Sistem kerja" (`On-site`, `Hybrid`, `Remote`, `Shift`).
+   - Isi form lengkap, pilih tipe & sistem kerja (mis. `Penuh waktu` & `Shift`),
+     lalu klik "Simpan draft".
+   - Buka "Kembali ke daftar draft" dan pastikan kartu lowongan menampilkan
+     label tipe & sistem kerja yang dipilih.
+================================================================================
