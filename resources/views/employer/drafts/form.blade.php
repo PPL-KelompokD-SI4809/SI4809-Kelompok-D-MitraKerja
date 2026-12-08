@@ -19,7 +19,11 @@
             @csrf
             @if ($vacancy->exists) @method('PATCH') @endif
             <section class="rounded-2xl border border-blue-100 bg-white p-6 sm:p-8">
-                <h2 class="text-xl font-bold">Informasi pekerjaan</h2><p class="mt-1 text-sm text-slate-600">Informasi dasar yang akan dilihat pencari kerja.</p>
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 class="text-xl font-bold">Informasi pekerjaan</h2>
+                    <p class="text-xs text-slate-600">Tanda <span class="font-semibold text-red-600">*</span> berarti wajib diisi.</p>
+                </div>
+                <p class="mt-1 text-sm text-slate-600">Informasi dasar yang akan dilihat pencari kerja.</p>
                 <div class="mt-6 grid gap-5 sm:grid-cols-2">
                     @foreach (['position' => ['Posisi pekerjaan', 'Contoh: Staf Administrasi'], 'location' => ['Lokasi kerja', 'Contoh: Jakarta Selatan']] as $field => [$label, $placeholder])
                         <div><label for="{{ $field }}" class="block text-sm font-semibold">{{ $label }} <span class="text-red-600" aria-hidden="true">*</span> <span class="sr-only">(wajib diisi)</span></label><input id="{{ $field }}" name="{{ $field }}" value="{{ old($field, $vacancy->$field) }}" placeholder="{{ $placeholder }}" maxlength="255" required class="{{ $inputClass }}"></div>
@@ -63,7 +67,7 @@
                 <h2 class="text-xl font-bold">Persyaratan tambahan</h2><p class="mt-1 text-sm text-slate-600">Tambahkan informasi lain yang relevan untuk posisi ini.</p>
                 <div class="mt-6 grid gap-5">@foreach (['requirements' => 'Persyaratan lainnya', 'qualifications' => 'Kualifikasi lainnya'] as $field => $label)<div><label for="{{ $field }}" class="block text-sm font-semibold">{{ $label }}</label><textarea id="{{ $field }}" name="{{ $field }}" rows="3" maxlength="10000" class="{{ $inputClass }}">{{ old($field, $vacancy->$field) }}</textarea></div>@endforeach</div>
             </section>
-            <div class="flex flex-wrap items-center justify-between gap-4 pb-4"><p class="max-w-xl text-sm text-slate-600"><span class="text-red-600">*</span> Wajib diisi. Draft belum dipublikasikan.</p><button type="submit" class="vacancy-button rounded-lg bg-[#0055DF] px-7 py-3 font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Simpan draft</button></div>
+            <div class="flex flex-wrap items-center justify-between gap-4 pb-4"><p class="max-w-xl text-sm text-slate-600">Draft belum dipublikasikan.</p><button type="submit" class="vacancy-button rounded-lg bg-[#0055DF] px-7 py-3 font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Simpan draft</button></div>
         </form>
         <dialog id="experience-delete-dialog" class="experience-dialog" aria-labelledby="experience-delete-title" aria-describedby="experience-delete-description">
             <h2 id="experience-delete-title">Hapus pengalaman?</h2>
