@@ -4,6 +4,7 @@
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CompanyRegistrationController;
+use App\Http\Controllers\EmployerVacancyController;
 use App\Http\Controllers\JobSeekerProfileDetailController;
 use App\Http\Controllers\JobSeekerRegistrationController;
 use App\Http\Controllers\JobVacancyDraftController;
@@ -125,8 +126,9 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/dashboard/perusahaan/profil', [CompanyProfileController::class, 'update'])
             ->name('employer.profile.update');
 
-        Route::get('/kelola-lowongan', function () {
-            return response()->json(['message' => 'Kelola lowongan untuk perusahaan']);
-        })->name('kelola-lowongan.index');
+        Route::get('/kelola-lowongan', [EmployerVacancyController::class, 'index'])
+            ->name('kelola-lowongan.index');
+        Route::get('/kelola-lowongan/{id}', [EmployerVacancyController::class, 'show'])
+            ->whereNumber('id')->name('kelola-lowongan.show');
     });
 });

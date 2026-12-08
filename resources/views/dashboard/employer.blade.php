@@ -14,8 +14,11 @@
             <div class="space-y-5">
                 <section class="rounded-2xl border border-[#D9E5F7] bg-white p-6 sm:p-8">
                     <h2 class="text-xl font-bold">Lowongan perusahaan</h2>
-                    <p class="mt-3 text-sm leading-relaxed text-slate-600">Simpan dan lanjutkan draft lowongan perusahaan Anda.</p>
-                    <a href="{{ route('employer.drafts.index') }}" class="mt-5 inline-flex rounded-lg bg-[#0055DF] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Kelola draft lowongan</a>
+                    <p class="mt-3 text-sm leading-relaxed text-slate-600">Lihat status lowongan perusahaan atau lanjutkan draft yang tersimpan.</p>
+                    <div class="mt-5 flex flex-wrap gap-3">
+                        <a href="{{ route('kelola-lowongan.index') }}" class="inline-flex rounded-lg bg-[#0062E3] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Lihat daftar lowongan</a>
+                        <a href="{{ route('employer.drafts.index') }}" class="inline-flex rounded-lg border border-blue-200 bg-white px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Kelola draft lowongan</a>
+                    </div>
                 </section>
                 <section class="rounded-2xl border border-[#D9E5F7] bg-white p-6 sm:p-8">
                     <h2 class="text-xl font-bold">Kandidat</h2>
