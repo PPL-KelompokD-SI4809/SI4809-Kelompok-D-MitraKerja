@@ -2,6 +2,7 @@
 <?php
 
 use App\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CompanyRegistrationController;
 use App\Http\Controllers\JobSeekerProfileDetailController;
 use App\Http\Controllers\JobSeekerRegistrationController;
@@ -118,6 +119,11 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/dashboard/perusahaan', function () {
             return view('dashboard.employer');
         })->name('dashboard.employer');
+
+        Route::get('/dashboard/perusahaan/profil', [CompanyProfileController::class, 'edit'])
+            ->name('employer.profile.edit');
+        Route::patch('/dashboard/perusahaan/profil', [CompanyProfileController::class, 'update'])
+            ->name('employer.profile.update');
 
         Route::get('/kelola-lowongan', function () {
             return response()->json(['message' => 'Kelola lowongan untuk perusahaan']);

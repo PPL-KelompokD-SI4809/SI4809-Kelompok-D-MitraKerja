@@ -15,6 +15,8 @@
             <p class="mt-4">Anda masuk sebagai {{ auth()->user()->name }}.</p>
             @if (auth()->user()->isJobSeeker())
                 <a href="{{ route('dashboard.job_seeker') }}" class="mt-4 inline-flex text-sm font-semibold text-[#0062E3] hover:underline">Buka Dashboard Pencari Kerja</a>
+            @elseif (auth()->user()->isEmployer())
+                <a href="{{ route('dashboard.employer') }}" class="mt-4 inline-flex text-sm font-semibold text-[#0062E3] hover:underline">Buka Dashboard Perusahaan</a>
             @else
                 <p class="mt-4 text-sm leading-relaxed text-slate-600">Halaman ini menampilkan status sesi akun Anda.</p>
             @endif

@@ -1,0 +1,130 @@
+================================================================================
+LAPORAN PERUBAHAN TIKET SKM-42: KELOLA DATA PENDIDIKAN PENCARI KERJA
+================================================================================
+Tanggal: 01 Desember 2026
+Branch: Branch_Dimas
+Status: SELESAI (Backend-Only) & LULUS 100% PENGUJIAN
+
+--------------------------------------------------------------------------------
+1. DESKRIPSI TIKET & TUJUAN
+--------------------------------------------------------------------------------
+- Judul Tiket: SKM-42 - Kelola data pendidikan pencari kerja
+- Tujuan:
+  Mencatat riwayat pendidikan pencari kerja agar informasi kualifikasi dapat
+  dilihat dan dikelola pada profil pencari kerja.
+- Ruang Lingkup:
+  Menyediakan struktur, validasi, serta proses untuk menambah, membaca, dan
+  memperbarui data pendidikan sesuai field yang telah disepakati (`school` /
+  Nama institusi dan `program` / Jenjang atau jurusan).
+- Output yang Diharapkan:
+  Riwayat pendidikan tersimpan pada profil pemilik akun dan ditampilkan kembali
+  di halaman profil pencari kerja.
+
+- Pemenuhan Kriteria Selesai:
+  1. Field pendidikan disepakati dan divalidasi:
+     - Field pendidikan (`school` dan `program`) divalidasi melalui
+       `UpdateJobSeekerProfileSectionRequest` (`required|string|max:160`),
+       maksimal 30 entri, dan menolak field asing yang tidak disepakati
+       melalui aturan `array:school,program`.
+  2. Pengguna dapat menambah atau memperbarui datanya:
+     - Pencari kerja dapat menambah banyak entri riwayat pendidikan, mengubah
+       entri yang ada, atau menghapus hingga kosong (`[]`).
+  3. Data terkait dengan profil pemilik dan dapat dibaca kembali:
+     - Relasi Eloquent `User::jobSeekerProfileDetail()` (`hasOne`) dan
+       `JobSeekerProfileDetail::user()` (`belongsTo`) menghubungkan data
+       pendidikan ke akun pemilik.
+     - Data tersimpan di kolom JSON `education` pada `job_seeker_profile_details`
+       dan langsung ditampilkan kembali di halaman `/dashboard/pencari-kerja/profil`.
+  4. Pengguna tidak dapat mengubah data pendidikan milik akun lain:
+     - Otorisasi pada middleware route (`auth`, `role:job_seeker`) dan
+       `UpdateJobSeekerProfileSectionRequest::authorize()`.
+     - Penyimpanan selalu dikunci ke `$request->user()->id` di dalam
+       `DB::transaction(...)` dengan `lockForUpdate()`, sehingga payload
+       manipulasi (`user_id`) atau akses dari akun lain/guest/employer ditolak.
+  5. Kondisi data kosong ditampilkan dengan baik:
+     - Saat belum ada data pendidikan atau setelah dikosongkan, halaman profil
+       menampilkan teks informatif `"Belum ada data tersimpan."` serta tetap
+       aman apabila tabel detail belum dimigrasi.
+
+--------------------------------------------------------------------------------
+2. DAFTAR FILE YANG DIBUAT / DIUBAH
+--------------------------------------------------------------------------------
+File Baru:
+1. `app/Http/Requests/UpdateJobSeekerProfileSectionRequest.php`
+   - Form Request untuk otorisasi dan validasi server-side bagian profil
+     pencari kerja (termasuk riwayat pendidikan), lengkap dengan re-indexing
+     array `items`, error bag per bagian (`education`), dan pesan error
+     berbahasa Indonesia.
+2. `tests/Feature/JobSeekerEducationTest.php`
+   - Feature test komprehensif mencakup 9 skenario pengujian (75 assertions)
+     yang menguji seluruh kriteria selesai tiket SKM-42.
+3. `LAPORAN-PERUBAHAN-SKM-42.txt`
+   - File dokumentasi laporan perubahan tiket SKM-42.
+
+File Dimodifikasi:
+1. `app/Models/User.php`
+   - Menambahkan relasi `jobSeekerProfileDetail(): HasOne`.
+2. `app/Models/JobSeekerProfileDetail.php`
+   - Menambahkan relasi `user(): BelongsTo`.
+3. `app/Http/Controllers/JobSeekerProfileDetailController.php`
+   - Menggunakan `UpdateJobSeekerProfileSectionRequest` pada method `update`.
+   - Membungkus proses penyimpanan dalam `DB::transaction(...)` dengan
+     `lockForUpdate()` dan penanganan error (`try/catch` + logging) agar
+     kegagalan penyimpanan memberi umpan balik jelas ke error bag `education`
+     tanpa crash.
+   - Mendukung respons JSON API selain redirect web form.
+
+--------------------------------------------------------------------------------
+3. VERIFIKASI KEAMANAN ENVIRONMENT & DESAIN
+--------------------------------------------------------------------------------
+- File `.env` dan `.env.*`: TIDAK DIUBAH SAMA SEKALI.
+- File konfigurasi `config/*.php`: TIDAK DIUBAH SAMA SEKALI.
+- File view / Blade (`resources/views/**`): TIDAK DIUBAH SAMA SEKALI.
+- File styling (`resources/css/**`, Tailwind, PostCSS): TIDAK DIUBAH SAMA SEKALI.
+- File aset `public/**`: TIDAK DIUBAH SAMA SEKALI.
+
+--------------------------------------------------------------------------------
+4. HASIL PENGUJIAN & BUILD
+--------------------------------------------------------------------------------
+A. PHPUnit Feature Test SKM-42 (`php artisan test --filter=JobSeekerEducationTest`):
+   PASS  Tests\Feature\JobSeekerEducationTest (9 tests, 75 assertions)
+     ✓ empty education state is displayed cleanly
+     ✓ job seeker can add update and read back education entries
+     ✓ education validation enforces required fields format and limits
+     ✓ users cannot modify another accounts education data
+     ✓ guest and employer cannot manage job seeker education
+     ✓ updating education preserves experience skills and cv
+     ✓ storage failure returns clear feedback and preserves input
+     ✓ profile handles missing detail table gracefully
+     ✓ education update supports json api
+
+B. Full Test Suite (`php artisan test`):
+   - Seluruh test aplikasi (unit & feature, termasuk regresi SKM-37, SKM-38,
+     SKM-43, SKM-44, SKM-45, SKM-36, SKM-39, SKM-35, dan SKM-42) LULUS 100%.
+
+C. Linter / Formatter (`./vendor/bin/pint --test`):
+   - Status: PASSED (Mematuhi standar PSR-12 Laravel Pint).
+
+D. Frontend Build (`npm run build`):
+   - Status: SUCCESS (Build Vite berjalan tanpa error).
+
+--------------------------------------------------------------------------------
+5. LANGKAH MANUAL UNTUK MEMVERIFIKASI HASILNYA
+--------------------------------------------------------------------------------
+1. Jalankan pengujian otomatis SKM-42 dan seluruh suite:
+   php artisan test --filter=JobSeekerEducationTest
+   php artisan test
+
+2. Verifikasi alur di browser:
+   - Jalankan server: `php artisan serve`
+   - Masuk sebagai pencari kerja di `/masuk`.
+   - Buka halaman `/dashboard/pencari-kerja/profil`.
+   - Pada bagian "Riwayat Pendidikan":
+     * Saat kosong, pastikan tampil "Belum ada data tersimpan.".
+     * Klik "Tambah entri", isi "Nama institusi" dan "Jenjang atau jurusan",
+       lalu klik "Simpan Riwayat Pendidikan".
+     * Pastikan tampil pesan sukses "Riwayat Pendidikan berhasil disimpan."
+       dan data yang disimpan tetap muncul setelah halaman dimuat ulang.
+     * Uji validasi dengan mengosongkan salah satu kolom lalu klik simpan,
+       pastikan muncul pesan error validasi di bawah kolom tersebut.
+================================================================================

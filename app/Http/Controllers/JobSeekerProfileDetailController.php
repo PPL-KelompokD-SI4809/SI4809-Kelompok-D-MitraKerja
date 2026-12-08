@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateJobSeekerProfileSectionRequest;
 use App\Models\JobSeekerProfileDetail;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -20,34 +23,47 @@ class JobSeekerProfileDetailController extends Controller
         'skills' => ['Keterampilan', ['name' => 'Nama keterampilan']],
     ];
 
-    public function update(Request $request, string $section): RedirectResponse
+    public function update(UpdateJobSeekerProfileSectionRequest $request, string $section): RedirectResponse|JsonResponse
     {
-        $items = $request->input('items');
-        if (is_array($items)) {
-            $request->merge(['items' => array_values($items)]);
+        $validated = $request->validated();
+        $items = array_values($validated['items'] ?? []);
+
+        try {
+            $detail = DB::transaction(function () use ($request, $section, $items) {
+                User::query()->lockForUpdate()->findOrFail($request->user()->id);
+
+                return JobSeekerProfileDetail::updateOrCreate(
+                    ['user_id' => $request->user()->id],
+                    [$section => $items],
+                );
+            });
+        } catch (Throwable $exception) {
+            Log::warning('Gagal menyimpan bagian profil pencari kerja.', [
+                'user_id' => $request->user()?->id,
+                'section' => $section,
+                'exception' => $exception->getMessage(),
+            ]);
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'message' => self::SECTIONS[$section][0].' gagal disimpan.',
+                ], 500);
+            }
+
+            return redirect(route('jobseeker.profile.edit').'#'.$section)
+                ->withInput($request->only('items'))
+                ->withErrors(
+                    ['items' => self::SECTIONS[$section][0].' gagal disimpan. Silakan coba lagi.'],
+                    $section
+                );
         }
 
-        $fields = self::SECTIONS[$section][1];
-        $rules = ['items' => ['sometimes', 'array', 'max:30']];
-        $rules['items.*'] = ['array:'.implode(',', array_keys($fields))];
-        $attributes = [];
-        foreach ($fields as $field => $label) {
-            $rules['items.*.'.$field] = ['required', 'string', 'max:160'];
-            $attributes['items.*.'.$field] = strtolower($label);
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => self::SECTIONS[$section][0].' berhasil disimpan.',
+                $section => $detail->{$section} ?? [],
+            ]);
         }
-
-        $validated = $request->validateWithBag($section, $rules, [
-            'items.max' => 'Maksimal 30 entri per bagian.',
-            'items.array' => 'Format daftar entri tidak valid.',
-            'items.*.*.required' => 'Kolom :attribute wajib diisi.',
-            'items.*.*.string' => 'Kolom :attribute harus berupa teks.',
-            'items.*.*.max' => 'Kolom :attribute maksimal 160 karakter.',
-        ], $attributes);
-
-        JobSeekerProfileDetail::updateOrCreate(
-            ['user_id' => $request->user()->id],
-            [$section => array_values($validated['items'] ?? [])],
-        );
 
         return $this->saved($section, self::SECTIONS[$section][0].' berhasil disimpan.');
     }
