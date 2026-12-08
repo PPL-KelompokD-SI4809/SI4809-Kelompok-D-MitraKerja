@@ -222,6 +222,7 @@ document.querySelectorAll('.vacancy-skills').forEach((container) => {
         add.disabled = true;
         notice.textContent = newSkills.length ? `${newSkills.length} ${itemName} ditambahkan.` : (pending.length ? 'Pilihan tersebut sudah ada.' : '');
         renderSkills();
+        if (skills.length) clearVacancyError(original);
         return true;
     };
     add.addEventListener('click', () => { addSkills(); input.focus(); });
@@ -319,5 +320,70 @@ function enhanceVacancySelect(wrap) {
     render();
 }
 document.querySelectorAll('.vacancy-select-wrap:not(.is-enhanced)').forEach(enhanceVacancySelect);
+
+const vacancyForm = document.getElementById('vacancy-draft-form');
+vacancyForm.noValidate = true;
+function vacancyErrorTarget(field) {
+    if (field.classList.contains('vacancy-skills-original')) return field.closest('.vacancy-skills').querySelector('.vacancy-skills-editor');
+    if (field.matches('select') && field.closest('.vacancy-select-wrap')) return field.closest('.vacancy-select-wrap');
+    return field;
+}
+function clearVacancyError(field) {
+    const target = vacancyErrorTarget(field);
+    if (!target) return;
+    const message = target.nextElementSibling;
+    const errorId = message?.classList.contains('vacancy-field-error') ? message.id : null;
+    if (errorId) message.remove();
+    target.classList.remove('vacancy-invalid');
+    const control = target.querySelector?.('.vacancy-select-trigger, .vacancy-skills-entry') || field;
+    control.removeAttribute('aria-invalid');
+    if (errorId) {
+        const descriptions = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errorId);
+        if (descriptions.length) control.setAttribute('aria-describedby', descriptions.join(' '));
+        else control.removeAttribute('aria-describedby');
+    }
+}
+function setVacancyError(field, message) {
+    const target = vacancyErrorTarget(field);
+    if (!target) return;
+    clearVacancyError(field);
+    const error = document.createElement('p');
+    error.className = 'vacancy-field-error';
+    error.id = `error-${field.id || field.name.replace(/[^a-z0-9]+/gi, '-')}`;
+    error.textContent = message;
+    target.insertAdjacentElement('afterend', error);
+    target.classList.add('vacancy-invalid');
+    const control = target.querySelector?.('.vacancy-select-trigger, .vacancy-skills-entry') || field;
+    control.setAttribute('aria-invalid', 'true');
+    const describedBy = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+    if (!describedBy.includes(error.id)) control.setAttribute('aria-describedby', [...describedBy, error.id].join(' '));
+}
+vacancyForm.addEventListener('submit', (event) => {
+    let firstInvalid = null;
+    const fields = [...vacancyForm.querySelectorAll('input[required], textarea[required]'),
+        ...['employment_type', 'work_arrangement', 'education_level', 'required_skills', 'languages'].map((name) => vacancyForm.elements.namedItem(name)),
+        ...vacancyForm.querySelectorAll('select[name="language_levels[]"]')].filter(Boolean);
+    fields.forEach((field) => {
+        const empty = !String(field.value).trim();
+        const invalid = empty || (field.type === 'number' && !field.validity.valid);
+        if (invalid) {
+            const message = empty ? 'Bagian ini wajib diisi.' : 'Masukkan angka antara 0 dan 600.';
+            setVacancyError(field, message);
+            firstInvalid ||= field;
+        } else clearVacancyError(field);
+    });
+    if (firstInvalid) {
+        event.preventDefault();
+        const target = vacancyErrorTarget(firstInvalid);
+        (target.querySelector?.('.vacancy-select-trigger, .vacancy-skills-entry') || firstInvalid).focus();
+    }
+});
+vacancyForm.addEventListener('input', (event) => {
+    const field = event.target.closest('.vacancy-skills')?.querySelector('.vacancy-skills-original') || event.target;
+    if (field.matches('input, textarea') && String(field.value).trim()) clearVacancyError(field);
+});
+vacancyForm.addEventListener('change', (event) => {
+    if (event.target.matches('select') && event.target.value) clearVacancyError(event.target);
+});
 </script>
 @endpush

@@ -50,6 +50,8 @@
     .vacancy-ui .vacancy-skills-add:not(:disabled):hover, .vacancy-ui .vacancy-skills-add:focus-visible { background: #eff6ff; outline: 2px solid #2563eb; outline-offset: 1px; }
     .vacancy-ui .vacancy-skills-notice { margin-top: .35rem; color: #425b7b; font-size: .75rem; }
     .vacancy-ui .vacancy-skills-notice:empty { display: none; }
+    .vacancy-ui .vacancy-field-error { margin-top: .4rem; color: #b42332; font-size: .75rem; line-height: 1.4; }
+    .vacancy-ui .vacancy-invalid { border-color: #c93243 !important; }
     @keyframes vacancy-menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
     .vacancy-ui .vacancy-back, .vacancy-ui .vacancy-action { display: inline-flex; align-items: center; gap: .5rem; }
     .vacancy-ui .vacancy-arrow { width: 1rem; height: 1rem; flex: none; }
