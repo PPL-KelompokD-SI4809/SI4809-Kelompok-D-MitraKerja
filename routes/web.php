@@ -9,6 +9,7 @@ use App\Http\Controllers\JobSeekerRegistrationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VacancyFormController;
 use Illuminate\Support\Facades\Route;
 
 // ============================================================
@@ -117,5 +118,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/kelola-lowongan', function () {
             return response()->json(['message' => 'Kelola lowongan untuk perusahaan']);
         })->name('kelola-lowongan.index');
+
+        Route::get('/kelola-lowongan/buat', [VacancyFormController::class, 'create'])
+            ->name('employer.vacancies.create');
+        Route::post('/kelola-lowongan/buat', [VacancyFormController::class, 'check'])
+            ->name('employer.vacancies.check');
     });
 });
