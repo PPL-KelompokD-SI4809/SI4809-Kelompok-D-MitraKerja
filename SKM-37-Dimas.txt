@@ -1,0 +1,91 @@
+Dimas — SKM-37: Simpan dan Ubah Data Diri Pencari Kerja
+
+================================================================
+1. Sinkronisasi Branch
+================================================================
+- Branch aktif: Branch_Dimas.
+- Menjalankan sinkronisasi dengan `git pull origin main`.
+- Pull fast-forward sukses, mendapatkan pembaruan terkini termasuk
+  tiket SKM-43 (formulir profil pencari kerja oleh Didit).
+
+================================================================
+2. Apa Saja yang Dikerjakan?
+================================================================
+
+A. Membuat Form Request `UpdateJobSeekerProfileRequest`
+   - File baru: `app/Http/Requests/UpdateJobSeekerProfileRequest.php`
+   - Validasi data wajib: `name` (required, string, max:255).
+   - Otorisasi ketat server-side: memastikan pengguna terautentikasi
+     dan memiliki peran `job_seeker`.
+   - Pesan error validasi jelas dalam bahasa Indonesia.
+
+B. Memperbarui `ProfileController@updateJobSeeker`
+   - Memanfaatkan `UpdateJobSeekerProfileRequest` untuk memastikan
+     hanya data tervalidasi yang diproses.
+   - Menggunakan `DB::transaction(...)` untuk memastikan atomisitas
+     penyimpanan data diri.
+   - Penanganan error yang kokoh dengan try-catch: jika terjadi kegagalan
+     pada level database, sistem tidak crash (500) melainkan me-redirect
+     kembali dengan old input dan feedback error yang jelas (`$errors->has('name')`).
+   - Mendukung respons JSON API (200 / 500) selain redirect web.
+   - Memastikan data email dan role tidak dapat di-tamper atau diubah
+     melalui formulir data diri.
+
+C. Pemisahan Ruang Lingkup Data Diri vs Riwayat
+   - Field data diri hanya berfokus pada data akun pengguna (nama & email).
+   - Tidak menduplikasi atau menimpa data pendidikan, keahlian, dan
+     pengalaman kerja yang dikelola di subtask terpisah (`job_seeker_profile_details`).
+
+D. Menulis Feature Test Lengkap
+   - File baru: `tests/Feature/JobSeekerProfileDataDiriTest.php`
+   - Menguji secara komprehensif seluruh kriteria selesai tiket SKM-37:
+     1. Pencari kerja dapat melihat data diri pada form profilnya.
+     2. Perubahan data diri tersimpan dan dapat dibaca kembali.
+     3. Validasi nama wajib diisi (menolak nilai kosong/null).
+     4. Format dasar divalidasi (menolak hanya spasi/whitespace dan string > 255 karakter).
+     5. Pengguna hanya dapat mengakses dan mengubah profilnya sendiri (tidak bisa mengedit data user lain).
+     6. Guest (tamu tanpa login) dilarang mengakses dan dialihkan ke login.
+     7. Employer (perusahaan) dilarang mengakses/mengubah data diri pencari kerja (403 Forbidden).
+     8. Proteksi data: email dan role tidak dapat dimanipulasi via data diri.
+     9. Field tidak menduplikasi data pendidikan/pengalaman kerja.
+    10. Error penyimpanan memberi umpan balik yang jelas kepada pengguna.
+    11. Mendukung integrasi respons JSON API.
+
+================================================================
+3. Hasil Testing
+================================================================
+Semua test dijalankan menggunakan PHPUnit:
+
+1. `tests/Feature/JobSeekerProfileDataDiriTest.php`:
+   - 11 tests, 45 assertions → LULUS SEMUA (100% OK).
+
+2. Seluruh Test Suite (`php artisan test`):
+   - 90 tests, 675 assertions → LULUS SEMUA (100% OK).
+
+3. Linter / Formatter (`./vendor/bin/pint --test`):
+   - Memenuhi standar PSR-12 Laravel Pint (PASSED).
+
+4. Frontend Build (`npm run build`):
+   - Build Vite berhasil tanpa error (0 errors).
+
+================================================================
+4. Daftar File Penting
+================================================================
+- Baru:
+  * app/Http/Requests/UpdateJobSeekerProfileRequest.php
+  * tests/Feature/JobSeekerProfileDataDiriTest.php
+  * SKM-37-Dimas.txt
+
+- Diupdate:
+  * app/Http/Controllers/ProfileController.php
+
+================================================================
+5. Catatan Teknis
+================================================================
+- Tampilan form Blade (`resources/views/profile/job-seeker.blade.php`)
+  tidak diubah sama sekali sesuai aturan desain.
+- Form menggunakan endpoint `PATCH /dashboard/pencari-kerja/profil`
+  dengan nama route `jobseeker.profile.update`.
+- Pengguna hanya dapat memodifikasi akun miliknya yang sedang login.
+
+Status: Berhasil diimplementasikan dan diverifikasi 100%.

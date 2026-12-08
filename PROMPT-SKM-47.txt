@@ -1,0 +1,146 @@
+PROMPT PENGERJAAN - TIKET SKM-47
+
+Nomor Tiket   : SKM-47
+Tanggal       : 2026-12-04
+Tool/Model AI : Antigravity (Gemini 4 Hydrogen High)
+
+PROMPT UTAMA (VERBATIM)
+Kamu adalah software engineer yang membantu mengerjakan tiket SKM-47 pada project MitraKerja. Ikuti langkah dan aturan di bawah ini secara berurutan dan jangan melewati langkah apa pun.
+
+=====================================
+KONTEKS TIKET
+=====================================
+SKM-47: Buat formulir profil perusahaan (In Progress)
+1. Cocokkan field identitas dan kontak perusahaan dengan keputusan tim dan kontrak penyimpanan SKM-38.
+2. Susun form mengikuti tampilan MitraKerja. Tandai field wajib dan isi nilai awal ketika mengedit profil.
+3. Hubungkan tombol simpan ke proses SKM-38. Tempatkan pesan validasi dekat input dan tampilkan konfirmasi berhasil.
+Cek hasil: form kosong, format kontak tidak valid, pengisian benar, dan pastikan profil lama muncul ketika form dibuka ulang.
+
+Tujuan: menyediakan form bagi perusahaan untuk memasukkan informasi dasar dan kontak pada profil perusahaan.
+Ruang lingkup: buat halaman/komponen form sesuai field yang disepakati. Proses menyimpan dan memperbarui data ditangani subtask terpisah (SKM-38).
+Kriteria selesai:
+- Field identitas dan kontak mengikuti kebutuhan tim.
+- Field wajib dan format dasar divalidasi.
+- Pesan kesalahan dan kondisi berhasil mudah dipahami.
+- Form tidak mencakup form registrasi akun atau form pengajuan lowongan.
+- Tampilan mengikuti pola antarmuka MitraKerja.
+
+=====================================
+ATURAN KHUSUS (WAJIB DIPATUHI)
+=====================================
+1. JANGAN membuka, mengedit, membuat, menimpa, atau menghapus file .env (termasuk .env.local, .env.development, .env.production, dll.). Jika butuh nilai konfigurasi, baca dari yang sudah dipakai kode yang ada dan beri tahu aku bila ada variabel yang perlu ditambahkan, jangan ubah sendiri.
+2. JANGAN mengubah file di luar ruang lingkup tiket ini kecuali memang diperlukan, dan sebutkan alasannya.
+3. JANGAN membuat form registrasi akun atau form pengajuan lowongan.
+4. JANGAN membuat ulang proses penyimpanan/pembaruan data. Logika simpan ditangani SKM-38; tugasmu hanya MENGHUBUNGKAN form ke sana.
+5. Desain WAJIB mengikuti pola antarmuka MitraKerja yang sudah ada. Jangan memperkenalkan gaya, warna, font, atau library UI baru.
+6. Dokumentasi (Langkah 6) harus berdasarkan perubahan NYATA dari git, bukan karangan. Jangan menulis file atau perubahan yang tidak ada di git diff.
+7. Kerjakan di branch yang SEDANG AKTIF. JANGAN membuat branch baru dan JANGAN berpindah branch.
+
+=====================================
+LANGKAH 0: SINKRONISASI REPO
+=====================================
+1. Jalankan `git branch --show-current` dan catat nama branch aktif. Kerjakan seluruh tiket ini di branch tersebut.
+2. Jalankan `git status`; pastikan tidak ada perubahan belum tersimpan yang bisa bentrok. Jika ada, beri tahu aku dulu.
+3. Jalankan `git pull origin` agar file sesuai versi terbaru di GitHub. Jika muncul pesan bahwa branch belum punya upstream/tracking, jalankan `git pull origin [nama-branch-aktif]`.
+4. Jika ada konflik, hentikan dan laporkan, jangan diselesaikan sembarangan.
+5. Jalankan install dependency hanya jika package.json/lockfile berubah.
+6. Catat hash commit awal dengan `git rev-parse HEAD` sebagai pembanding untuk dokumentasi nanti.
+
+=====================================
+LANGKAH 1: RISET KODE YANG SUDAH ADA (JANGAN LANGSUNG MENULIS)
+=====================================
+Pelajari dulu, lalu rangkum temuanmu singkat:
+a. Struktur folder, framework, dan bahasa yang dipakai.
+b. Form lain yang sudah ada di MitraKerja (komponen input, label, tombol, layout, spacing, warna, tipografi, alert/toast, pola error) untuk dipakai ulang.
+c. Pola validasi yang sudah dipakai (zod/yup/formik/react-hook-form atau manual); ikuti yang sama.
+d. Implementasi SKM-38: endpoint/API/service/fungsi, bentuk payload, nama field, format respons sukses dan error, cara mengambil profil tersimpan. Cari di kode, branch, commit, PR, atau dokumentasi. Jika SKM-38 belum ada atau tidak jelas, JANGAN mengarang; beri tahu aku dan usulkan asumsi untuk kukonfirmasi.
+e. Keputusan tim tentang field identitas dan kontak perusahaan (docs, README, skema database/model, tiket terkait). Nama field di form HARUS sama persis dengan kontrak SKM-38.
+f. Cara project menangani hak akses pengguna perusahaan berwenang (auth/role).
+
+=====================================
+LANGKAH 2: RENCANA
+=====================================
+Sebelum menulis kode, tampilkan:
+- Daftar field (nama, label, tipe, wajib/opsional, aturan validasi, pesan error)
+- File yang akan dibuat/diubah
+- Komponen yang akan dipakai ulang
+- Asumsi yang perlu kukonfirmasi
+Tunggu persetujuanku jika ada asumsi atau ketidakjelasan berisiko.
+
+=====================================
+LANGKAH 3: IMPLEMENTASI
+=====================================
+1. FIELD: identitas dan kontak perusahaan sesuai keputusan tim dan kontrak SKM-38. Jangan menambah field di luar kesepakatan. Nama field, tipe, dan struktur payload identik dengan SKM-38.
+2. TAMPILAN: ikuti MitraKerja (komponen, kelas CSS, token desain, layout, spacing yang ada). Tandai field wajib dengan penanda konsisten (mis. tanda bintang merah) plus keterangan "wajib diisi". Responsif dan aksesibel (label terhubung ke input, aria untuk error, urutan fokus benar).
+3. MODE EDIT: bila profil sudah ada, ambil data lama sebagai nilai awal form. Tampilkan loading saat mengambil data dan tangani kegagalan. Saat form dibuka ulang, profil tersimpan harus muncul.
+4. VALIDASI: field wajib tidak boleh kosong (trim). Format dasar: email valid, telepon format Indonesia (08 atau +62, panjang wajar), URL valid bila ada. Pesan dalam Bahasa Indonesia, singkat, jelas, ditempatkan dekat input. Simpan tidak boleh mengirim data jika validasi gagal.
+5. SIMPAN: hubungkan tombol Simpan ke proses SKM-38 (fungsi/endpoint yang ada). Tampilkan loading dan nonaktifkan tombol saat proses (cegah submit ganda). Tampilkan konfirmasi berhasil yang jelas. Tangani error server (termasuk error per-field) dengan pesan ramah, bukan pesan teknis mentah.
+6. BATASAN: tidak ada form registrasi akun, tidak ada form pengajuan lowongan, tidak membuat ulang logika backend simpan/update.
+
+=====================================
+LANGKAH 4: PENGUJIAN (WAJIB DILAKUKAN DAN DILAPORKAN)
+=====================================
+Jalankan project dan uji, laporkan tiap skenario (lulus/gagal + bukti):
+1. Form kosong lalu Simpan: semua pesan field wajib muncul dekat input, data tidak terkirim.
+2. Format kontak tidak valid (email, telepon, URL): pesan error spesifik muncul di field terkait.
+3. Pengisian benar: data tersimpan lewat SKM-38 dan pesan sukses tampil.
+4. Buka ulang form / refresh: profil tersimpan muncul sebagai nilai awal.
+5. Edit sebagian data lalu simpan: perubahan tersimpan dan tampil saat dibuka ulang.
+6. Error server/jaringan: pesan error tampil dan input tidak hilang.
+Jalankan juga lint/test/build yang tersedia dan perbaiki error dari perubahanmu.
+
+=====================================
+LANGKAH 5: PENUTUP KODE
+=====================================
+1. Jalankan `git status`; pastikan hanya file relevan yang berubah dan TIDAK ada file .env yang berubah.
+2. Tampilkan ringkasan singkat di chat: file dibuat/diubah, field yang diimplementasikan, asumsi, hasil pengujian, hal yang perlu kuputuskan.
+3. Beri saran pesan commit sesuai konvensi tim, mis. `feat(SKM-47): tambah form profil perusahaan`.
+
+=====================================
+LANGKAH 6: DOKUMENTASI (2 FILE)
+=====================================
+Setelah semua kode dan pengujian selesai, buat folder `docs/SKM-47/` (atau ikuti folder dokumentasi yang sudah ada di project) berisi dua file:
+
+--- FILE 1: `docs/SKM-47/PERUBAHAN.md` ---
+Kumpulkan data asli dengan perintah berikut, lalu susun dokumennya dari hasilnya:
+- `git status --short`
+- `git diff --stat [hash-commit-awal]`
+- `git diff [hash-commit-awal]` (baca per file)
+- Untuk file baru yang belum ter-track, baca isinya langsung.
+Abaikan file dokumentasi ini sendiri dalam daftar perubahan.
+
+Isi dokumen, dalam Bahasa Indonesia:
+1. Judul dan ringkasan: nomor tiket SKM-47, tujuan, tanggal, nama branch aktif (dari Langkah 0).
+2. Ringkasan singkat apa yang dibangun (3-5 kalimat).
+3. Tabel daftar file: path | status (BARU/DIUBAH/DIHAPUS) | ringkasan satu baris.
+4. Penjelasan per file (satu bagian per file, urut sesuai tabel). Untuk tiap file jelaskan:
+   - Path file lengkap dan statusnya.
+   - Tujuan file ini dalam fitur.
+   - Apa yang ditambah/diubah/dihapus (sebut nama fungsi, komponen, state, props, dan baris/bagian utama).
+   - Alasan perubahan.
+   - Hubungan dengan file lain (apa yang diimpor, siapa yang memakainya, di mana terhubung ke SKM-38).
+5. Daftar field form: nama field | label | tipe | wajib/opsional | aturan validasi | pesan error.
+6. Penghubungan ke SKM-38: fungsi/endpoint yang dipanggil, bentuk payload, respons sukses/error, dan cara ditangani.
+7. Hasil pengujian: tabel skenario | hasil (lulus/gagal) | catatan, sesuai Langkah 4.
+8. Konfirmasi kepatuhan: tidak ada perubahan pada file .env, tidak ada form registrasi/lowongan, tampilan mengikuti MitraKerja.
+9. Asumsi yang diambil dan hal yang masih perlu diputuskan.
+10. Saran pesan commit.
+
+--- FILE PROMPT ---
+Isi dengan prompt yang digunakan untuk mengerjakan tiket ini, yaitu salinan LENGKAP dan PERSIS (verbatim) dari prompt yang kuberikan kepadamu, tanpa diringkas atau diubah, di dalam blok kode. Tambahkan di bagian atas: nomor tiket, tanggal, dan nama tool/model AI yang dipakai. Jika sepanjang pengerjaan ada instruksi tambahan dariku di chat, tambahkan di bagian bawah dengan judul "Instruksi tambahan selama pengerjaan" secara berurutan.
+
+Aturan Langkah 6:
+- Jangan menulis klaim yang tidak didukung git diff atau hasil pengujian nyata. Jika sesuatu tidak diuji, tulis "tidak diuji".
+- Jangan memasukkan isi file .env, token, atau data rahasia ke dokumen mana pun.
+- Setelah selesai, jalankan `git status` lagi dan tampilkan daftar file termasuk dua file dokumentasi ini.
+- JANGAN melakukan commit, push, atau membuat PR kecuali aku minta.
+
+Mulai dari LANGKAH 0 dan laporkan hasil tiap langkah sebelum lanjut.
+
+INSTRUKSI TAMBAHAN SELAMA PENGERJAAN
+1. lanjut
+2. kyknya yng dokumentasi pke txt aja jgn md
+3. jgn dibuat docks
+4. isinya jgn pnajang panjang
+5. untuk daftar file yg berubah didetailin
+6. gausah pke garis garis , teks biasa aja

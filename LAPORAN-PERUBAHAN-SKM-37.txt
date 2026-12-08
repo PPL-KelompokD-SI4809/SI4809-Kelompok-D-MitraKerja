@@ -1,0 +1,128 @@
+================================================================================
+LAPORAN PERUBAHAN TIKET SKM-37: SIMPAN DAN UBAH DATA DIRI PENCARI KERJA
+================================================================================
+Tanggal: 30 November 2026
+Branch: Branch_Dimas
+Status: SELESAI (Backend-Only) & LULUS 100% PENGUJIAN
+
+--------------------------------------------------------------------------------
+1. DESKRIPSI TIKET & TUJUAN
+--------------------------------------------------------------------------------
+- Judul Tiket: SKM-37 - Simpan dan ubah data diri pencari kerja
+- Tujuan:
+  Memungkinkan pencari kerja menyimpan dan memperbarui data diri yang menjadi
+  bagian dari profilnya secara aman dan tervalidasi.
+- Ruang Lingkup:
+  Implementasi penyimpanan dan pembacaan kembali data diri sesuai field yang
+  telah disepakati. Data riwayat pendidikan, keterampilan, dan pengalaman kerja
+  dikelola pada subtask terpisah.
+- Output yang Diharapkan:
+  Data diri profil dapat dibuat, ditampilkan, dan diperbarui oleh pemilik akun.
+
+- Pemenuhan Kriteria Selesai:
+  1. Data wajib dan format dasar divalidasi:
+     - Field `name` divalidasi (required, string, max:255).
+     - Menolak input kosong, null, hanya spasi/whitespace, atau melebihi 255 karakter.
+  2. Perubahan tersimpan dan dapat dibaca kembali:
+     - Data yang diperbarui tersimpan di database dan langsung ditampilkan kembali
+       pada formulir data diri.
+  3. Pengguna hanya dapat mengakses dan mengubah profilnya sendiri:
+     - Otorisasi ketat di level request dan route middleware (`auth` dan `role:job_seeker`).
+     - Pembaruan akun hanya menargetkan `$request->user()`. Manipulasi parameter
+       `id` atau data pengguna lain diabaikan dan tidak berpengaruh.
+     - Tamu (guest) dialihkan ke halaman login, sedangkan employer (perusahaan)
+       ditolak dengan respon HTTP 403 Forbidden.
+  4. Error penyimpanan memberi umpan balik yang jelas:
+     - Error validasi ditampilkan tepat di bawah field yang bermasalah via pesan error
+       berbahasa Indonesia yang terhubung dengan Blade (`@error('name')`).
+     - Kegagalan penyimpanan di level database ditangani dengan try-catch dan transaksi
+       DB, memberikan pesan feedback yang jelas tanpa menimbulkan HTTP 500.
+  5. Field tidak menduplikasi data pendidikan/pengalaman:
+     - Data diri murni menangani identitas pengguna pada model `User`.
+     - Data pendidikan, pengalaman, dan keahlian tetap terisolasi di tabel
+       `job_seeker_profile_details`.
+
+--------------------------------------------------------------------------------
+2. DAFTAR FILE YANG DIBUAT / DIUBAH
+--------------------------------------------------------------------------------
+File Baru:
+1. `app/Http/Requests/UpdateJobSeekerProfileRequest.php`
+   - Form Request untuk memvalidasi pembaruan data diri pencari kerja.
+   - Mengatur otorisasi pengguna (hanya `job_seeker`) dan pesan error bahasa Indonesia.
+2. `tests/Feature/JobSeekerProfileDataDiriTest.php`
+   - Feature test komprehensif mencakup 11 skenario pengujian terhadap seluruh
+     kriteria selesai tiket SKM-37.
+3. `LAPORAN-PERUBAHAN-SKM-37.txt`
+   - File dokumentasi rekapitulasi pengerjaan tiket SKM-37.
+
+File Dimodifikasi:
+1. `app/Http/Controllers/ProfileController.php`
+   - Memanfaatkan `UpdateJobSeekerProfileRequest` pada method `updateJobSeeker`.
+   - Menggunakan `DB::transaction(...)` untuk menjamin integritas data.
+   - Menambahkan penanganan exception dengan logging dan feedback error ke session.
+   - Mendukung respons JSON API selain redirect web form.
+
+--------------------------------------------------------------------------------
+3. VERIFIKASI KEAMANAN ENVIRONMENT & DESAIN
+--------------------------------------------------------------------------------
+- File `.env` dan `.env.*`: TIDAK DIUBAH SAMA SEKALI.
+- File konfigurasi `config/*.php`: TIDAK DIUBAH SAMA SEKALI.
+- File view / Blade (`resources/views/**`): TIDAK DIUBAH SAMA SEKALI.
+- File styling (`resources/css/**`, Tailwind, PostCSS): TIDAK DIUBAH SAMA SEKALI.
+- File aset `public/**`: TIDAK DIUBAH SAMA SEKALI.
+- Perubahan lokal pengguna pada `.env.example` dan `p.txt` tetap dibiarkan aman
+  dan tidak di-commit.
+
+--------------------------------------------------------------------------------
+4. HASIL PENGUJIAN & BUILD
+--------------------------------------------------------------------------------
+A. PHPUnit Test (`php artisan test`):
+   PASS  Tests\Unit\ExampleTest (1 test)
+   PASS  Tests\Feature\AuthenticationTest (7 tests)
+   PASS  Tests\Feature\CompanyRegistrationTest (24 tests)
+   PASS  Tests\Feature\ExampleTest (1 test)
+   PASS  Tests\Feature\JobSeekerProfileDataDiriTest (11 tests)
+     ✓ job seeker can view own personal data
+     ✓ job seeker can successfully update and read back personal data
+     ✓ personal data validation requires name
+     ✓ personal data validation rejects whitespace or too long name
+     ✓ user can only update own profile and cannot modify others
+     ✓ guest cannot access or update personal data
+     ✓ employer cannot access or update job seeker personal data
+     ✓ personal data update cannot tamper with email or role
+     ✓ personal data update does not modify or duplicate education and experience
+     ✓ storage error provides clear feedback
+     ✓ personal data update supports json api
+   PASS  Tests\Feature\JobSeekerProfileTest (7 tests)
+   PASS  Tests\Feature\JobSeekerRegistrationTest (5 tests)
+   PASS  Tests\Feature\RoleAccessTest (17 tests)
+   PASS  Tests\Feature\UserAccountStorageTest (8 tests)
+   PASS  Tests\Feature\UserRoleTest (9 tests)
+
+   Total: 90 passed (675 assertions) - Status: 100% LULUS
+
+B. Linter / Formatter (`./vendor/bin/pint --test`):
+   Status: PASSED (Mematuhi standar PSR-12 Laravel Pint tanpa warning/error).
+
+C. Frontend Build (`npm run build`):
+   Status: SUCCESS (Build Vite selesai dalam 4.72s tanpa error).
+
+--------------------------------------------------------------------------------
+5. LANGKAH MANUAL UNTUK MEMVERIFIKASI HASILNYA
+--------------------------------------------------------------------------------
+1. Jalankan pengujian otomatis untuk tiket SKM-37:
+   php artisan test --filter=JobSeekerProfileDataDiriTest
+
+2. Jalankan seluruh pengujian regresi proyek:
+   php artisan test
+
+3. Verifikasi alur di browser:
+   - Masuk sebagai pencari kerja di route `/masuk`.
+   - Buka halaman `/dashboard/pencari-kerja/profil`.
+   - Lihat data diri awal (nama lengkap dan email akun).
+   - Ubah nama menjadi nama baru dan klik "Simpan Data Diri".
+   - Pastikan muncul notifikasi status "Profil berhasil diperbarui." dan nama baru
+     langsung tampil pada field input.
+   - Coba kosongkan nama atau isi dengan spasi saja, pastikan muncul pesan error
+     "Nama lengkap wajib diisi." di bawah input nama.
+================================================================================

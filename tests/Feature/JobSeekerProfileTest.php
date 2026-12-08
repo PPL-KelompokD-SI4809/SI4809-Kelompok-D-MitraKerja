@@ -190,4 +190,54 @@ class JobSeekerProfileTest extends TestCase
         $this->getJson(route('profile.show'))->assertOk()
             ->assertJsonPath('name', 'Nama Baru Perusahaan');
     }
+
+    public function test_experience_and_skills_can_be_updated_and_read_back(): void
+    {
+        $user = User::factory()->jobSeeker()->create();
+        $this->actingAs($user);
+
+        $edit = route('jobseeker.profile.edit');
+
+        $this->patch(route('jobseeker.profile.section', 'experience'), [
+            'items' => [
+                ['company' => 'Perusahaan Lama', 'position' => 'Staf'],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $this->patch(route('jobseeker.profile.section', 'skills'), [
+            'items' => [
+                ['name' => 'Microsoft Word'],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $this->patch(route('jobseeker.profile.section', 'experience'), [
+            'items' => [
+                ['company' => 'Perusahaan Baru', 'position' => 'Analis Data'],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $this->patch(route('jobseeker.profile.section', 'skills'), [
+            'items' => [
+                ['name' => 'SQL'],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $detail = JobSeekerProfileDetail::where('user_id', $user->id)->sole();
+
+        $this->assertSame([
+            ['company' => 'Perusahaan Baru', 'position' => 'Analis Data'],
+        ], $detail->fresh()->experience);
+
+        $this->assertSame([
+            ['name' => 'SQL'],
+        ], $detail->fresh()->skills);
+
+        $this->get($edit)
+            ->assertOk()
+            ->assertSee('Perusahaan Baru')
+            ->assertSee('Analis Data')
+            ->assertSee('SQL')
+            ->assertDontSee('Perusahaan Lama')
+            ->assertDontSee('Microsoft Word');
+    }
 }
