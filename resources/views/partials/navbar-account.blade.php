@@ -1,6 +1,6 @@
 @php
     $user = auth()->user();
-    $accountRoute = $user->isJobSeeker() ? 'dashboard.job_seeker' : 'account';
+    $accountRoute = $user->isJobSeeker() ? 'dashboard.job_seeker' : ($user->isEmployer() ? 'dashboard.employer' : 'account');
     $desktop = $desktop ?? false;
 @endphp
 <a href="{{ route($accountRoute) }}" @if (request()->routeIs($accountRoute)) aria-current="page" @endif

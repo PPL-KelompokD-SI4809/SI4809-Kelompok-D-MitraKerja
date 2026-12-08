@@ -6,6 +6,7 @@ return [
 
     'role_home_routes' => [
         User::ROLE_JOB_SEEKER => 'dashboard.job_seeker',
+        User::ROLE_EMPLOYER => 'dashboard.employer',
     ],
 
     /*

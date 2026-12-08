@@ -6,6 +6,7 @@ use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CompanyRegistrationController;
 use App\Http\Controllers\JobSeekerProfileDetailController;
 use App\Http\Controllers\JobSeekerRegistrationController;
+use App\Http\Controllers\JobVacancyDraftController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\UserController;
@@ -105,6 +106,16 @@ Route::middleware(['auth'])->group(function () {
     // ============================================================
 
     Route::middleware(['role:employer'])->group(function () {
+        Route::get('/dashboard/perusahaan/draft-lowongan', [JobVacancyDraftController::class, 'pageIndex'])->name('employer.drafts.index');
+        Route::get('/dashboard/perusahaan/draft-lowongan/buat', [JobVacancyDraftController::class, 'create'])->name('employer.drafts.create');
+        Route::post('/dashboard/perusahaan/draft-lowongan', [JobVacancyDraftController::class, 'storePage'])->name('employer.drafts.store');
+        Route::get('/dashboard/perusahaan/draft-lowongan/{id}/edit', [JobVacancyDraftController::class, 'edit'])->whereNumber('id')->name('employer.drafts.edit');
+        Route::patch('/dashboard/perusahaan/draft-lowongan/{id}', [JobVacancyDraftController::class, 'updatePage'])->whereNumber('id')->name('employer.drafts.update');
+        Route::get('/lowongan/draft', [JobVacancyDraftController::class, 'index'])->name('vacancy.drafts.index');
+        Route::post('/lowongan/draft', [JobVacancyDraftController::class, 'store'])->name('vacancy.drafts.store');
+        Route::get('/lowongan/draft/{id}', [JobVacancyDraftController::class, 'show'])->whereNumber('id')->name('vacancy.drafts.show');
+        Route::patch('/lowongan/draft/{id}', [JobVacancyDraftController::class, 'update'])->whereNumber('id')->name('vacancy.drafts.update');
+
         Route::get('/dashboard/perusahaan', function () {
             return view('dashboard.employer');
         })->name('dashboard.employer');
