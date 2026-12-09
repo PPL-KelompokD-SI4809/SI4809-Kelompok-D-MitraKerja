@@ -12,7 +12,7 @@
         <div class="mt-6 space-y-4">
             @forelse ($drafts as $draft)
                 <article class="vacancy-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-white p-6">
-                    <div><h2 class="text-lg font-semibold">{{ $draft->position ?: 'Lowongan tanpa judul' }}</h2><p class="mt-1 text-sm text-slate-600">{{ $draft->location ?: 'Lokasi belum diisi' }} · Draft</p></div>
+                    <div><h2 class="text-lg font-semibold">{{ $draft->position ?: 'Lowongan tanpa judul' }}</h2><p class="mt-1 text-sm text-slate-600">{{ $draft->location ?: 'Lokasi belum diisi' }}@if ($draft->workTypeSummary()) · {{ $draft->workTypeSummary() }}@endif · Draft</p></div>
                     <a class="vacancy-action font-semibold text-blue-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700" href="{{ route('employer.drafts.edit', $draft->id) }}">Lanjutkan draft <svg class="vacancy-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></svg></a>
                 </article>
             @empty

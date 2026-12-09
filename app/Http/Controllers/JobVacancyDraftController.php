@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EmploymentType;
+use App\Enums\WorkArrangement;
 use App\Models\JobVacancy;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class JobVacancyDraftController extends Controller
@@ -13,6 +16,7 @@ class JobVacancyDraftController extends Controller
     public function pageIndex(Request $request): View
     {
         $drafts = JobVacancy::where('employer_id', $request->user()->id)->where('status', 'draft')->latest('id')->get();
+
         return view('employer.drafts.index', compact('drafts'));
     }
 
@@ -31,6 +35,7 @@ class JobVacancyDraftController extends Controller
         $this->prepareSkills($request);
         $this->validatePage($request);
         $vacancy = $this->saveDraft($request);
+
         return redirect()->route('employer.drafts.edit', $vacancy->id)->with('success', 'Draft lowongan berhasil disimpan.');
     }
 
@@ -40,6 +45,7 @@ class JobVacancyDraftController extends Controller
         $this->prepareSkills($request);
         $this->validatePage($request);
         $this->updateDraft($request, $id);
+
         return redirect()->route('employer.drafts.edit', $id)->with('success', 'Perubahan draft berhasil disimpan.');
     }
 
@@ -112,11 +118,11 @@ class JobVacancyDraftController extends Controller
             'experience_requirements.*.months' => ['required', 'integer', 'min:0', 'max:600'],
             'education_level' => ['sometimes', 'nullable', 'in:SMA/SMK,Diploma,S1,S2,S3'],
             'education_field' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'employment_type' => ['sometimes', 'nullable', 'in:Penuh waktu,Paruh waktu,Kontrak,Magang,Freelance'],
-            'work_arrangement' => ['sometimes', 'nullable', 'in:On-site,Hybrid,Remote'],
+            'employment_type' => ['sometimes', 'nullable', 'string', Rule::in(EmploymentType::values())],
+            'work_arrangement' => ['sometimes', 'nullable', 'string', Rule::in(WorkArrangement::values())],
             'employer_id' => ['prohibited'],
             'status' => ['prohibited'],
-        ]);
+        ], $this->workTypeMessages());
     }
 
     private function prepareSkills(Request $request): void
@@ -133,8 +139,8 @@ class JobVacancyDraftController extends Controller
         $request->validate([
             'position' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string', 'max:255'],
-            'employment_type' => ['required'],
-            'work_arrangement' => ['required'],
+            'employment_type' => ['required', 'string', Rule::in(EmploymentType::values())],
+            'work_arrangement' => ['required', 'string', Rule::in(WorkArrangement::values())],
             'description' => ['required', 'string'],
             'required_skills' => ['required', 'array', 'min:1'],
             'languages' => ['required', 'array', 'min:1'],
@@ -145,6 +151,23 @@ class JobVacancyDraftController extends Controller
             'experience_requirements.*.months' => ['required', 'integer', 'min:0', 'max:600'],
             'education_level' => ['required'],
             'education_field' => ['required', 'string', 'max:255'],
-        ]);
+        ], $this->workTypeMessages());
+    }
+
+    /**
+     * Validation error messages for work type and arrangement selections.
+     *
+     * @return array<string, string>
+     */
+    private function workTypeMessages(): array
+    {
+        return [
+            'employment_type.required' => 'Tipe pekerjaan wajib dipilih.',
+            'employment_type.string' => 'Tipe pekerjaan harus berupa teks yang valid.',
+            'employment_type.in' => 'Tipe pekerjaan yang dipilih tidak valid.',
+            'work_arrangement.required' => 'Sistem kerja wajib dipilih.',
+            'work_arrangement.string' => 'Sistem kerja harus berupa teks yang valid.',
+            'work_arrangement.in' => 'Sistem kerja yang dipilih tidak valid.',
+        ];
     }
 }
