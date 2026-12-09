@@ -1,6 +1,6 @@
 @php
     $user = auth()->user();
-    $accountRoute = $user->isJobSeeker() ? 'dashboard.job_seeker' : ($user->isEmployer() ? 'dashboard.employer' : 'account');
+    $accountRoute = $user->isJobSeeker() ? 'dashboard.job_seeker' : ($user->isEmployer() ? 'dashboard.employer' : ($user->role === \App\Models\User::ROLE_ADMIN ? 'admin.vacancies.queue' : 'account'));
     $desktop = $desktop ?? false;
 @endphp
 <a href="{{ route($accountRoute) }}" @if (request()->routeIs($accountRoute)) aria-current="page" @endif
@@ -16,7 +16,7 @@
             <circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
         </svg>
     @endif
-    Profil
+    {{ $user->role === \App\Models\User::ROLE_ADMIN ? 'Antrean' : 'Profil' }}
 </a>
 <form action="{{ route('logout') }}" method="POST" @class([
     'border-l border-slate-200 pl-2' => $desktop,
