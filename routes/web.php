@@ -3,6 +3,7 @@
 
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\AdminVacancyQueueController;
+use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CompanyRegistrationController;
 use App\Http\Controllers\JobSeekerProfileDetailController;
@@ -25,6 +26,9 @@ Route::get('/masuk', [AuthenticatedSessionController::class, 'create'])->name('l
 
 Route::post('/masuk', [AuthenticatedSessionController::class, 'store'])
     ->middleware(['guest', 'throttle:5,1'])->name('login.store');
+Route::get('/admin/masuk', [AdminSessionController::class, 'create'])->name('admin.login');
+Route::post('/admin/masuk', [AdminSessionController::class, 'store'])
+    ->middleware(['guest', 'throttle:5,1'])->name('admin.login.store');
 Route::view('/akun', 'auth.account')->middleware('auth')->name('account');
 Route::post('/keluar', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')->name('logout');

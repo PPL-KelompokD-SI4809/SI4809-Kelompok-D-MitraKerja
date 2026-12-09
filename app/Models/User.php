@@ -19,6 +19,8 @@ class User extends Authenticatable
 
     public const ROLE_EMPLOYER = UserRole::EMPLOYER->value;
 
+    public const ROLE_ADMIN = 'admin';
+
     /**
      * The attributes that are mass assignable.
      *
