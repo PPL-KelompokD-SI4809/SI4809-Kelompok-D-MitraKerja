@@ -4,14 +4,13 @@
     $expandedNav = auth()->user()?->isJobSeeker();
     $navigation = [
         ['hero', 'Beranda', 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z'],
-        ['jobseeker.jaringan', 'Jaringan Saya', 'M15 20v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2m18 0v-2a5 5 0 0 0-3.5-4.8M15 4.2a3.5 3.5 0 0 1 0 6.6M12.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z'],
         ['lowongan-terbaru', 'Cari Lowongan', 'M4 7h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm4 0V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 13h18m-9 0v2'],
         ['jobseeker.pesan', 'Pesan', 'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Zm2 5h10m-10 4h6'],
         ['jobseeker.notifikasi', 'Notifikasi', 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12a2 2 0 0 0 4 0'],
         ['tentang-kami', 'Tentang Kami', 'M12 11v5m0-8h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
     ];
     $navItem = 'min-w-20 flex-col items-center justify-center gap-1.5 border-b-2 border-transparent px-2 pt-0.5 text-[13px] leading-none font-medium whitespace-nowrap';
-    $navLink = 'text-slate-600 hover:text-[#0059D4] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#0062E3] aria-[current=location]:border-[#0B1A30] aria-[current=location]:text-[#0B1A30]';
+    $navLink = 'site-nav-link text-slate-600 hover:text-[#0059D4] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#0062E3] aria-[current=location]:border-[#0B1A30] aria-[current=location]:text-[#0B1A30]';
 @endphp
 <header id="main-header" class="sticky top-0 z-40 border-b border-slate-200 bg-white transition-shadow duration-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -43,7 +42,8 @@
             </a>
 
             {{-- ===== Navigasi Desktop ===== --}}
-            <nav class="hidden h-full items-stretch justify-center gap-1 {{ $expandedNav ? 'lg:flex' : 'md:flex' }} xl:gap-2" aria-label="Navigasi Utama">
+            <nav class="site-desktop-nav relative hidden h-full items-stretch justify-center gap-1 {{ $expandedNav ? 'lg:flex' : 'md:flex' }} xl:gap-2" aria-label="Navigasi Utama">
+                <span class="site-nav-indicator" aria-hidden="true"></span>
                 @foreach ($navigation as [$section, $label, $icon])
                     @if (!str_starts_with($section, 'jobseeker.'))
                         <a href="{{ $home }}#{{ $section }}" data-nav-section="{{ $section }}"
@@ -222,6 +222,35 @@
         // Tambah shadow saat di-scroll
         const header = document.getElementById('main-header');
         const more = header.querySelector('[data-nav-more]');
+        const desktopNav = header.querySelector('.site-desktop-nav');
+        const indicator = desktopNav.querySelector('.site-nav-indicator');
+        const navTargets = desktopNav.querySelectorAll(':scope > a.site-nav-link');
+        const activeTarget = () => desktopNav.querySelector(':scope > a.site-nav-link[aria-current]');
+        const moveIndicator = (target) => {
+            if (!target || !target.getClientRects().length) {
+                indicator.style.opacity = '0';
+                return;
+            }
+            const navRect = desktopNav.getBoundingClientRect();
+            const targetRect = target.getBoundingClientRect();
+            const iconRect = target.querySelector('svg')?.getBoundingClientRect();
+            const center = iconRect ? iconRect.left + iconRect.width / 2 : targetRect.left + targetRect.width / 2;
+            indicator.style.width = `${targetRect.width}px`;
+            indicator.style.transform = `translateX(${center - navRect.left - targetRect.width / 2}px)`;
+            indicator.style.opacity = '1';
+        };
+        const restoreIndicator = () => moveIndicator(activeTarget());
+
+        navTargets.forEach(target => {
+            target.addEventListener('click', () => moveIndicator(target));
+        });
+        window.addEventListener('resize', restoreIndicator);
+        const navResizeObserver = new ResizeObserver(restoreIndicator);
+        navResizeObserver.observe(desktopNav);
+        navTargets.forEach(target => navResizeObserver.observe(target));
+        document.fonts?.ready.then(restoreIndicator);
+        restoreIndicator();
+        desktopNav.dataset.indicatorReady = 'true';
         if (more) {
             more.querySelector('a').addEventListener('click', () => { more.open = false; });
             document.addEventListener('click', event => {
@@ -249,6 +278,7 @@
                         link.removeAttribute('aria-current');
                     }
                 });
+                restoreIndicator();
             });
         }, { rootMargin: '-20% 0px -60% 0px', threshold: 0 });
 

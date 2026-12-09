@@ -66,6 +66,36 @@
             'pengalaman' => 'Tidak diutamakan (Pelatihan disediakan)',
             'deskripsi'  => 'Mengoperasikan mesin manufaktur sesuai SOP keselamatan kerja (K3), melakukan pemeriksaan kualitas barang hasil produksi, dan pelaporan harian.',
         ],
+        [
+            'id'         => 5,
+            'perusahaan' => 'PT Cipta Kreatif',
+            'logo'       => 'cipta-kreatif',
+            'initials'   => 'CK',
+            'posted_days_ago' => 2,
+            'lokasi'     => 'Jakarta Pusat',
+            'posisi'     => 'Desainer Grafis',
+            'tipe'       => 'Full Time',
+            'sistem'     => 'Hybrid',
+            'gaji'       => 'Rp 5.000.000 – Rp 7.000.000',
+            'pendidikan' => 'D3 / S1 Desain Komunikasi Visual',
+            'pengalaman' => 'Minimal 1 tahun',
+            'deskripsi'  => 'Membuat materi visual untuk kebutuhan komunikasi dan pemasaran perusahaan.',
+        ],
+        [
+            'id'         => 6,
+            'perusahaan' => 'PT Maju Bersama',
+            'logo'       => 'maju-bersama',
+            'initials'   => 'MB',
+            'posted_days_ago' => 4,
+            'lokasi'     => 'Semarang',
+            'posisi'     => 'Staf Keuangan',
+            'tipe'       => 'Full Time',
+            'sistem'     => 'On-site',
+            'gaji'       => 'Rp 4.500.000 – Rp 6.500.000',
+            'pendidikan' => 'D3 / S1 Akuntansi',
+            'pengalaman' => 'Minimal 1 tahun',
+            'deskripsi'  => 'Membantu pencatatan transaksi, penyusunan laporan, dan administrasi keuangan.',
+        ],
     ];
 @endphp
 
@@ -80,7 +110,7 @@
         ['#cv', 'Unggah CV', 'M6 3h8l4 4v14H6zM14 3v5h4m-9 5h6m-6 4h6'],
     ];
     $steps = [
-        ['Lengkapi Profil', 'Tambahkan data diri, pendidikan, pengalaman kerja, dan keahlian.', 'Buka Profil', $canEditProfile ? $profileUrl : '#lengkapi-profil'],
+        ['Lengkapi Profil', 'Tambahkan data diri, pendidikan, pengalaman kerja, dan keahlian.', 'Lengkapi Profil', $canEditProfile ? $profileUrl : '#lengkapi-profil'],
         ['Unggah CV', 'Tambahkan CV untuk melengkapi profil Anda.', 'Unggah CV', $canEditProfile ? $profileUrl.'#cv' : $profileUrl],
         ['Temukan Lowongan', 'Cari sendiri berdasarkan posisi, perusahaan, atau lokasi.', 'Cari Lowongan', '#lowongan-terbaru'],
     ];
@@ -190,7 +220,7 @@
                                 <p class="text-sm leading-tight font-medium text-[#0B1022] sm:text-base">{{ $item['perusahaan'] }}</p>
                                 <p class="mt-1 text-xs leading-tight text-slate-600">{{ $item['posted_days_ago'] }} hari lalu</p>
                             </div>
-                            <svg class="landing-job-arrow ml-auto size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+                            <span class="landing-job-arrow ml-auto shrink-0" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 7 5 5-5 5"/></svg></span>
                         </div>
                         <h3 id="landing-job-title-{{ $item['id'] }}" class="landing-job-title mt-2.5 text-xl leading-tight font-semibold tracking-tight text-[#0B1022] sm:text-[1.6rem]">
                             {{ $item['posisi'] }}
@@ -229,12 +259,10 @@
                     <span class="text-xl font-extrabold text-[#0055DF] sm:text-2xl" aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                     <h3 class="mt-1 text-xl leading-tight font-extrabold tracking-tight">{{ $title }}</h3>
                     <p class="mt-2 text-sm leading-relaxed text-[#294777] sm:text-base">{{ $description }}</p>
-                    @if (! $viewer || $canEditProfile || $url === '#lowongan-terbaru')
-                        <a class="landing-step-link" href="{{ $url }}">
-                            {{ $label }}
-                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
-                        </a>
-                    @endif
+                    <a class="landing-step-link" href="{{ $url }}">
+                        {{ $label }}
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+                    </a>
                 </li>
             @endforeach
         </ol>
