@@ -2,6 +2,7 @@
 <?php
 
 use App\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\AdminVacancyQueueController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CompanyRegistrationController;
 use App\Http\Controllers\JobSeekerProfileDetailController;
@@ -59,6 +60,9 @@ Route::post('/users', [UserController::class, 'store'])
 // ============================================================
 
 Route::middleware(['auth'])->group(function () {
+
+    Route::get('/dashboard/admin/antrean-lowongan', [AdminVacancyQueueController::class, 'index'])
+        ->middleware('role:admin')->name('admin.vacancies.queue');
 
     // Profile routes
     Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
