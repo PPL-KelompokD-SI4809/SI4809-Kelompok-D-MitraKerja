@@ -22,11 +22,6 @@ class JobVacancy extends Model
         return ['required_skills' => 'array', 'preferred_skills' => 'array', 'languages' => 'array', 'language_levels' => 'array', 'experience_requirements' => 'array'];
     }
 
-    public function employer(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'employer_id');
-    }
-
     /**
      * Return explicitly saved work type labels without inferring defaults.
      *
