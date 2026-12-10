@@ -18,6 +18,15 @@ class JobVacancySubmissionTest extends TestCase
         $draft = JobVacancy::where('employer_id', $employer->id)->sole();
         $detail = route('kelola-lowongan.show', $draft->id);
 
+        $this->get(route('employer.drafts.edit', $draft->id))
+            ->assertOk()
+            ->assertSee($detail)
+            ->assertSeeText('Tinjau lowongan');
+        $this->get($detail)
+            ->assertOk()
+            ->assertSee(route('kelola-lowongan.submit', $draft->id))
+            ->assertSeeText('Ajukan untuk verifikasi');
+
         $this->post(route('kelola-lowongan.submit', $draft->id), [
             'position' => 'Perubahan yang belum disimpan',
             'status' => 'approved',
@@ -32,7 +41,10 @@ class JobVacancySubmissionTest extends TestCase
             'work_arrangement' => 'Shift',
             'status' => JobVacancy::STATUS_PENDING_VERIFICATION,
         ]);
-        $this->get($detail)->assertOk()->assertSeeText('Menunggu verifikasi');
+        $this->get($detail)->assertOk()
+            ->assertSeeText('Menunggu verifikasi')
+            ->assertSeeText('Lowongan berhasil diajukan untuk verifikasi.')
+            ->assertDontSeeText('Ajukan untuk verifikasi');
         $this->get(route('kelola-lowongan.index'))->assertOk()->assertSeeText('Menunggu verifikasi');
         $this->getJson(route('vacancy.drafts.index'))->assertJsonCount(0);
         $this->patchJson(route('vacancy.drafts.update', $draft->id), ['location' => 'Jakarta'])->assertNotFound();
@@ -64,6 +76,7 @@ class JobVacancySubmissionTest extends TestCase
             ]);
 
         $this->assertDatabaseHas('job_vacancies', ['id' => $id, 'status' => 'draft', 'position' => null]);
+        $this->get(route('employer.drafts.edit', $id))->assertOk()->assertSeeText('Kolom posisi pekerjaan wajib diisi.');
     }
 
     public function test_submit_requires_the_draft_owner_and_the_employer_role(): void
