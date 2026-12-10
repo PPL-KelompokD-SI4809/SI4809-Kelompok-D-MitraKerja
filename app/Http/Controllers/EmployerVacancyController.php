@@ -17,7 +17,7 @@ class EmployerVacancyController extends Controller
             $vacancies = $this->ownedVacancies($request)
                 ->latest('updated_at')
                 ->latest('id')
-                ->paginate(10, ['id', 'position', 'location', 'status', 'updated_at']);
+                ->paginate(10, ['id', 'position', 'location', 'status', 'decision_note', 'reviewed_at', 'updated_at']);
         } catch (QueryException $exception) {
             report($exception);
 

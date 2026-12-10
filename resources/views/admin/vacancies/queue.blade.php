@@ -12,14 +12,8 @@
         </header>
 
         @if (session('success'))
-            <div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-medium text-emerald-800" role="status">
+            <div role="status" class="mb-6 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800">
                 {{ session('success') }}
-            </div>
-        @endif
-
-        @if (session('error'))
-            <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-800" role="alert">
-                {{ session('error') }}
             </div>
         @endif
 
@@ -75,12 +69,6 @@
                                     Lihat detail <span aria-hidden="true">&rarr;</span>
                                 </a>
                             @endif
-                            <form method="POST" action="{{ route('admin.vacancies.approve', $vacancy->id) }}" class="inline-flex">
-                                @csrf
-                                <button type="submit" aria-label="Setujui {{ $position }}" class="inline-flex cursor-pointer items-center rounded-lg bg-[#0062E3] px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0062E3]">
-                                    Setujui
-                                </button>
-                            </form>
                         </div>
                     </article>
                 @endforeach

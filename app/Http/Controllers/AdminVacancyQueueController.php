@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AdminVacancyQueueController extends Controller
@@ -40,64 +41,73 @@ class AdminVacancyQueueController extends Controller
         return view('admin.vacancies.queue', compact('vacancies'));
     }
 
-    public function approve(Request $request, int $id): RedirectResponse|JsonResponse
+    public function show(Request $request, int $id): View|Response|JsonResponse
     {
-        $admin = $request->user();
-
-        if (! $admin || ! $admin->isAdmin()) {
-            abort(403, 'Hanya Admin berwenang yang dapat menyetujui lowongan.');
-        }
-
-        $vacancy = JobVacancy::findOrFail($id);
-
-        if (! $vacancy->isPendingVerification()) {
-            return $this->approvalErrorResponse(
-                $request,
-                'Pengajuan lowongan tidak dalam status menunggu verifikasi.',
-                422
-            );
-        }
-
-        if (! $vacancy->meetsPublicationRequirements()) {
-            return $this->approvalErrorResponse(
-                $request,
-                'Lowongan belum memenuhi syarat publikasi.',
-                422
-            );
-        }
-
         try {
-            $vacancy->approveBy($admin);
+            $vacancy = JobVacancy::query()
+                ->with(['employer.companyProfile', 'reviewer'])
+                ->findOrFail($id);
         } catch (QueryException $exception) {
             report($exception);
 
-            return $this->approvalErrorResponse(
-                $request,
-                'Persetujuan lowongan gagal disimpan.',
-                503
-            );
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'message' => 'Detail pengajuan gagal dimuat.',
+                ], 503);
+            }
+
+            return response()->view('admin.vacancies.show', ['vacancy' => null], 503);
         }
 
         if ($request->wantsJson()) {
+            return response()->json($vacancy);
+        }
+
+        return view('admin.vacancies.show', compact('vacancy'));
+    }
+
+    public function decide(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $vacancy = JobVacancy::query()->findOrFail($id);
+
+        if ($vacancy->status !== JobVacancy::STATUS_PENDING_VERIFICATION) {
+            $message = 'Keputusan hanya dapat diberikan untuk pengajuan yang sedang menunggu verifikasi.';
+
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
+            return back()->withErrors(['decision' => $message]);
+        }
+
+        $validated = $request->validate([
+            'decision' => ['required', 'string', Rule::in(JobVacancy::DECISION_STATUSES)],
+            'decision_note' => ['required', 'string', 'min:10', 'max:2000'],
+        ], [
+            'decision.required' => 'Pilih keputusan untuk pengajuan lowongan.',
+            'decision.in' => 'Pilihan keputusan tidak valid.',
+            'decision_note.required' => 'Alasan atau catatan tindak lanjut wajib diisi.',
+            'decision_note.min' => 'Alasan atau catatan minimal 10 karakter agar dapat ditindaklanjuti.',
+            'decision_note.max' => 'Alasan atau catatan maksimal 2000 karakter.',
+        ]);
+
+        $vacancy->status = $validated['decision'];
+        $vacancy->decision_note = trim($validated['decision_note']);
+        $vacancy->reviewed_by = $request->user()->id;
+        $vacancy->reviewed_at = now();
+        $vacancy->save();
+
+        $successMessage = $vacancy->status === JobVacancy::STATUS_REJECTED
+            ? 'Pengajuan lowongan ditolak dan alasan telah disimpan.'
+            : 'Permintaan perbaikan lowongan dan catatan telah dikirim ke perusahaan.';
+
+        if ($request->wantsJson()) {
             return response()->json([
-                'message' => 'Lowongan berhasil disetujui dan siap dipublikasikan.',
+                'message' => $successMessage,
                 'vacancy' => $vacancy->fresh(),
             ]);
         }
 
-        return redirect()
-            ->route('admin.vacancies.queue')
-            ->with('success', 'Lowongan berhasil disetujui dan memenuhi syarat publikasi.');
-    }
-
-    private function approvalErrorResponse(Request $request, string $message, int $status): RedirectResponse|JsonResponse
-    {
-        if ($request->wantsJson()) {
-            return response()->json(['message' => $message], $status);
-        }
-
-        return redirect()
-            ->route('admin.vacancies.queue')
-            ->with('error', $message);
+        return redirect()->route('admin.vacancies.queue')->with('success', $successMessage);
     }
 }

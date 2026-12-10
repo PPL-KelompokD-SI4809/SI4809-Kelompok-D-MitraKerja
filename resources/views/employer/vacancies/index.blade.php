@@ -48,6 +48,11 @@
                                     <span>Diperbarui <time datetime="{{ $vacancy->updated_at->toIso8601String() }}">{{ $vacancy->updated_at->timezone('Asia/Jakarta')->locale('id')->isoFormat('D MMM YYYY') }}</time></span>
                                 @endif
                             </p>
+                            @if ($vacancy->decision_note && in_array($vacancy->status, [\App\Models\JobVacancy::STATUS_REJECTED, \App\Models\JobVacancy::STATUS_NEEDS_REVISION], true))
+                                <p class="mt-2 text-sm break-words {{ $vacancy->status === \App\Models\JobVacancy::STATUS_REJECTED ? 'text-red-700' : 'text-amber-800' }}">
+                                    <span class="font-semibold">Catatan admin:</span> {{ \Illuminate\Support\Str::limit($vacancy->decision_note, 120) }}
+                                </p>
+                            @endif
                         </div>
                         <a href="{{ route('kelola-lowongan.show', $vacancy->id) }}" aria-label="Lihat detail {{ $position }}" class="inline-flex shrink-0 items-center gap-2 rounded-sm text-sm font-semibold text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">
                             Lihat detail <span aria-hidden="true">→</span>

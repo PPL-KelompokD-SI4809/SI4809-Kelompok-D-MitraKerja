@@ -66,10 +66,16 @@ Route::post('/users', [UserController::class, 'store'])
 
 Route::middleware(['auth'])->group(function () {
 
-    Route::get('/dashboard/admin/antrean-lowongan', [AdminVacancyQueueController::class, 'index'])
-        ->middleware('role:admin')->name('admin.vacancies.queue');
-    Route::post('/dashboard/admin/antrean-lowongan/{id}/setujui', [AdminVacancyQueueController::class, 'approve'])
-        ->middleware('role:admin')->whereNumber('id')->name('admin.vacancies.approve');
+    Route::middleware(['role:admin'])->group(function () {
+        Route::get('/dashboard/admin/antrean-lowongan', [AdminVacancyQueueController::class, 'index'])
+            ->name('admin.vacancies.queue');
+        Route::get('/dashboard/admin/antrean-lowongan/{id}', [AdminVacancyQueueController::class, 'show'])
+            ->whereNumber('id')
+            ->name('admin.vacancies.show');
+        Route::patch('/dashboard/admin/antrean-lowongan/{id}/keputusan', [AdminVacancyQueueController::class, 'decide'])
+            ->whereNumber('id')
+            ->name('admin.vacancies.decide');
+    });
 
     // Profile routes
     Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
@@ -108,15 +114,9 @@ Route::middleware(['auth'])->group(function () {
             ->name('jobseeker.profile.cv.delete');
 
         Route::get('/lowongan', function () {
-            $vacancies = \App\Models\JobVacancy::published()
-                ->with('employer.companyProfile')
-                ->latest('published_at')
-                ->latest('id')
-                ->get();
-
             return response()->json([
                 'message' => 'Daftar lowongan untuk pencari kerja',
-                'vacancies' => $vacancies,
+                'data' => \App\Models\JobVacancy::active()->latest('id')->get(),
             ]);
         })->name('lowongan.index');
     });

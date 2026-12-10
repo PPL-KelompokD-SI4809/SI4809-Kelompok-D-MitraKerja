@@ -10,9 +10,32 @@
     <div class="mx-auto max-w-5xl">
         <a href="{{ route('employer.drafts.index') }}" class="vacancy-back text-sm font-semibold text-blue-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"><svg class="vacancy-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg>Kembali ke daftar draft</a>
         <div class="mt-6 flex flex-wrap items-start justify-between gap-4">
-            <div><h1 class="text-3xl font-bold tracking-tight">{{ $vacancy->exists ? 'Edit draft lowongan' : 'Buat draft lowongan' }}</h1><p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Ceritakan kebutuhan perusahaan Anda. Informasi yang jelas membantu pencari kerja menemukan lowongan yang sesuai.</p></div>
-            <div class="flex items-center gap-3"><span class="rounded-full bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-800">Draft</span><button type="submit" form="vacancy-draft-form" class="vacancy-button rounded-lg bg-[#0055DF] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Simpan draft</button></div>
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight">
+                    @if ($vacancy->status === \App\Models\JobVacancy::STATUS_NEEDS_REVISION)
+                        Perbaiki pengajuan lowongan
+                    @else
+                        {{ $vacancy->exists ? 'Edit draft lowongan' : 'Buat draft lowongan' }}
+                    @endif
+                </h1>
+                <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Ceritakan kebutuhan perusahaan Anda. Informasi yang jelas membantu pencari kerja menemukan lowongan yang sesuai.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                @if ($vacancy->status === \App\Models\JobVacancy::STATUS_NEEDS_REVISION)
+                    @include('employer.vacancies.status', ['status' => $vacancy->status])
+                    <button type="submit" form="vacancy-draft-form" name="submit_action" value="resubmit" class="vacancy-button rounded-lg bg-[#0055DF] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Simpan &amp; ajukan ulang</button>
+                @else
+                    <span class="rounded-full bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-800">Draft</span>
+                    <button type="submit" form="vacancy-draft-form" class="vacancy-button rounded-lg bg-[#0055DF] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Simpan draft</button>
+                @endif
+            </div>
         </div>
+        @if ($vacancy->status === \App\Models\JobVacancy::STATUS_NEEDS_REVISION && $vacancy->decision_note)
+            <div role="status" class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                <p class="font-semibold text-amber-900">Catatan perbaikan dari admin:</p>
+                <p class="mt-1 whitespace-pre-wrap">{{ $vacancy->decision_note }}</p>
+            </div>
+        @endif
         @if (session('success'))<p role="status" class="mt-6 rounded-xl bg-green-50 p-4 text-sm text-green-800">{{ session('success') }}</p>@endif
         @if ($errors->any())<div role="alert" class="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800"><p>Periksa kembali isian Anda:</p><ul class="mt-2 list-inside list-disc">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <form id="vacancy-draft-form" class="mt-8 space-y-5" method="POST" action="{{ $vacancy->exists ? route('employer.drafts.update', $vacancy->id) : route('employer.drafts.store') }}">
@@ -67,7 +90,17 @@
                 <h2 class="text-xl font-bold">Persyaratan tambahan</h2><p class="mt-1 text-sm text-slate-600">Tambahkan informasi lain yang relevan untuk posisi ini.</p>
                 <div class="mt-6 grid gap-5">@foreach (['requirements' => 'Persyaratan lainnya', 'qualifications' => 'Kualifikasi lainnya'] as $field => $label)<div><label for="{{ $field }}" class="block text-sm font-semibold">{{ $label }}</label><textarea id="{{ $field }}" name="{{ $field }}" rows="3" maxlength="10000" class="{{ $inputClass }}">{{ old($field, $vacancy->$field) }}</textarea></div>@endforeach</div>
             </section>
-            <div class="flex flex-wrap items-center justify-between gap-4 pb-4"><p class="max-w-xl text-sm text-slate-600">Draft belum dipublikasikan.</p><button type="submit" class="vacancy-button rounded-lg bg-[#0055DF] px-7 py-3 font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Simpan draft</button></div>
+            @if ($vacancy->status === \App\Models\JobVacancy::STATUS_NEEDS_REVISION)
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-4">
+                    <p class="max-w-xl text-sm text-slate-600">Periksa perubahan Anda sebelum mengajukan ulang ke antrean verifikasi admin.</p>
+                    <div class="flex flex-wrap gap-3">
+                        <button type="submit" name="submit_action" value="save" class="rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Simpan perubahan</button>
+                        <button type="submit" name="submit_action" value="resubmit" class="vacancy-button rounded-lg bg-[#0055DF] px-7 py-3 font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Simpan &amp; ajukan ulang</button>
+                    </div>
+                </div>
+            @else
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-4"><p class="max-w-xl text-sm text-slate-600">Draft belum dipublikasikan.</p><button type="submit" class="vacancy-button rounded-lg bg-[#0055DF] px-7 py-3 font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Simpan draft</button></div>
+            @endif
         </form>
         <dialog id="experience-delete-dialog" class="experience-dialog" aria-labelledby="experience-delete-title" aria-describedby="experience-delete-description">
             <h2 id="experience-delete-title">Hapus pengalaman?</h2>
