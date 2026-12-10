@@ -5,10 +5,15 @@ namespace App\Http\Controllers;
 use App\Enums\EmploymentType;
 use App\Enums\WorkArrangement;
 use App\Models\JobVacancy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class JobVacancyDraftController extends Controller
@@ -33,8 +38,7 @@ class JobVacancyDraftController extends Controller
     public function storePage(Request $request): RedirectResponse
     {
         $this->prepareSkills($request);
-        $this->validatePage($request);
-        $vacancy = $this->saveDraft($request);
+        $vacancy = $this->saveDraft($request, complete: true);
 
         return redirect()->route('employer.drafts.edit', $vacancy->id)->with('success', 'Draft lowongan berhasil disimpan.');
     }
@@ -43,10 +47,66 @@ class JobVacancyDraftController extends Controller
     {
         $this->ownedDraft($request, $id);
         $this->prepareSkills($request);
-        $this->validatePage($request);
-        $this->updateDraft($request, $id);
+        $this->updateDraft($request, $id, complete: true);
 
         return redirect()->route('employer.drafts.edit', $id)->with('success', 'Perubahan draft berhasil disimpan.');
+    }
+
+    public function submit(Request $request, string $id): RedirectResponse
+    {
+        try {
+            $submitted = DB::transaction(function () use ($request, $id): bool {
+                $vacancy = $this->ownedVacancies($request)->lockForUpdate()->findOrFail($id);
+
+                if ($vacancy->status === JobVacancy::STATUS_PENDING_VERIFICATION) {
+                    return false;
+                }
+
+                abort_unless($vacancy->status === 'draft', 409, 'Hanya lowongan berstatus draft yang dapat diajukan.');
+
+                $data = Arr::except($vacancy->attributesToArray(), ['employer_id', 'status']);
+                $data['experience_requirements'] ??= [
+                    ['field' => $vacancy->experience_field, 'months' => $vacancy->experience_months],
+                ];
+
+                Validator::make(
+                    $data,
+                    $this->completeRules($data['languages'] ?? null),
+                    $this->workTypeMessages() + [
+                        'required' => 'Kolom :attribute wajib diisi.',
+                        'language_levels.required' => 'Pilih tingkat kemampuan untuk setiap bahasa.',
+                        'language_levels.size' => 'Pilih tingkat kemampuan untuk setiap bahasa.',
+                    ],
+                    [
+                        'position' => 'posisi pekerjaan',
+                        'location' => 'lokasi kerja',
+                        'description' => 'deskripsi pekerjaan',
+                        'required_skills' => 'keterampilan wajib',
+                        'languages' => 'bahasa',
+                        'language_levels.*' => 'tingkat kemampuan bahasa',
+                        'experience_requirements' => 'pengalaman kerja',
+                        'experience_requirements.*.field' => 'pengalaman yang relevan',
+                        'experience_requirements.*.months' => 'minimal pengalaman',
+                        'education_level' => 'pendidikan minimal',
+                        'education_field' => 'bidang pendidikan',
+                    ],
+                )->validate();
+
+                $vacancy->status = JobVacancy::STATUS_PENDING_VERIFICATION;
+                $vacancy->save();
+
+                return true;
+            }, 3);
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo(route('employer.drafts.edit', $id));
+        }
+
+        return redirect()->route('kelola-lowongan.show', $id)->with(
+            'vacancy_submission_status',
+            $submitted
+                ? 'Lowongan berhasil diajukan untuk verifikasi.'
+                : 'Lowongan sudah diajukan dan sedang menunggu verifikasi.',
+        );
     }
 
     public function index(Request $request): JsonResponse
@@ -60,9 +120,9 @@ class JobVacancyDraftController extends Controller
         return response()->json($this->saveDraft($request), 201);
     }
 
-    private function saveDraft(Request $request): JobVacancy
+    private function saveDraft(Request $request, bool $complete = false): JobVacancy
     {
-        $vacancy = new JobVacancy($this->validatedData($request));
+        $vacancy = new JobVacancy($this->validatedData($request, $complete));
         $vacancy->employer_id = $request->user()->id;
         $vacancy->status = 'draft';
         $vacancy->save();
@@ -80,24 +140,39 @@ class JobVacancyDraftController extends Controller
         return response()->json($this->updateDraft($request, $id));
     }
 
-    private function updateDraft(Request $request, int $id): JobVacancy
+    private function updateDraft(Request $request, int $id, bool $complete = false): JobVacancy
     {
-        $vacancy = $this->ownedDraft($request, $id);
-        $vacancy->fill($this->validatedData($request));
-        $vacancy->save();
+        return DB::transaction(function () use ($request, $id, $complete): JobVacancy {
+            $vacancy = $this->ownedVacancies($request)->where('status', 'draft')->lockForUpdate()->findOrFail($id);
+            $vacancy->fill($this->validatedData($request, $complete));
+            $vacancy->save();
 
-        return $vacancy;
+            return $vacancy;
+        }, 3);
     }
 
     private function ownedDraft(Request $request, int $id): JobVacancy
     {
-        return JobVacancy::where('employer_id', $request->user()->id)
-            ->where('status', 'draft')->findOrFail($id);
+        return $this->ownedVacancies($request)->where('status', 'draft')->findOrFail($id);
     }
 
-    private function validatedData(Request $request): array
+    /** @return Builder<JobVacancy> */
+    private function ownedVacancies(Request $request): Builder
     {
-        return $request->validate([
+        return JobVacancy::query()->where('employer_id', $request->user()->id);
+    }
+
+    private function validatedData(Request $request, bool $complete): array
+    {
+        return $request->validate(
+            $complete ? $this->completeRules($request->input('languages')) : $this->draftRules(),
+            $this->workTypeMessages(),
+        );
+    }
+
+    private function draftRules(): array
+    {
+        return [
             'position' => ['sometimes', 'nullable', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'location' => ['sometimes', 'nullable', 'string', 'max:255'],
@@ -122,7 +197,7 @@ class JobVacancyDraftController extends Controller
             'work_arrangement' => ['sometimes', 'nullable', 'string', Rule::in(WorkArrangement::values())],
             'employer_id' => ['prohibited'],
             'status' => ['prohibited'],
-        ], $this->workTypeMessages());
+        ];
     }
 
     private function prepareSkills(Request $request): void
@@ -134,24 +209,21 @@ class JobVacancyDraftController extends Controller
         }
     }
 
-    private function validatePage(Request $request): void
+    private function completeRules(mixed $languages): array
     {
-        $request->validate([
-            'position' => ['required', 'string', 'max:255'],
-            'location' => ['required', 'string', 'max:255'],
-            'employment_type' => ['required', 'string', Rule::in(EmploymentType::values())],
-            'work_arrangement' => ['required', 'string', Rule::in(WorkArrangement::values())],
-            'description' => ['required', 'string'],
-            'required_skills' => ['required', 'array', 'min:1'],
-            'languages' => ['required', 'array', 'min:1'],
-            'language_levels' => ['required', 'array', 'size:'.count(is_array($request->input('languages')) ? $request->input('languages') : [])],
-            'language_levels.*' => ['required', 'in:Dasar,Menengah,Mahir,Penutur asli atau bilingual'],
-            'experience_requirements' => ['required', 'array', 'min:1', 'max:30'],
-            'experience_requirements.*.field' => ['required', 'string', 'max:255'],
-            'experience_requirements.*.months' => ['required', 'integer', 'min:0', 'max:600'],
-            'education_level' => ['required'],
-            'education_field' => ['required', 'string', 'max:255'],
-        ], $this->workTypeMessages());
+        $rules = $this->draftRules();
+        foreach ([
+            'position', 'location', 'employment_type', 'work_arrangement', 'description', 'required_skills',
+            'languages', 'language_levels', 'language_levels.*', 'experience_requirements', 'education_level', 'education_field',
+        ] as $field) {
+            $rules[$field] = [
+                'required',
+                ...array_filter($rules[$field], fn ($rule) => ! in_array($rule, ['sometimes', 'nullable'], true)),
+            ];
+        }
+        $rules['language_levels'][] = 'size:'.count(is_array($languages) ? $languages : []);
+
+        return $rules;
     }
 
     /**
