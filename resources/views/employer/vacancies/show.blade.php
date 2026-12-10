@@ -53,6 +53,16 @@
                         Tindak lanjut: Pengajuan ini tidak memenuhi ketentuan dan tidak tampil sebagai lowongan aktif. Anda dapat membuat pengajuan lowongan baru yang sesuai dengan ketentuan.
                     </p>
                 </section>
+            @else
+                @php($statusMeta = \App\Models\JobVacancy::statusMeta($vacancy->status))
+                <section class="mb-6 rounded-2xl border p-5 text-sm sm:p-6 {{ $statusMeta['panel_class'] }}" role="status" aria-labelledby="status-feedback-heading">
+                    <h2 id="status-feedback-heading" class="text-base font-bold">Status pengajuan: {{ $statusMeta['label'] }}</h2>
+                    @if ($note = $vacancy->decisionNote())
+                        <p class="mt-2 font-semibold">Catatan dari admin:</p>
+                        <p class="mt-1 leading-relaxed break-words whitespace-pre-wrap">{{ $note }}</p>
+                    @endif
+                    <p class="mt-3 text-xs leading-relaxed">{{ $statusMeta['guidance'] }}</p>
+                </section>
             @endif
 
             <section class="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8" aria-labelledby="vacancy-details">

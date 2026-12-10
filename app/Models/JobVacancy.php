@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class JobVacancy extends Model
 {
@@ -99,5 +100,63 @@ class JobVacancy extends Model
         $labels = $this->workTypeLabels();
 
         return $labels !== [] ? implode(' · ', $labels) : null;
+    }
+
+    /**
+     * Return presentation metadata and follow-up guidance for a vacancy status.
+     *
+     * @return array{label: string, badge_class: string, panel_class: string, guidance: string}
+     */
+    public static function statusMeta(?string $status): array
+    {
+        return match ($status) {
+            self::STATUS_DRAFT => [
+                'label' => 'Draft',
+                'badge_class' => 'border border-slate-200 bg-slate-100 text-slate-700',
+                'panel_class' => 'border-slate-200 bg-slate-50 text-slate-800',
+                'guidance' => 'Lowongan ini masih berupa draft dan belum diajukan untuk verifikasi Admin. Belum tampil sebagai lowongan aktif.',
+            ],
+            self::STATUS_PENDING_VERIFICATION => [
+                'label' => 'Menunggu verifikasi',
+                'badge_class' => 'border border-blue-200 bg-blue-100 text-blue-800',
+                'panel_class' => 'border-blue-200 bg-blue-50 text-blue-900',
+                'guidance' => 'Pengajuan lowongan Anda sedang diperiksa oleh Admin. Belum tampil sebagai lowongan aktif sebelum disetujui.',
+            ],
+            self::STATUS_APPROVED => [
+                'label' => 'Disetujui',
+                'badge_class' => 'border border-green-200 bg-green-50 text-green-800',
+                'panel_class' => 'border-green-200 bg-green-50 text-green-900',
+                'guidance' => 'Pengajuan lowongan telah disetujui Admin dan tampil sebagai lowongan aktif untuk pencari kerja.',
+            ],
+            self::STATUS_NEEDS_REVISION => [
+                'label' => 'Perlu perbaikan',
+                'badge_class' => 'border border-amber-200 bg-amber-100 text-amber-900',
+                'panel_class' => 'border-amber-200 bg-amber-50 text-amber-950',
+                'guidance' => 'Admin meminta perbaikan pada pengajuan ini. Tinjau catatan Admin sebelum mengajukan kembali. Lowongan belum tampil sebagai lowongan aktif.',
+            ],
+            self::STATUS_REJECTED => [
+                'label' => 'Ditolak',
+                'badge_class' => 'border border-red-200 bg-red-50 text-red-800',
+                'panel_class' => 'border-red-200 bg-red-50 text-red-900',
+                'guidance' => 'Pengajuan lowongan ditolak oleh Admin dan tidak ditampilkan sebagai lowongan aktif. Periksa alasan penolakan pada catatan Admin.',
+            ],
+            default => [
+                'label' => Str::headline((string) $status) ?: 'Status belum tersedia',
+                'badge_class' => 'border border-slate-200 bg-slate-100 text-slate-700',
+                'panel_class' => 'border-slate-200 bg-slate-50 text-slate-800',
+                'guidance' => 'Status pengajuan belum memiliki keterangan tindak lanjut.',
+            ],
+        };
+    }
+
+    public function decisionNote(): ?string
+    {
+        if (! is_string($this->decision_note)) {
+            return null;
+        }
+
+        $trimmed = trim($this->decision_note);
+
+        return $trimmed !== '' ? $trimmed : null;
     }
 }
