@@ -156,6 +156,8 @@
                         @endif
                     </section>
                 @endif
+
+                @include('partials.verification-history', ['decisions' => $vacancy->verificationDecisions])
             </div>
         @endif
     </div>

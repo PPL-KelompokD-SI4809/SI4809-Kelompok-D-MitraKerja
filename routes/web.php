@@ -2,6 +2,7 @@
 <?php
 
 use App\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\AdminVacancyDecisionController;
 use App\Http\Controllers\AdminVacancyQueueController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\CompanyProfileController;
@@ -75,6 +76,12 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/dashboard/admin/antrean-lowongan/{id}/keputusan', [AdminVacancyQueueController::class, 'decide'])
             ->whereNumber('id')
             ->name('admin.vacancies.decide');
+        Route::post('/dashboard/admin/antrean-lowongan/{id}/keputusan', [AdminVacancyDecisionController::class, 'store'])
+            ->whereNumber('id')
+            ->name('admin.vacancies.decisions.store');
+        Route::get('/dashboard/admin/antrean-lowongan/{id}/riwayat', [AdminVacancyDecisionController::class, 'history'])
+            ->whereNumber('id')
+            ->name('admin.vacancies.history');
     });
 
     // Profile routes
@@ -149,5 +156,7 @@ Route::middleware(['auth'])->group(function () {
             ->name('kelola-lowongan.index');
         Route::get('/kelola-lowongan/{id}', [EmployerVacancyController::class, 'show'])
             ->whereNumber('id')->name('kelola-lowongan.show');
+        Route::get('/kelola-lowongan/{id}/riwayat', [EmployerVacancyController::class, 'history'])
+            ->whereNumber('id')->name('kelola-lowongan.history');
     });
 });

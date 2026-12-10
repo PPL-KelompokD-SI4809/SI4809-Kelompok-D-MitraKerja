@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\JobVacancy;
+use App\Models\VerificationDecision;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -45,7 +47,7 @@ class AdminVacancyQueueController extends Controller
     {
         try {
             $vacancy = JobVacancy::query()
-                ->with(['employer.companyProfile', 'reviewer'])
+                ->with(['employer.companyProfile', 'reviewer', 'verificationDecisions'])
                 ->findOrFail($id);
         } catch (QueryException $exception) {
             report($exception);
@@ -91,11 +93,24 @@ class AdminVacancyQueueController extends Controller
             'decision_note.max' => 'Alasan atau catatan maksimal 2000 karakter.',
         ]);
 
-        $vacancy->status = $validated['decision'];
-        $vacancy->decision_note = trim($validated['decision_note']);
-        $vacancy->reviewed_by = $request->user()->id;
-        $vacancy->reviewed_at = now();
-        $vacancy->save();
+        $decidedAt = now();
+        $note = trim($validated['decision_note']);
+
+        DB::transaction(function () use ($request, $vacancy, $validated, $note, $decidedAt): void {
+            $vacancy->status = $validated['decision'];
+            $vacancy->decision_note = $note;
+            $vacancy->reviewed_by = $request->user()->id;
+            $vacancy->reviewed_at = $decidedAt;
+            $vacancy->save();
+
+            VerificationDecision::create([
+                'job_vacancy_id' => $vacancy->id,
+                'admin_id' => $request->user()->id,
+                'decision' => $validated['decision'],
+                'note' => $note,
+                'decided_at' => $decidedAt,
+            ]);
+        });
 
         $successMessage = $vacancy->status === JobVacancy::STATUS_REJECTED
             ? 'Pengajuan lowongan ditolak dan alasan telah disimpan.'

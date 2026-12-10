@@ -77,6 +77,10 @@
                     @endif
                 @endforeach
             </section>
+
+            <div class="mt-6">
+                @include('partials.verification-history', ['decisions' => $vacancy->verificationDecisions])
+            </div>
         @endif
     </div>
 </div>

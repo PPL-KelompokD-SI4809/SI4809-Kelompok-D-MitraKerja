@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JobVacancy extends Model
 {
@@ -47,6 +48,13 @@ class JobVacancy extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function verificationDecisions(): HasMany
+    {
+        return $this->hasMany(VerificationDecision::class, 'job_vacancy_id')
+            ->orderByDesc('decided_at')
+            ->orderByDesc('id');
     }
 
     /**
