@@ -68,6 +68,8 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/dashboard/admin/antrean-lowongan', [AdminVacancyQueueController::class, 'index'])
         ->middleware('role:admin')->name('admin.vacancies.queue');
+    Route::post('/dashboard/admin/antrean-lowongan/{id}/setujui', [AdminVacancyQueueController::class, 'approve'])
+        ->middleware('role:admin')->whereNumber('id')->name('admin.vacancies.approve');
 
     // Profile routes
     Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
@@ -106,7 +108,16 @@ Route::middleware(['auth'])->group(function () {
             ->name('jobseeker.profile.cv.delete');
 
         Route::get('/lowongan', function () {
-            return response()->json(['message' => 'Daftar lowongan untuk pencari kerja']);
+            $vacancies = \App\Models\JobVacancy::published()
+                ->with('employer.companyProfile')
+                ->latest('published_at')
+                ->latest('id')
+                ->get();
+
+            return response()->json([
+                'message' => 'Daftar lowongan untuk pencari kerja',
+                'vacancies' => $vacancies,
+            ]);
         })->name('lowongan.index');
     });
 

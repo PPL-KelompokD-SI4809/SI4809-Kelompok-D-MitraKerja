@@ -11,6 +11,18 @@
             <p class="mt-3 max-w-2xl leading-relaxed text-slate-600">Daftar lowongan yang menunggu verifikasi oleh admin.</p>
         </header>
 
+        @if (session('success'))
+            <div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-medium text-emerald-800" role="status">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-800" role="alert">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <section class="overflow-hidden rounded-2xl border border-[#D9E5F7] bg-white" aria-labelledby="queue-heading">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4ECF8] px-6 py-5 sm:px-8">
                 <h2 id="queue-heading" class="text-lg font-semibold">Menunggu verifikasi</h2>
@@ -63,6 +75,12 @@
                                     Lihat detail <span aria-hidden="true">&rarr;</span>
                                 </a>
                             @endif
+                            <form method="POST" action="{{ route('admin.vacancies.approve', $vacancy->id) }}" class="inline-flex">
+                                @csrf
+                                <button type="submit" aria-label="Setujui {{ $position }}" class="inline-flex cursor-pointer items-center rounded-lg bg-[#0062E3] px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0062E3]">
+                                    Setujui
+                                </button>
+                            </form>
                         </div>
                     </article>
                 @endforeach
