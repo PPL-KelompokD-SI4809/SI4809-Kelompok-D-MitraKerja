@@ -1,0 +1,38 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\JobVacancy;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class VacancySearchTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_search_finds_approved_vacancies_only_and_matches_company_and_description(): void
+    {
+        $employer = User::factory()->create(['role' => 'employer']);
+        $employer->companyProfile()->forceCreate(['company_name' => 'PT Pelangi Digital', 'industry' => 'Teknologi', 'address' => 'Bandung']);
+
+        foreach ([['Analis Data', 'Mengelola laporan', 'approved'], ['IT Support', 'Menangani jaringan', 'approved'], ['Draft Data', 'Rahasia', 'draft'], ['Data Menunggu', 'Rahasia', 'pending_verification'], ['Data Ditolak', 'Rahasia', 'rejected']] as [$position, $description, $status]) {
+            $vacancy = new JobVacancy(compact('position', 'description'));
+            $vacancy->employer_id = $employer->id;
+            $vacancy->status = $status;
+            $vacancy->save();
+        }
+
+        $this->get(route('vacancies.search', ['q' => 'DATA']))->assertOk()->assertSee('Analis Data')->assertDontSee('Draft Data')->assertDontSee('Data Menunggu')->assertDontSee('Data Ditolak')->assertDontSee('IT Support');
+        $this->get(route('vacancies.search', ['q' => 'pelangi']))->assertOk()->assertSee('Analis Data')->assertSee('IT Support');
+        $this->get(route('vacancies.search', ['q' => 'jaringan']))->assertOk()->assertSee('IT Support')->assertDontSee('Analis Data');
+        $this->get(route('vacancies.search', ['q' => '%']))->assertOk()->assertSee('Tidak ada lowongan yang cocok')->assertDontSee('Analis Data');
+        $this->get(route('vacancies.search', ['q' => '']))->assertOk()->assertSee('Analis Data')->assertSee('IT Support')->assertDontSee('Draft Data');
+        $this->get(route('vacancies.search', ['q' => ['invalid']]))->assertSessionHasErrors('q');
+    }
+
+    public function test_home_search_points_to_real_search(): void
+    {
+        $this->get(route('home'))->assertOk()->assertSee('action="'.route('vacancies.search').'"', false);
+    }
+}

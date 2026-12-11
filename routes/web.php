@@ -11,6 +11,7 @@ use App\Http\Controllers\EmployerVacancyController;
 use App\Http\Controllers\JobSeekerProfileDetailController;
 use App\Http\Controllers\JobSeekerRegistrationController;
 use App\Http\Controllers\JobVacancyDraftController;
+use App\Http\Controllers\VacancySearchController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\UserController;
@@ -23,6 +24,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('home');
 })->name('home');
+
+Route::get('/cari-lowongan', [VacancySearchController::class, 'index'])->name('vacancies.search');
 
 Route::get('/masuk', [AuthenticatedSessionController::class, 'create'])->name('login');
 
