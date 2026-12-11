@@ -126,19 +126,14 @@
             </h1>
             <p>Temukan pekerjaan yang sesuai dengan keahlian dan minat Anda.</p>
 
-            <form id="hero-search-form" onsubmit="handleSearch(event)" role="search"
+            <form id="hero-search-form" action="{{ route('vacancies.search') }}" method="get" role="search"
                   class="flex min-h-13 items-center gap-2 rounded-xl bg-white p-1.5 text-[#0B1A30] focus-within:ring-3 focus-within:ring-sky-200">
                 <svg class="ml-2 size-5 shrink-0 text-[#294777]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                     <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>
                 </svg>
                 <label class="sr-only" for="search-input">Cari lowongan, posisi, atau perusahaan</label>
-                <input id="search-input" name="q" type="search" autocomplete="off" placeholder="Cari lowongan, posisi, atau perusahaan"
-                       oninput="handleLiveFilter(this.value)"
+                <input id="search-input" name="q" type="search" autocomplete="off" maxlength="100" placeholder="Cari lowongan, posisi, atau perusahaan"
                        class="min-w-0 flex-1 py-2 text-sm font-medium text-[#0B1A30] outline-none placeholder:text-[#3D5277] [&::-webkit-search-cancel-button]:appearance-none">
-                <button id="btn-clear-search" type="button" onclick="clearSearch()" aria-label="Hapus pencarian"
-                        class="hidden min-h-9 min-w-8 cursor-pointer rounded-md text-[#294777] hover:bg-blue-50">
-                    <svg class="mx-auto size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-                </button>
                 <button type="submit" class="min-h-10 shrink-0 cursor-pointer rounded-lg bg-[#0055DF] px-5 text-sm font-bold text-white hover:bg-[#0046B7] sm:px-8">Cari</button>
             </form>
         </div>
@@ -646,27 +641,6 @@ function updateSearchPlaceholder() {
 updateSearchPlaceholder();
 compactSearch.addEventListener('change', updateSearchPlaceholder);
 
-function handleLiveFilter(query) {
-    currentSearch = query.trim().toLowerCase();
-    const clearBtn = document.getElementById('btn-clear-search');
-    if (clearBtn) clearBtn.classList.toggle('hidden', currentSearch.length === 0);
-    applyFilters();
-}
-
-function handleSearch(e) {
-    e.preventDefault();
-    const input = document.getElementById('search-input');
-    handleLiveFilter(input.value);
-    document.getElementById('lowongan-terbaru')?.scrollIntoView();
-}
-
-function clearSearch() {
-    const input = document.getElementById('search-input');
-    input.value = '';
-    handleLiveFilter('');
-    input.focus();
-}
-
 // ===== Filter =====
 function filterByTag(tag) {
     currentTag = tag;
@@ -715,7 +689,6 @@ function resetAllFilters() {
     currentSearch = '';
     const input   = document.getElementById('search-input');
     if (input) input.value = '';
-    document.getElementById('btn-clear-search')?.classList.add('hidden');
 
     const filters = document.getElementById('job-filters');
     filters.classList.remove('hidden');
