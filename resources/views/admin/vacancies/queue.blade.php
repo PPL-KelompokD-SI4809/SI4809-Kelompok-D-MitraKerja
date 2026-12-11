@@ -11,6 +11,12 @@
             <p class="mt-3 max-w-2xl leading-relaxed text-slate-600">Daftar lowongan yang menunggu verifikasi oleh admin.</p>
         </header>
 
+        @if (session('success'))
+            <div role="status" class="mb-6 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800">
+                {{ session('success') }}
+            </div>
+        @endif
+
         <section class="overflow-hidden rounded-2xl border border-[#D9E5F7] bg-white" aria-labelledby="queue-heading">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4ECF8] px-6 py-5 sm:px-8">
                 <h2 id="queue-heading" class="text-lg font-semibold">Menunggu verifikasi</h2>

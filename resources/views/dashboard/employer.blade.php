@@ -31,7 +31,10 @@
                     <div><dt class="text-sm text-slate-600">Nama akun</dt><dd class="mt-1 break-words font-semibold">{{ auth()->user()->name }}</dd></div>
                     <div><dt class="text-sm text-slate-600">Email</dt><dd class="mt-1 break-all font-medium">{{ auth()->user()->email }}</dd></div>
                 </dl>
-                <p class="mt-6 border-t border-slate-100 pt-5 text-sm leading-relaxed text-slate-600">Status dan catatan verifikasi lowongan akan tersedia di sini.</p>
+                <p class="mt-6 border-t border-slate-100 pt-5 text-sm leading-relaxed text-slate-600">
+                    Pantau status pengajuan dan catatan verifikasi Admin di halaman
+                    <a href="{{ route('kelola-lowongan.index') }}" class="font-semibold text-[#0062E3] hover:underline">daftar lowongan</a>.
+                </p>
             </aside>
         </div>
     </div>

@@ -27,7 +27,7 @@ class JobVacancyDraftController extends Controller
 
     public function edit(Request $request, int $id): View
     {
-        return view('employer.drafts.form', ['vacancy' => $this->ownedDraft($request, $id)]);
+        return view('employer.drafts.form', ['vacancy' => $this->ownedEditableVacancy($request, $id)]);
     }
 
     public function storePage(Request $request): RedirectResponse
@@ -41,12 +41,29 @@ class JobVacancyDraftController extends Controller
 
     public function updatePage(Request $request, int $id): RedirectResponse
     {
-        $this->ownedDraft($request, $id);
+        $vacancy = $this->ownedEditableVacancy($request, $id);
         $this->prepareSkills($request);
         $this->validatePage($request);
-        $this->updateDraft($request, $id);
+        $vacancy->fill($this->validatedData($request));
 
-        return redirect()->route('employer.drafts.edit', $id)->with('success', 'Perubahan draft berhasil disimpan.');
+        if ($vacancy->status === JobVacancy::STATUS_NEEDS_REVISION && $request->input('submit_action') === 'resubmit') {
+            $vacancy->status = JobVacancy::STATUS_PENDING_VERIFICATION;
+            $vacancy->decision_note = null;
+            $vacancy->reviewed_by = null;
+            $vacancy->reviewed_at = null;
+            $vacancy->save();
+
+            return redirect()->route('kelola-lowongan.show', $vacancy->id)
+                ->with('success', 'Perbaikan lowongan berhasil disimpan dan diajukan ulang untuk verifikasi admin.');
+        }
+
+        $vacancy->save();
+
+        $message = $vacancy->status === JobVacancy::STATUS_NEEDS_REVISION
+            ? 'Perubahan perbaikan berhasil disimpan.'
+            : 'Perubahan draft berhasil disimpan.';
+
+        return redirect()->route('employer.drafts.edit', $id)->with('success', $message);
     }
 
     public function index(Request $request): JsonResponse
@@ -92,7 +109,14 @@ class JobVacancyDraftController extends Controller
     private function ownedDraft(Request $request, int $id): JobVacancy
     {
         return JobVacancy::where('employer_id', $request->user()->id)
-            ->where('status', 'draft')->findOrFail($id);
+            ->where('status', JobVacancy::STATUS_DRAFT)->findOrFail($id);
+    }
+
+    private function ownedEditableVacancy(Request $request, int $id): JobVacancy
+    {
+        return JobVacancy::where('employer_id', $request->user()->id)
+            ->whereIn('status', [JobVacancy::STATUS_DRAFT, JobVacancy::STATUS_NEEDS_REVISION])
+            ->findOrFail($id);
     }
 
     private function validatedData(Request $request): array

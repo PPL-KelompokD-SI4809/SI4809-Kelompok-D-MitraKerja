@@ -2,6 +2,7 @@
 <?php
 
 use App\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\AdminVacancyDecisionController;
 use App\Http\Controllers\AdminVacancyQueueController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\CompanyProfileController;
@@ -66,8 +67,22 @@ Route::post('/users', [UserController::class, 'store'])
 
 Route::middleware(['auth'])->group(function () {
 
-    Route::get('/dashboard/admin/antrean-lowongan', [AdminVacancyQueueController::class, 'index'])
-        ->middleware('role:admin')->name('admin.vacancies.queue');
+    Route::middleware(['role:admin'])->group(function () {
+        Route::get('/dashboard/admin/antrean-lowongan', [AdminVacancyQueueController::class, 'index'])
+            ->name('admin.vacancies.queue');
+        Route::get('/dashboard/admin/antrean-lowongan/{id}', [AdminVacancyQueueController::class, 'show'])
+            ->whereNumber('id')
+            ->name('admin.vacancies.show');
+        Route::patch('/dashboard/admin/antrean-lowongan/{id}/keputusan', [AdminVacancyQueueController::class, 'decide'])
+            ->whereNumber('id')
+            ->name('admin.vacancies.decide');
+        Route::post('/dashboard/admin/antrean-lowongan/{id}/keputusan', [AdminVacancyDecisionController::class, 'store'])
+            ->whereNumber('id')
+            ->name('admin.vacancies.decisions.store');
+        Route::get('/dashboard/admin/antrean-lowongan/{id}/riwayat', [AdminVacancyDecisionController::class, 'history'])
+            ->whereNumber('id')
+            ->name('admin.vacancies.history');
+    });
 
     // Profile routes
     Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
@@ -106,7 +121,10 @@ Route::middleware(['auth'])->group(function () {
             ->name('jobseeker.profile.cv.delete');
 
         Route::get('/lowongan', function () {
-            return response()->json(['message' => 'Daftar lowongan untuk pencari kerja']);
+            return response()->json([
+                'message' => 'Daftar lowongan untuk pencari kerja',
+                'data' => \App\Models\JobVacancy::active()->latest('id')->get(),
+            ]);
         })->name('lowongan.index');
     });
 
@@ -138,5 +156,7 @@ Route::middleware(['auth'])->group(function () {
             ->name('kelola-lowongan.index');
         Route::get('/kelola-lowongan/{id}', [EmployerVacancyController::class, 'show'])
             ->whereNumber('id')->name('kelola-lowongan.show');
+        Route::get('/kelola-lowongan/{id}/riwayat', [EmployerVacancyController::class, 'history'])
+            ->whereNumber('id')->name('kelola-lowongan.history');
     });
 });
