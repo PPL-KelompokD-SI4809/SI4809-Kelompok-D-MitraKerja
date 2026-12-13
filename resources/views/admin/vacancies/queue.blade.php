@@ -17,6 +17,12 @@
             </div>
         @endif
 
+        @if (session('error'))
+            <div role="alert" class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <section class="overflow-hidden rounded-2xl border border-[#D9E5F7] bg-white" aria-labelledby="queue-heading">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4ECF8] px-6 py-5 sm:px-8">
                 <h2 id="queue-heading" class="text-lg font-semibold">Menunggu verifikasi</h2>
@@ -65,9 +71,17 @@
                         <div class="flex flex-wrap items-center gap-3 sm:shrink-0">
                             <span class="w-fit shrink-0 rounded-full bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-800">Menunggu verifikasi</span>
                             @if (Route::has('admin.vacancies.show'))
-                                <a href="{{ route('admin.vacancies.show', $vacancy->id) }}" aria-label="Lihat detail {{ $position }}" class="inline-flex shrink-0 items-center gap-1 rounded-sm text-sm font-semibold text-[#0055DF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0055DF]">
+                                <a href="{{ route('admin.vacancies.show', array_filter(['id' => $vacancy->id, 'page' => $vacancies->currentPage() > 1 ? $vacancies->currentPage() : null])) }}" aria-label="Lihat detail {{ $position }}" class="inline-flex shrink-0 items-center gap-1 rounded-sm text-sm font-semibold text-[#0055DF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0055DF]">
                                     Lihat detail <span aria-hidden="true">&rarr;</span>
                                 </a>
+                            @endif
+                            @if (Route::has('admin.vacancies.approve'))
+                                <form method="POST" action="{{ route('admin.vacancies.approve', $vacancy->id) }}">
+                                    @csrf
+                                    <button type="submit" class="inline-flex cursor-pointer items-center rounded-lg bg-[#0055DF] px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0055DF]">
+                                        Setujui
+                                    </button>
+                                </form>
                             @endif
                         </div>
                     </article>

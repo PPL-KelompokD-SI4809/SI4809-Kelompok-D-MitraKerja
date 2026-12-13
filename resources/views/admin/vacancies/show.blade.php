@@ -3,9 +3,10 @@
 @section('title', 'Detail Pengajuan Lowongan - MitraKerja')
 
 @section('content')
+@php($queueUrl = route('admin.vacancies.queue', array_filter(['page' => $queuePage ?? null])))
 <div class="min-h-screen bg-[#E8F0FC] px-4 py-10 text-[#0B1A30] sm:px-6 sm:py-14">
     <div class="mx-auto max-w-5xl">
-        <a href="{{ route('admin.vacancies.queue') }}" class="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-[#0055DF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0055DF]">
+        <a href="{{ $queueUrl }}" class="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-[#0055DF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0055DF]">
             <span aria-hidden="true">&larr;</span> Kembali ke antrean lowongan
         </a>
 
@@ -16,8 +17,27 @@
                 <a href="{{ route('admin.vacancies.show', request()->route('id')) }}" class="mt-3 inline-flex rounded-sm font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-4">Coba lagi</a>
             </div>
         @else
-            @php($companyName = $vacancy->employer?->companyProfile?->company_name ?: ($vacancy->employer?->name ?: 'Perusahaan tidak tersedia'))
+            @php($companyProfile = $vacancy->employer?->companyProfile)
+            @php($companyName = $companyProfile?->company_name ?: ($vacancy->employer?->name ?: 'Belum diisi'))
             @php($workType = $vacancy->workTypeSummary())
+            @php($languagesList = collect($vacancy->languages ?? [])->map(function ($lang, $idx) use ($vacancy) {
+                $level = $vacancy->language_levels[$idx] ?? null;
+                return $level ? $lang.' ('.$level.')' : $lang;
+            })->filter()->values()->all())
+            @php($experienceList = collect($vacancy->experience_requirements ?? [])->map(function ($item) {
+                if (! is_array($item)) {
+                    return null;
+                }
+                $field = $item['field'] ?? null;
+                $months = $item['months'] ?? null;
+                if ($field && $months) {
+                    return $field.' ('.$months.' bulan)';
+                }
+                return $field ?: ($months ? $months.' bulan' : null);
+            })->filter()->values()->all())
+            @if ($experienceList === [] && ($vacancy->experience_field || $vacancy->experience_months))
+                @php($experienceList = [trim(($vacancy->experience_field ?? '').($vacancy->experience_months ? ' ('.$vacancy->experience_months.' bulan)' : ''))])
+            @endif
 
             <header class="mt-5 mb-8">
                 <p class="text-sm font-semibold text-[#0055DF]">Verifikasi Pengajuan Lowongan</p>
@@ -50,8 +70,8 @@
 
                     <dl class="grid gap-4 text-sm sm:grid-cols-2">
                         <div>
-                            <dt class="font-semibold text-slate-700">Perusahaan</dt>
-                            <dd class="mt-1 break-words text-slate-600">{{ $companyName }}</dd>
+                            <dt class="font-semibold text-slate-700">Judul / posisi lowongan</dt>
+                            <dd class="mt-1 break-words text-slate-600">{{ $vacancy->position ?: 'Belum diisi' }}</dd>
                         </div>
                         <div>
                             <dt class="font-semibold text-slate-700">Lokasi kerja</dt>
@@ -68,34 +88,92 @@
                         <div>
                             <dt class="font-semibold text-slate-700">Pendidikan minimal</dt>
                             <dd class="mt-1 break-words text-slate-600">
-                                {{ $vacancy->education_level ?: 'Belum diisi' }}
-                                @if ($vacancy->education_field)
-                                    ({{ $vacancy->education_field }})
+                                @if ($vacancy->education_level)
+                                    {{ $vacancy->education_level }}
+                                    @if ($vacancy->education_field)
+                                        ({{ $vacancy->education_field }})
+                                    @endif
+                                @else
+                                    Belum diisi
                                 @endif
                             </dd>
                         </div>
-                        @if (is_array($vacancy->required_skills) && $vacancy->required_skills !== [])
-                            <div>
-                                <dt class="font-semibold text-slate-700">Keterampilan wajib</dt>
-                                <dd class="mt-1 break-words text-slate-600">{{ implode(', ', $vacancy->required_skills) }}</dd>
-                            </div>
-                        @endif
+                        <div>
+                            <dt class="font-semibold text-slate-700">Tanggal pengajuan / pembaruan</dt>
+                            <dd class="mt-1 break-words text-slate-600">{{ $vacancy->updated_at ? $vacancy->updated_at->translatedFormat('d M Y, H:i') : 'Belum diisi' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-slate-700">Keterampilan wajib</dt>
+                            <dd class="mt-1 break-words text-slate-600">{{ is_array($vacancy->required_skills) && $vacancy->required_skills !== [] ? implode(', ', $vacancy->required_skills) : 'Belum diisi' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-slate-700">Keterampilan tambahan</dt>
+                            <dd class="mt-1 break-words text-slate-600">{{ is_array($vacancy->preferred_skills) && $vacancy->preferred_skills !== [] ? implode(', ', $vacancy->preferred_skills) : 'Belum diisi' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-slate-700">Kemampuan bahasa</dt>
+                            <dd class="mt-1 break-words text-slate-600">{{ $languagesList !== [] ? implode(', ', $languagesList) : 'Belum diisi' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-slate-700">Pengalaman kerja</dt>
+                            <dd class="mt-1 break-words text-slate-600">{{ $experienceList !== [] ? implode(', ', $experienceList) : 'Belum diisi' }}</dd>
+                        </div>
                     </dl>
 
-                    @foreach (['description' => 'Deskripsi pekerjaan', 'requirements' => 'Persyaratan lainnya', 'qualifications' => 'Kualifikasi lainnya'] as $field => $label)
-                        @if ($vacancy->{$field})
-                            <div>
-                                <h3 class="text-sm font-semibold text-slate-700">{{ $label }}</h3>
-                                <p class="mt-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-slate-600">{{ $vacancy->{$field} }}</p>
-                            </div>
-                        @endif
+                    @foreach (['description' => 'Deskripsi pekerjaan', 'qualifications' => 'Kualifikasi / persyaratan', 'requirements' => 'Persyaratan lainnya'] as $field => $label)
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-700">{{ $label }}</h3>
+                            <p class="mt-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-slate-600">{{ is_string($vacancy->{$field}) && trim($vacancy->{$field}) !== '' ? $vacancy->{$field} : 'Belum diisi' }}</p>
+                        </div>
                     @endforeach
+                </section>
+
+                <section class="space-y-4 rounded-2xl border border-[#D9E5F7] bg-white p-6 sm:p-8" aria-labelledby="company-info-heading">
+                    <h2 id="company-info-heading" class="text-xl font-semibold">Informasi perusahaan</h2>
+                    <dl class="grid gap-4 text-sm sm:grid-cols-2">
+                        <div>
+                            <dt class="font-semibold text-slate-700">Nama perusahaan</dt>
+                            <dd class="mt-1 break-words text-slate-600">{{ $companyName }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-slate-700">Bidang usaha</dt>
+                            <dd class="mt-1 break-words text-slate-600">{{ $companyProfile?->industry ?: 'Belum diisi' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-slate-700">Email kontak</dt>
+                            <dd class="mt-1 break-words text-slate-600">{{ $companyProfile?->contact_email ?: 'Belum diisi' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-slate-700">Nomor telepon</dt>
+                            <dd class="mt-1 break-words text-slate-600">{{ $companyProfile?->phone ?: 'Belum diisi' }}</dd>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <dt class="font-semibold text-slate-700">Alamat perusahaan</dt>
+                            <dd class="mt-1 break-words text-slate-600">{{ $companyProfile?->address ?: 'Belum diisi' }}</dd>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <dt class="font-semibold text-slate-700">Situs web</dt>
+                            <dd class="mt-1 break-words text-slate-600">{{ $companyProfile?->website ?: 'Belum diisi' }}</dd>
+                        </div>
+                    </dl>
                 </section>
 
                 @if ($vacancy->status === \App\Models\JobVacancy::STATUS_PENDING_VERIFICATION)
                     <section class="rounded-2xl border border-[#D9E5F7] bg-white p-6 sm:p-8" aria-labelledby="decision-heading">
-                        <h2 id="decision-heading" class="text-xl font-semibold">Keputusan verifikasi admin</h2>
-                        <p class="mt-1 text-sm text-slate-600">Berikan keputusan penolakan atau permintaan perbaikan beserta catatan yang jelas agar perusahaan dapat menindaklanjutinya.</p>
+                        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4ECF8] pb-5">
+                            <div>
+                                <h2 id="decision-heading" class="text-xl font-semibold">Keputusan verifikasi admin</h2>
+                                <p class="mt-1 text-sm text-slate-600">Setujui pengajuan untuk dipublikasikan, atau berikan penolakan / permintaan perbaikan beserta catatan.</p>
+                            </div>
+                            @if (Route::has('admin.vacancies.approve'))
+                                <form method="POST" action="{{ route('admin.vacancies.approve', $vacancy->id) }}">
+                                    @csrf
+                                    <button type="submit" class="inline-flex cursor-pointer items-center rounded-lg bg-[#0055DF] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0055DF]">
+                                        Setujui &amp; Publikasikan
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
 
                         <form method="POST" action="{{ route('admin.vacancies.decide', $vacancy->id) }}" class="mt-6 space-y-6">
                             @csrf
@@ -139,7 +217,7 @@
                             </div>
 
                             <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
-                                <a href="{{ route('admin.vacancies.queue') }}" class="inline-flex rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</a>
+                                <a href="{{ $queueUrl }}" class="inline-flex rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</a>
                                 <button type="submit" class="inline-flex cursor-pointer rounded-lg bg-[#0055DF] px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0055DF]">Simpan keputusan</button>
                             </div>
                         </form>
