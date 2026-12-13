@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,8 @@ class JobVacancy extends Model
 
     public const STATUS_NEEDS_REVISION = 'needs_revision';
 
+    public const DECISION_APPROVED = 'approved';
+
     /** @var list<string> */
     public const DECISION_STATUSES = [
         self::STATUS_REJECTED,
@@ -38,6 +41,8 @@ class JobVacancy extends Model
             'language_levels' => 'array',
             'experience_requirements' => 'array',
             'reviewed_at' => 'datetime',
+            'verified_at' => 'datetime',
+            'published_at' => 'datetime',
         ];
     }
 
@@ -49,6 +54,11 @@ class JobVacancy extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function verifiedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
     }
 
     public function verificationDecisions(): HasMany
@@ -77,6 +87,71 @@ class JobVacancy extends Model
     public function isEditableByEmployer(): bool
     {
         return in_array($this->status, [self::STATUS_DRAFT, self::STATUS_NEEDS_REVISION], true);
+    }
+
+    public function isPendingVerification(): bool
+    {
+        return $this->status === self::STATUS_PENDING_VERIFICATION;
+    }
+
+    public function meetsPublicationRequirements(): bool
+    {
+        return is_string($this->position) && trim($this->position) !== ''
+            && is_string($this->location) && trim($this->location) !== '';
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->status === self::STATUS_APPROVED
+            && $this->verification_decision === self::DECISION_APPROVED
+            && $this->verified_at !== null
+            && $this->published_at !== null
+            && $this->meetsPublicationRequirements();
+    }
+
+    /**
+     * Scope query to only active vacancies that satisfy all publication rules.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query
+            ->where('status', self::STATUS_APPROVED)
+            ->where('verification_decision', self::DECISION_APPROVED)
+            ->whereNotNull('verified_at')
+            ->whereNotNull('published_at')
+            ->whereNotNull('position')
+            ->where('position', '!=', '')
+            ->whereNotNull('location')
+            ->where('location', '!=', '');
+    }
+
+    /**
+     * Record an admin approval decision and publish the vacancy when eligible.
+     *
+     * @throws AuthorizationException
+     */
+    public function approveBy(User $admin): bool
+    {
+        if (! $admin->isAdmin()) {
+            throw new AuthorizationException('Hanya Admin berwenang yang dapat menyetujui lowongan.');
+        }
+
+        if (! $this->isPendingVerification() || ! $this->meetsPublicationRequirements()) {
+            return false;
+        }
+
+        $now = now();
+
+        $this->status = self::STATUS_APPROVED;
+        $this->verified_by = $admin->id;
+        $this->verification_decision = self::DECISION_APPROVED;
+        $this->verified_at = $now;
+        $this->published_at = $this->published_at ?? $now;
+
+        return $this->save();
     }
 
     /**
