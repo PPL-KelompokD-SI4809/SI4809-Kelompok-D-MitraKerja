@@ -175,5 +175,7 @@ Route::middleware(['auth'])->group(function () {
             ->whereNumber('id')->name('kelola-lowongan.show');
         Route::get('/kelola-lowongan/{id}/riwayat', [EmployerVacancyController::class, 'history'])
             ->whereNumber('id')->name('kelola-lowongan.history');
+        Route::post('/kelola-lowongan/{id}/ajukan', [JobVacancyDraftController::class, 'submit'])
+            ->whereNumber('id')->name('kelola-lowongan.submit');
     });
 });
