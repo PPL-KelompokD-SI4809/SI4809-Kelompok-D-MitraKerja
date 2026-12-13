@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Throwable;
 
 class JobVacancyDraftController extends Controller
 {
@@ -34,7 +35,14 @@ class JobVacancyDraftController extends Controller
     {
         $this->prepareSkills($request);
         $this->validatePage($request);
-        $vacancy = $this->saveDraft($request);
+
+        try {
+            $vacancy = $this->saveDraft($request);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withInput()->with('error', 'Draft gagal disimpan. Silakan coba kembali.');
+        }
 
         return redirect()->route('employer.drafts.edit', $vacancy->id)->with('success', 'Draft lowongan berhasil disimpan.');
     }
@@ -57,13 +65,35 @@ class JobVacancyDraftController extends Controller
                 ->with('success', 'Perbaikan lowongan berhasil disimpan dan diajukan ulang untuk verifikasi admin.');
         }
 
-        $vacancy->save();
+        try {
+            $vacancy->save();
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withInput()->with('error', 'Perubahan draft gagal disimpan. Silakan coba kembali.');
+        }
 
         $message = $vacancy->status === JobVacancy::STATUS_NEEDS_REVISION
             ? 'Perubahan perbaikan berhasil disimpan.'
             : 'Perubahan draft berhasil disimpan.';
 
         return redirect()->route('employer.drafts.edit', $id)->with('success', $message);
+    }
+
+    public function destroyPage(Request $request, int $id): RedirectResponse
+    {
+        $vacancy = $this->ownedDraft($request, $id);
+
+        try {
+            $vacancy->delete();
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return redirect()->route('employer.drafts.index')
+                ->with('error', 'Draft gagal dihapus. Silakan coba kembali.');
+        }
+
+        return redirect()->route('employer.drafts.index')->with('success', 'Draft lowongan berhasil dihapus.');
     }
 
     public function index(Request $request): JsonResponse
