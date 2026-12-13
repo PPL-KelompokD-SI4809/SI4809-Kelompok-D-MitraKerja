@@ -117,9 +117,4 @@ G. File Dokumentasi
 1. Dokumentasi_Hasil_Pengujian_SKM-62.txt
 2. Laporan_Perubahan_SKM-57_SKM-62.txt
 
-H. Kesimpulan
-SKM-57 telah diimplementasikan sesuai panduan visual MitraKerja dan SKM-62 telah diuji
-menggunakan automated feature test pada kondisi aplikasi sebenarnya setelah pemulihan bug
-aksi Setujui. Tindak lanjut yang masih diperlukan tim adalah implementasi SKM-54 (ajukan
-verifikasi dari draft), pengambilan screenshot uji browser langsung, serta perbaikan 3 test
-regresi lama di luar ruang lingkup SKM-57/SKM-62.
+

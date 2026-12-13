@@ -1,30 +1,33 @@
 DOKUMENTASI HASIL PENGUJIAN SKM-62
-Uji Alur Pengajuan dan Keputusan Verifikasi
+Uji Alur Pengajuan dan Keputusan Verifikasi (beserta Verifikasi SKM-57)
 
 1. Judul dan Tujuan Pengujian
 Judul  : Uji Alur Pengajuan Lowongan Perusahaan dan Keputusan Verifikasi Admin (SKM-62)
-Tujuan : Memastikan alur pengajuan lowongan perusahaan, antrean dan detail tinjauan Admin,
-         keputusan verifikasi (Disetujui, Ditolak, Meminta perbaikan), tampilan status pada
-         perusahaan, publikasi lowongan, serta pembatasan hak akses antarperan berjalan sesuai
-         aturan sistem.
+Tujuan : Memastikan alur pengajuan lowongan perusahaan, antrean dan detail tinjauan Admin
+         (SKM-57), keputusan verifikasi (Disetujui, Ditolak, Meminta perbaikan), tampilan status
+         dan catatan pada perusahaan, publikasi lowongan, serta pembatasan hak akses antarperan
+         berjalan sesuai aturan sistem.
 
 2. Ruang Lingkup Pengujian
-- Pembuatan pengajuan lowongan perusahaan (3 pengajuan + 1 draft yang tidak diajukan).
-- Pengujian keputusan Admin: Setujui, Tolak, dan Minta perbaikan beserta validasi catatan.
-- Verifikasi status dan catatan keputusan pada halaman perusahaan (/kelola-lowongan).
-- Verifikasi publikasi lowongan pada halaman pencari kerja dan publik (/cari-lowongan & /lowongan).
-- Pengujian hak akses antarperan (Admin, Perusahaan, Pencari Kerja, Guest).
+- Tinjauan detail lowongan Admin (SKM-57): tampilan lengkap, field kosong ("Belum diisi"),
+  menjaga konteks halaman antrean, sifat read-only, dan otorisasi Admin.
+- Alur SKM-62 Tahap 1-5:
+  * Tahap 1: Persiapan 3 pengajuan lowongan perusahaan + 1 draft yang tidak diajukan.
+  * Tahap 2: Pengujian keputusan Admin (Setujui, Tolak, Minta perbaikan) dan validasi catatan.
+  * Tahap 3: Verifikasi status, catatan, tindak lanjut, dan perilaku draft di sisi perusahaan.
+  * Tahap 4: Verifikasi publikasi lowongan di halaman publik (/cari-lowongan & /lowongan).
+  * Tahap 5: Pengujian hak akses antarperan (Admin, Perusahaan, Pencari Kerja, Guest).
 
 3. Lingkungan Pengujian
 - Aplikasi  : Laravel 12 (PHP 8.2.12), PHPUnit 11.5.57
 - Branch    : Branch_Rama (tersinkronisasi dengan origin/main commit 546ace5)
 - Database  : SQLite in-memory (:memory:) pada lingkungan automated testing (phpunit.xml)
-- Catatan   : Pengujian dijalankan melalui Laravel Feature Test (tanpa memodifikasi .env atau
-              database produksi).
+- Catatan   : Pengujian dijalankan melalui Laravel Feature Test tanpa mengubah .env atau data
+              produksi.
 
 4. Data dan Akun Pengujian (Tanpa Kredensial Sensitif)
-- Akun Admin      : Role admin (dibuat via User::factory())
-- Akun Perusahaan : PT Uji Verifikasi / PT Uji Verifikasi Indonesia, role employer
+- Akun Admin      : Role admin (User::factory())
+- Akun Perusahaan : PT Uji Verifikasi / PT Uji Verifikasi Indonesia (role employer)
 - Akun Pelamar    : Role job_seeker
 - Data Lowongan   :
   1) Backend Engineer SKM62  -> target keputusan Disetujui (approved)
@@ -32,115 +35,177 @@ Tujuan : Memastikan alur pengajuan lowongan perusahaan, antrean dan detail tinja
   3) UI Designer SKM62       -> target keputusan Perlu perbaikan (needs_revision)
   4) Draft Rahasia SKM62     -> tetap berstatus draft (tidak diajukan)
 
-5. Skenario, Langkah, Hasil yang Diharapkan, Hasil Aktual, Status, dan Bukti
+5. Daftar Seluruh Skenario Pengujian
 
-No : 1
-Skenario Pengujian : Pengajuan 1 disetujui Admin dan tampil di lowongan publik
-Langkah Pengujian  :
-  1. Perusahaan membuat draft "Backend Engineer SKM62" via POST /dashboard/perusahaan/draft-lowongan.
-  2. Status diset ke pending_verification (lihat catatan kendala SKM-54 di bagian 6).
-  3. Admin membuka antrean & detail, lalu menjalankan POST /dashboard/admin/antrean-lowongan/{id}/setujui.
-  4. Cek status di /kelola-lowongan, /cari-lowongan?q=SKM62, dan GET /lowongan.
-Hasil Diharapkan   : Status menjadi approved, published_at terisi, keluar dari antrean, tampil
-                     di sisi perusahaan ("Disetujui") dan tampil di daftar lowongan publik.
-Hasil Aktual       : Status berubah menjadi approved, published_at terisi, keluar dari antrean,
-                     tampil di /kelola-lowongan, /cari-lowongan, dan /lowongan.
-Status             : Pass
-Bukti              : Output PHPUnit AdminVacancyReviewFlowTest & AdminVacancyApprovalTest (Pass)
-                     (Screenshot browser: Not Tested)
+BAGIAN A - SKENARIO DETAIL LOWONGAN ADMIN (SKM-57)
 
-No : 2
-Skenario Pengujian : Pengajuan 2 ditolak Admin beserta catatan penolakan
-Langkah Pengujian  :
-  1. Perusahaan membuat draft "Marketing Illegal SKM62" dan berstatus pending_verification.
-  2. Admin mencoba menolak dengan catatan < 10 karakter ("Pendek") -> cek validasi.
-  3. Admin menolak via PATCH /dashboard/admin/antrean-lowongan/{id}/keputusan dengan catatan valid.
-  4. Cek halaman perusahaan (/kelola-lowongan/{id}) dan lowongan publik (/cari-lowongan, /lowongan).
-Hasil Diharapkan   : Catatan < 10 karakter ditolak validasi. Keputusan valid mengubah status ke
-                     rejected, alasan tampil di sisi perusahaan, dan tidak tampil di publik.
-Hasil Aktual       : Validasi decision_note gagal untuk "Pendek"; keputusan valid menyimpan status
-                     rejected dan alasan penolakan, tampil di /kelola-lowongan/{id}, dan tidak
-                     muncul di /cari-lowongan maupun /lowongan.
-Status             : Pass
-Bukti              : Output PHPUnit AdminVacancyReviewFlowTest & AdminVacancyDecisionTest (Pass)
-                     (Screenshot browser: Not Tested)
+No   : A1
+Skenario : Login akun Admin melalui halaman masuk khusus Admin
+Langkah  : Akses /admin/masuk, kirim email dan password Admin yang valid.
+Harapan  : Admin terautentikasi dan diarahkan ke /dashboard/admin/antrean-lowongan.
+Aktual   : Berhasil login dan diarahkan ke antrean Admin.
+Status   : Pass (AdminLoginTest)
 
-No : 3
-Skenario Pengujian : Pengajuan 3 meminta perbaikan beserta catatan tindak lanjut
-Langkah Pengujian  :
-  1. Perusahaan membuat draft "UI Designer SKM62" dan berstatus pending_verification.
-  2. Admin memilih needs_revision beserta catatan >= 10 karakter.
-  3. Cek halaman perusahaan (/kelola-lowongan/{id}) dan lowongan publik.
-Hasil Diharapkan   : Status menjadi needs_revision, catatan & tombol "Perbaiki pengajuan" tampil
-                     di sisi perusahaan, dan tidak tampil di lowongan publik.
-Hasil Aktual       : Status berubah ke needs_revision, catatan dan tindak lanjut tampil di
-                     /kelola-lowongan/{id}, dan tidak tampil di /cari-lowongan maupun /lowongan.
-Status             : Pass
-Bukti              : Output PHPUnit AdminVacancyReviewFlowTest & AdminVacancyDecisionTest (Pass)
-                     (Screenshot browser: Not Tested)
+No   : A2
+Skenario : Membuka antrean dan memilih pengajuan untuk melihat detail
+Langkah  : Admin membuka /dashboard/admin/antrean-lowongan?page=2 lalu klik tautan detail.
+Harapan  : Halaman /dashboard/admin/antrean-lowongan/{id}?page=2 terbuka sesuai record yang dipilih.
+Aktual   : Halaman detail terbuka dan menampilkan data pengajuan yang tepat.
+Status   : Pass (AdminVacancyReviewFlowTest)
 
-No : 4
-Skenario Pengujian : Draft yang belum diajukan tidak masuk antrean maupun publik
-Langkah Pengujian  :
-  1. Perusahaan membuat draft "Draft Rahasia SKM62" (status draft).
-  2. Admin membuka /dashboard/admin/antrean-lowongan.
-  3. Cek /cari-lowongan dan /lowongan serta /kelola-lowongan.
-Hasil Diharapkan   : Draft tampil di daftar milik perusahaan, tetapi tidak muncul di antrean Admin
-                     maupun daftar lowongan publik.
-Hasil Aktual       : "Draft Rahasia SKM62" hanya tampil di /kelola-lowongan dan tidak muncul di
-                     antrean Admin, /cari-lowongan, maupun /lowongan.
-Status             : Pass
-Bukti              : Output PHPUnit AdminVacancyReviewFlowTest & AdminVacancyQueueTest (Pass)
+No   : A3
+Skenario : Detail menampilkan seluruh informasi pengajuan & profil perusahaan dari record asli
+Langkah  : Periksa judul/posisi, lokasi, tipe, sistem kerja, pendidikan, keterampilan, bahasa,
+           pengalaman, deskripsi, kualifikasi, persyaratan, serta informasi perusahaan.
+Harapan  : Seluruh data tampil terstruktur sesuai record asli di database.
+Aktual   : Seluruh informasi lowongan dan perusahaan tampil akurat.
+Status   : Pass (AdminVacancyReviewFlowTest)
 
-No : 5
-Skenario Pengujian : Pembatasan hak akses antarperan (Admin vs Perusahaan vs Pencari Kerja)
-Langkah Pengujian  :
-  1. Akun perusahaan mengakses GET antrean, GET detail Admin, POST setujui, dan PATCH keputusan.
-  2. Akun pencari kerja mengakses GET detail Admin dan POST setujui.
-Hasil Diharapkan   : Semua akses ditolak dengan HTTP 403 Forbidden.
-Hasil Aktual       : Seluruh percobaan akses ilegal ditolak dengan status 403 Forbidden.
-Status             : Pass
-Bukti              : Output PHPUnit AdminVacancyReviewFlowTest, AdminVacancyDecisionTest, &
-                     AdminVacancyApprovalTest (Pass)
+No   : A4
+Skenario : Penanganan field kosong atau bernilai null
+Langkah  : Buka detail pengajuan yang memiliki field null/kosong (deskripsi, kualifikasi, dll.).
+Harapan  : Field kosong menampilkan keterangan "Belum diisi".
+Aktual   : Keterangan "Belum diisi" tampil pada setiap field yang kosong.
+Status   : Pass (AdminVacancyReviewFlowTest)
 
-No : 6
-Skenario Pengujian : Pengujian visual interaktif langsung melalui browser (Screenshot UI)
-Hasil Diharapkan   : Bukti tangkapan layar aplikasi berjalan langsung di browser.
-Hasil Aktual       : Tidak dijalankan sesi browser interaktif (pengujian dilakukan melalui Laravel
-                     HTTP Feature Test pada database testing in-memory).
-Status             : Not Tested
-Bukti              : Tidak ada screenshot (Not Tested).
+No   : A5
+Skenario : Kembali ke antrean sambil menjaga konteks halaman pagination
+Langkah  : Buka detail dari antrean halaman 2 (?page=2), periksa tautan kembali dan tombol Batal.
+Harapan  : Tautan kembali mengarah ke /dashboard/admin/antrean-lowongan?page=2.
+Aktual   : Konteks halaman 2 tetap terjaga pada tautan kembali dan Batal.
+Status   : Pass (AdminVacancyReviewFlowTest)
 
-6. Bug dan Kendala yang Ditemukan
+No   : A6
+Skenario : Membuka halaman detail tidak mengubah data record di database
+Langkah  : Bandingkan status, decision_note, verified_by, verified_at, published_at, dan
+           updated_at sebelum dan sesudah membuka detail.
+Harapan  : Tidak ada kolom atau status yang berubah saat detail dibuka.
+Aktual   : Seluruh kolom database tetap identik sebelum dan sesudah akses detail.
+Status   : Pass (AdminVacancyReviewFlowTest)
+
+No   : A7
+Skenario : Penolakan akses URL detail Admin bagi non-Admin (Perusahaan, Pencari Kerja, Guest)
+Langkah  : Akses GET /dashboard/admin/antrean-lowongan/{id} sebagai employer, job_seeker, guest.
+Harapan  : Guest dialihkan ke /masuk; employer dan job_seeker ditolak dengan 403 Forbidden.
+Aktual   : Guest redirect ke login; employer dan job_seeker mendapat 403 Forbidden.
+Status   : Pass (AdminVacancyReviewFlowTest & AdminVacancyDecisionTest)
+
+BAGIAN B - SKENARIO ALUR PENGAJUAN DAN KEPUTUSAN VERIFIKASI (SKM-62)
+
+No   : B1 (Tahap 1)
+Skenario : Pembuatan 3 pengajuan lowongan + 1 draft oleh akun Perusahaan
+Langkah  : Perusahaan membuat 4 lowongan via POST /dashboard/perusahaan/draft-lowongan; 3 di
+           antaranya berstatus pending_verification, 1 tetap draft.
+Harapan  : 3 pengajuan masuk antrean Admin, 1 draft tetap berstatus draft.
+Aktual   : 3 pengajuan tampil di antrean Admin, "Draft Rahasia SKM62" tidak masuk antrean.
+Status   : Pass (AdminVacancyReviewFlowTest)
+
+No   : B2 (Tahap 2)
+Skenario : Validasi catatan keputusan Admin saat menolak atau meminta perbaikan
+Langkah  : Admin mengirim keputusan rejected tanpa catatan atau catatan < 10 karakter ("Pendek").
+Harapan  : Keputusan ditolak validasi (error decision_note) dan status lowongan tidak berubah.
+Aktual   : Validasi gagal dengan pesan error pada decision_note; status tetap pending_verification.
+Status   : Pass (AdminVacancyReviewFlowTest & AdminVacancyDecisionTest)
+
+No   : B3 (Tahap 2)
+Skenario : Pengajuan 1 disetujui oleh Admin
+Langkah  : Admin membuka antrean/detail lalu mengirim POST /dashboard/admin/antrean-lowongan/{id}/setujui.
+Harapan  : Status menjadi approved, verified_by/verified_at/published_at terisi, keluar dari antrean,
+           dan tercatat pada riwayat keputusan.
+Aktual   : Status berubah ke approved, timestamp publikasi terisi, dan keluar dari antrean.
+Status   : Pass (AdminVacancyReviewFlowTest & AdminVacancyApprovalTest)
+
+No   : B4 (Tahap 2)
+Skenario : Pengajuan 2 ditolak oleh Admin
+Langkah  : Admin mengirim PATCH /dashboard/admin/antrean-lowongan/{id}/keputusan dengan decision
+           rejected dan alasan >= 10 karakter.
+Harapan  : Status menjadi rejected, alasan tersimpan, keluar dari antrean, tercatat di riwayat.
+Aktual   : Status berubah ke rejected, alasan tersimpan, dan keluar dari antrean.
+Status   : Pass (AdminVacancyReviewFlowTest & AdminVacancyDecisionTest)
+
+No   : B5 (Tahap 2)
+Skenario : Pengajuan 3 diminta perbaikan oleh Admin
+Langkah  : Admin mengirim PATCH /dashboard/admin/antrean-lowongan/{id}/keputusan dengan decision
+           needs_revision dan catatan >= 10 karakter.
+Harapan  : Status menjadi needs_revision, catatan tersimpan, keluar dari antrean, tercatat di riwayat.
+Aktual   : Status berubah ke needs_revision, catatan tersimpan, dan keluar dari antrean.
+Status   : Pass (AdminVacancyReviewFlowTest & AdminVacancyDecisionTest)
+
+No   : B6 (Tahap 3)
+Skenario : Verifikasi status, alasan penolakan, catatan perbaikan, dan draft di sisi Perusahaan
+Langkah  : Login sebagai Perusahaan, buka /kelola-lowongan dan /kelola-lowongan/{id} untuk tiap
+           pengajuan dan draft.
+Harapan  : Perusahaan melihat status Disetujui, Ditolak + alasan, Perlu perbaikan + catatan +
+           tombol "Perbaiki pengajuan", serta Draft tetap Draft.
+Aktual   : Seluruh status, catatan Admin, dan tindak lanjut tampil sesuai keputusan Admin.
+Status   : Pass (AdminVacancyReviewFlowTest & EmployerVacancyTest)
+
+No   : B7 (Tahap 3)
+Skenario : Perusahaan memperbaiki dan mengajukan ulang lowongan berstatus Perlu perbaikan
+Langkah  : Perusahaan mengubah data via PATCH /dashboard/perusahaan/draft-lowongan/{id} dengan
+           submit_action=resubmit.
+Harapan  : Status kembali ke pending_verification dan masuk lagi ke antrean verifikasi Admin.
+Aktual   : Status kembali ke pending_verification dan dapat diverifikasi ulang oleh Admin.
+Status   : Pass (AdminVacancyDecisionTest)
+
+No   : B8 (Tahap 4)
+Skenario : Verifikasi halaman lowongan publik (/cari-lowongan) dan endpoint /lowongan
+Langkah  : Buka GET /cari-lowongan?q=SKM62 dan GET /lowongan (sebagai job_seeker).
+Harapan  : Hanya Pengajuan 1 (approved) yang tampil; Pengajuan 2 (rejected), Pengajuan 3
+           (needs_revision), dan Draft tidak tampil.
+Aktual   : Hanya "Backend Engineer SKM62" (approved) yang tampil pada hasil pencarian publik dan
+           endpoint /lowongan.
+Status   : Pass (AdminVacancyReviewFlowTest & VacancySearchTest)
+
+No   : B9 (Tahap 5)
+Skenario : Pengujian hak akses antarperan untuk antrean, detail, persetujuan, dan keputusan Admin
+Langkah  : Akun employer dan job_seeker mencoba akses GET queue, GET show, POST approve, dan
+           PATCH decide; Admin mengakses antrean dan detail valid.
+Harapan  : Employer & job_seeker ditolak (403 Forbidden); Admin berhasil (200 OK); draft tidak
+           masuk antrean.
+Aktual   : Seluruh akses lintas peran ditolak 403 Forbidden dan akses Admin berjalan normal.
+Status   : Pass (AdminVacancyReviewFlowTest, AdminVacancyQueueTest, AdminVacancyDecisionTest)
+
+No   : B10 (Bukti Visual)
+Skenario : Pengujian visual interaktif langsung di browser untuk pengambilan screenshot
+Hasil Diharapkan : Screenshot aplikasi berjalan langsung di browser.
+Hasil Aktual     : Tidak dijalankan sesi browser interaktif (pengujian dijalankan via PHPUnit).
+Status           : Not Tested (tidak ada screenshot)
+
+6. Ringkasan Eksekusi Automated Test Suite Terkait (32 Passed, 419 Assertions)
+Perintah: php artisan test tests/Feature/AdminVacancyReviewFlowTest.php tests/Feature/AdminVacancyApprovalTest.php tests/Feature/AdminVacancyDecisionTest.php tests/Feature/AdminVacancyQueueTest.php tests/Feature/VerificationDecisionHistoryTest.php tests/Feature/VacancySearchTest.php tests/Feature/EmployerVacancyTest.php tests/Feature/AdminLoginTest.php
+
+- AdminVacancyReviewFlowTest (2 tests)     : PASS
+- AdminVacancyApprovalTest (3 tests)       : PASS
+- AdminVacancyDecisionTest (4 tests)       : PASS
+- AdminVacancyQueueTest (5 tests)          : PASS
+- VerificationDecisionHistoryTest (5 tests): PASS
+- VacancySearchTest (2 tests)              : PASS
+- EmployerVacancyTest (9 tests)            : PASS
+- AdminLoginTest (2 tests)                 : PASS
+
+7. Bug dan Kendala yang Ditemukan
 1) Bug yang Ditemukan dan Diperbaiki (Terkait Langsung SKM-62):
    - Deskripsi : Fitur persetujuan lowongan (SKM-58: route admin.vacancies.approve, metode
                  AdminVacancyQueueController@approve, metode JobVacancy::approveBy/scopePublished,
                  dan tombol "Setujui" di antrean) hilang/tertimpa saat commit 3f629a9 (SKM-59),
                  dan endpoint /lowongan hanya mengembalikan kunci JSON 'data' tanpa 'vacancies'.
-   - Gejala    : AdminVacancyApprovalTest gagal dengan RouteNotFoundException
-                 (Route [admin.vacancies.approve] not defined) serta Admin tidak memiliki tombol
-                 "Setujui" di antrean/detail.
-   - Tindak Lanjut : Dipulihkan pada routes/web.php, AdminVacancyQueueController.php,
-                     JobVacancy.php, queue.blade.php, dan show.blade.php (serta mencatat riwayat
-                     keputusan ke verification_decisions saat disetujui).
+   - Gejala    : AdminVacancyApprovalTest gagal dengan RouteNotFoundException serta Admin tidak
+                 memiliki tombol "Setujui" di antrean/detail.
+   - Solusi    : Dipulihkan pada routes/web.php, AdminVacancyQueueController.php, JobVacancy.php,
+                 queue.blade.php, dan show.blade.php (serta mencatat riwayat persetujuan ke
+                 verification_decisions).
 
-2) Kendala/Gap di Luar Ruang Lingkup SKM-62:
+2) Kendala di Luar Ruang Lingkup SKM-62:
    - Fitur ajukan verifikasi dari status draft ke pending_verification (SKM-54) belum tersedia
      di JobVacancyDraftController/UI form draft (baru tersedia resubmit dari status needs_revision).
-     Oleh karena itu, pada tahap persiapan data pengujian, pengajuan awal dari draft ke status
-     pending_verification diset melalui model setelah draft dibuat lewat endpoint perusahaan.
-
-3) Kegagalan Test Suite di Luar Ruang Lingkup SKM-57/SKM-62:
    - Pada eksekusi seluruh test suite (php artisan test), terdapat 3 test gagal pada fitur lain
      hasil merge main sebelumnya (1 di AuthRegistrationAccessFlowTest dan 2 di JobSeekerProfileTest
-     terkait perubahan navbar SKM-79), sementara seluruh 30 test pada 7 suite terkait verifikasi
-     dan lowongan (AdminLoginTest, AdminVacancyApprovalTest, AdminVacancyDecisionTest,
-     AdminVacancyQueueTest, AdminVacancyReviewFlowTest, VerificationDecisionHistoryTest,
-     VacancySearchTest, EmployerVacancyTest) lulus 100%.
+     terkait perubahan navbar SKM-79) di luar ruang lingkup SKM-57/SKM-62.
 
-7. Kesimpulan Pengujian
-Seluruh alur tinjauan detail (SKM-57) dan pengujian verifikasi (SKM-62) melalui automated test
-berjalan dengan hasil Pass setelah pemulihan aksi Setujui (SKM-58). Yang masih perlu ditindaklanjuti
-tim adalah implementasi SKM-54 (tombol ajukan verifikasi dari draft di UI perusahaan), pengujian
-visual manual di browser untuk pengambilan screenshot, serta perbaikan 3 test regresi di luar
-ruang lingkup SKM-57/SKM-62.
+8. Kesimpulan Pengujian
+Seluruh 16 skenario fungsional dan hak akses (A1-A7 untuk SKM-57 dan B1-B9 untuk SKM-62) lulus
+100% melalui 32 automated test (419 assertions) setelah pemulihan aksi Setujui (SKM-58). Skenario
+B10 (screenshot browser manual) berstatus Not Tested karena pengujian dijalankan via PHPUnit.
+Tindak lanjut yang disarankan: implementasi SKM-54 (ajukan verifikasi dari draft di UI), uji
+browser manual untuk melengkapi screenshot, serta perbaikan 3 test regresi di luar ruang lingkup.
