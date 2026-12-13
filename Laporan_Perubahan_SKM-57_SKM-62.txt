@@ -1,0 +1,120 @@
+LAPORAN PERUBAHAN PROJECT - SKM-57 DAN SKM-62
+
+A. Ringkasan Perubahan
+Pengerjaan mencakup penyempurnaan halaman detail pengajuan lowongan untuk Admin (SKM-57),
+pemulihan bug hilangnya aksi persetujuan lowongan (SKM-58) yang ditemukan saat pengujian
+SKM-62, serta penambahan automated feature test end-to-end untuk alur SKM-57 dan SKM-62.
+Seluruh perubahan dilakukan langsung pada branch aktif Branch_Rama setelah sinkronisasi
+dengan origin/main (546ace5), mengikuti panduan visual MitraKerja, dan tanpa mengubah .env.
+
+B. Daftar File yang Berubah
+
+1. Nama File: app/Models/JobVacancy.php
+   Jenis Perubahan: Modified
+   Detail Perubahan:
+   Memulihkan konstanta DECISION_APPROVED, cast verified_at dan published_at, relasi
+   verifiedBy(), serta metode isPendingVerification(), meetsPublicationRequirements(),
+   isPublished(), scopePublished(), dan approveBy(User $admin) yang sempat hilang pada commit
+   3f629a9.
+
+2. Nama File: app/Http/Controllers/AdminVacancyQueueController.php
+   Jenis Perubahan: Modified
+   Detail Perubahan:
+   - Pada metode show(): membaca query parameter page (jika > 1) dan meneruskannya sebagai
+     $queuePage ke view admin.vacancies.show agar konteks halaman antrean tetap terjaga.
+   - Memulihkan metode approve() dan approvalErrorResponse() untuk memproses persetujuan
+     lowongan oleh Admin secara transaksional sekaligus mencatat riwayat ke tabel
+     verification_decisions.
+
+3. Nama File: routes/web.php
+   Jenis Perubahan: Modified
+   Detail Perubahan:
+   - Menambahkan kembali route POST /dashboard/admin/antrean-lowongan/{id}/setujui dengan
+     nama admin.vacancies.approve di dalam grup middleware role:admin.
+   - Memperbarui endpoint GET /lowongan agar mengembalikan kunci JSON 'data' (active) dan
+     'vacancies' (published) secara bersamaan sehingga kompatibel dengan kontrak SKM-58,
+     SKM-59, dan SKM-55.
+
+4. Nama File: resources/views/admin/vacancies/queue.blade.php
+   Jenis Perubahan: Modified
+   Detail Perubahan:
+   - Menambahkan tampilan alert session('error') saat persetujuan gagal.
+   - Meneruskan parameter page pada tautan admin.vacancies.show ketika berada di halaman > 1.
+   - Memulihkan form tombol "Setujui" yang mengarah ke route admin.vacancies.approve.
+
+5. Nama File: resources/views/admin/vacancies/show.blade.php
+   Jenis Perubahan: Modified
+   Detail Perubahan:
+   - Menjaga konteks antrean ($queueUrl) pada tautan "Kembali ke antrean lowongan" dan tombol
+     "Batal" dengan mempertahankan parameter ?page jika ada.
+   - Menampilkan seluruh informasi pengajuan secara terstruktur (judul/posisi, lokasi, tipe,
+     sistem kerja, pendidikan minimal, tanggal pengajuan, keterampilan wajib, keterampilan
+     tambahan, kemampuan bahasa, pengalaman kerja, deskripsi, kualifikasi, persyaratan) serta
+     bagian khusus Informasi perusahaan (nama, bidang usaha, email, telepon, alamat, situs web).
+   - Menampilkan keterangan "Belum diisi" untuk setiap field yang kosong atau bernilai null.
+   - Menambahkan tombol "Setujui & Publikasikan" pada bagian keputusan verifikasi saat status
+     pending_verification.
+
+6. Nama File: tests/Feature/AdminVacancyReviewFlowTest.php
+   Jenis Perubahan: Added
+   Detail Perubahan:
+   Menambahkan 2 feature test komprehensif:
+   - test_skm57_admin_detail_shows_complete_record_handles_empty_fields_preserves_queue_page_and_is_read_only
+   - test_skm62_full_submission_verification_publication_and_role_access_flow
+
+7. Nama File: public/build/manifest.json & public/build/assets/app-BxM-xYup.css (menggantikan app-c7Guc_kZ.css)
+   Jenis Perubahan: Modified / Added / Deleted
+   Detail Perubahan:
+   Hasil kompilasi aset CSS/JS Vite melalui npm.cmd run build setelah pembaruan view Blade.
+
+8. Nama File: Dokumentasi_Hasil_Pengujian_SKM-62.txt
+   Jenis Perubahan: Added
+   Detail Perubahan:
+   Dokumentasi hasil pengujian lengkap seluruh skenario SKM-62 dalam format plain text.
+
+9. Nama File: Laporan_Perubahan_SKM-57_SKM-62.txt
+   Jenis Perubahan: Added
+   Detail Perubahan:
+   Laporan perubahan project SKM-57 dan SKM-62 dalam format plain text.
+
+C. Detail Implementasi SKM-57
+- File yang diubah: AdminVacancyQueueController.php, resources/views/admin/vacancies/queue.blade.php,
+  dan resources/views/admin/vacancies/show.blade.php.
+- Pengambilan data: AdminVacancyQueueController@show melakukan query read-only terhadap
+  JobVacancy dengan eager loading relasi employer.companyProfile, reviewer, dan
+  verificationDecisions menggunakan findOrFail($id).
+- Hak akses Admin: Dijaga oleh middleware auth dan role:admin (EnsureUserHasRole) pada
+  routes/web.php sehingga guest dialihkan ke /masuk dan akun employer/job_seeker mendapat 403.
+- Penanganan field kosong: Setiap field yang null atau string/array kosong pada detail
+  lowongan maupun profil perusahaan menampilkan label "Belum diisi".
+- Navigasi kembali ke antrean: Parameter query page diteruskan dari queue.blade.php ke
+  show.blade.php dan dipakai kembali pada tautan kembali serta tombol Batal.
+- Pencegahan perubahan data: Membuka halaman detail hanya menjalankan query SELECT dan tidak
+  melakukan update status, timestamp, ataupun kolom lain pada tabel job_vacancies.
+
+D. Detail Pengujian SKM-62
+- Data pengujian: 3 pengajuan (Backend Engineer SKM62, Marketing Illegal SKM62, UI Designer SKM62)
+  dan 1 draft (Draft Rahasia SKM62) dibuat melalui endpoint employer.drafts.store.
+- Keputusan Admin yang diuji: Setujui (approved), Tolak (rejected + validasi catatan >= 10
+  karakter), dan Minta perbaikan (needs_revision + catatan >= 10 karakter).
+- Pemeriksaan sisi perusahaan (/kelola-lowongan & /kelola-lowongan/{id}): Menampilkan status
+  Disetujui, Ditolak, Perlu perbaikan, Draft, alasan penolakan, serta tombol tindak lanjut
+  "Perbaiki pengajuan".
+- Pemeriksaan publikasi lowongan (/cari-lowongan & /lowongan): Hanya lowongan berstatus
+  approved yang tampil; lowongan rejected, needs_revision, dan draft tidak tampil.
+- Pengujian hak akses: Akun employer dan job_seeker ditolak (403) pada seluruh rute Admin.
+- Bug yang ditemukan: Aksi Setujui (SKM-58) sempat hilang akibat tertimpa pada commit SKM-59,
+  dan telah dipulihkan serta diverifikasi lulus bersama seluruh test suite terkait.
+
+E. Perubahan Database
+Tidak ada perubahan struktur tabel atau file migration baru.
+
+F. Keamanan dan Konfigurasi
+- File .env tidak dibuka, tidak diubah, tidak ditimpa, dan tidak dihapus.
+- Kredensial dan konfigurasi environment tetap dipertahankan seperti semula.
+
+G. File Dokumentasi
+1. Dokumentasi_Hasil_Pengujian_SKM-62.txt
+2. Laporan_Perubahan_SKM-57_SKM-62.txt
+
+

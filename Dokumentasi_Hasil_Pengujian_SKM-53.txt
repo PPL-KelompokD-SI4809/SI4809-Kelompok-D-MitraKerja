@@ -1,0 +1,77 @@
+DOKUMENTASI HASIL PENGUJIAN SKM-53
+Ubah atau Hapus Draft Lowongan
+Tanggal: 13 Desember 2026
+
+1. Tujuan
+Memastikan perusahaan dapat mengubah atau menghapus draft lowongan miliknya, sementara akses perusahaan lain, Admin, pengguna yang belum masuk, dan lowongan non-draft tetap terlindungi.
+
+2. Ruang Lingkup
+Pengujian mencakup form edit, validasi, status draft setelah penyimpanan, daftar draft, konfirmasi penghapusan pada markup, penghapusan melalui HTTP DELETE, otorisasi pemilik, dan guard status.
+
+3. Lingkungan Pengujian
+Aplikasi Laravel pada workspace project MitraKerja. Pengujian otomatis dijalankan melalui PHPUnit dan RefreshDatabase. Pengujian browser manual tidak dilakukan.
+
+4. Data dan Akun Pengujian
+Data dibuat sementara oleh User factory dan diisolasi oleh RefreshDatabase. Digunakan akun perusahaan pemilik, perusahaan lain, Admin, dan lowongan dengan status Draft, Menunggu verifikasi, Disetujui, Ditolak, serta Perlu perbaikan. Tidak ada password atau kredensial sensitif yang dicatat.
+
+5. Skenario dan Hasil
+
+Skenario 1: Edit draft oleh pemilik
+Langkah: Buat draft dengan data lengkap, buka form edit, pastikan data terisi, ubah posisi, lalu simpan.
+Hasil yang diharapkan: Data baru tersimpan dan status tetap draft.
+Hasil aktual: Feature test memverifikasi form menampilkan data tersimpan, perubahan tersimpan, dan status tetap draft.
+Status: Pass (otomatis).
+Bukti: tests/Feature/JobVacancyDraftTest.php.
+
+Skenario 2: Hapus draft dan konfirmasi
+Langkah: Periksa daftar draft untuk form DELETE, token CSRF, dan teks konfirmasi; kirim DELETE sebagai pemilik.
+Hasil yang diharapkan: Pengguna diminta mengonfirmasi; setelah konfirmasi draft dihapus.
+Hasil aktual: Markup memuat confirm(), token CSRF, dan method DELETE. Penghapusan sebagai pemilik menghapus record dan menampilkan pesan berhasil. Klik konfirmasi dan pembatalan secara manual di browser belum dijalankan.
+Status: Pass untuk markup dan endpoint; Not Tested untuk interaksi klik browser.
+Bukti: tests/Feature/JobVacancyDraftTest.php.
+
+Skenario 3: Akses perusahaan lain
+Langkah: Perusahaan lain mengirim permintaan edit dan DELETE ke ID draft pemilik.
+Hasil yang diharapkan: Permintaan ditolak dan data tetap utuh.
+Hasil aktual: Respons 404; record tetap ada dan tidak berubah.
+Status: Pass (otomatis).
+Bukti: tests/Feature/JobVacancyDraftTest.php.
+
+Skenario 4: Aksi pada status non-draft
+Langkah: Kirim DELETE untuk status Menunggu verifikasi, Disetujui, Ditolak, dan Perlu perbaikan; kirim PATCH untuk status yang tidak termasuk alur revisi.
+Hasil yang diharapkan: Penghapusan ditolak untuk semua status non-draft dan edit ditolak untuk status di luar alur revisi.
+Hasil aktual: Semua DELETE ditolak dengan 404 dan record bertahan. PATCH pada Menunggu verifikasi, Disetujui, dan Ditolak ditolak dengan 404. Alur Perlu perbaikan yang sudah ada tetap tersedia.
+Status: Pass (otomatis).
+Bukti: tests/Feature/JobVacancyDraftTest.php.
+
+Skenario 5: Validasi dan kegagalan simpan/hapus
+Langkah: Kirim form edit dengan field wajib kosong. Kegagalan penyimpanan atau penghapusan paksa belum disimulasikan.
+Hasil yang diharapkan: Pesan validasi jelas dan data tersimpan lama tidak rusak; kegagalan operasi menampilkan pesan umum.
+Hasil aktual: Validasi `position` gagal dan data lama/status tetap utuh. Jalur exception operasi memiliki pesan umum; kegagalan database tidak dipaksa dalam pengujian.
+Status: Pass untuk validasi; Not Tested untuk simulasi kegagalan database.
+Bukti: tests/Feature/JobVacancyDraftTest.php.
+
+Skenario 6: Admin dan pengguna belum login
+Langkah: Kirim DELETE sebagai Admin dan sebagai pengguna tanpa sesi.
+Hasil yang diharapkan: Admin ditolak dan pengguna tanpa sesi diarahkan untuk masuk.
+Hasil aktual: Admin mendapat 403; pengguna tanpa sesi diarahkan ke route login; draft tetap ada.
+Status: Pass (otomatis).
+Bukti: tests/Feature/JobVacancyDraftTest.php.
+
+Skenario 7: Daftar setelah penghapusan
+Langkah: Hapus draft milik perusahaan.
+Hasil yang diharapkan: Record tidak lagi tersedia.
+Hasil aktual: Record target tidak ditemukan di database setelah DELETE; query daftar hanya mengambil draft milik pengguna.
+Status: Pass (otomatis).
+Bukti: tests/Feature/JobVacancyDraftTest.php.
+
+6. Ringkasan Eksekusi
+Perintah: php artisan test --filter=JobVacancyDraftTest
+Hasil: PASS, 5 test, 89 assertion.
+Tidak ada screenshot karena pengujian dilakukan melalui feature test, bukan browser.
+
+7. Bug dan Kendala
+Satu assertion awal gagal karena encoding HTML saat membandingkan atribut markup. Assertion diperbaiki agar memeriksa teks dan atribut aktual. Pengujian berikutnya lulus. Tidak ada bug aplikasi yang tersisa dari pengujian otomatis ini.
+
+8. Kesimpulan
+Implementasi memenuhi skenario otomatis untuk edit draft, validasi, penghapusan, otorisasi, serta guard status. Interaksi klik konfirmasi/batal dan simulasi kegagalan database masih perlu pengujian manual jika diperlukan.

@@ -80,6 +80,14 @@ class User extends Authenticatable
         return $this->role === UserRole::EMPLOYER->value;
     }
 
+    /**
+     * Check if the user is an admin.
+     */
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN;
+    }
+
     public function companyProfile(): HasOne
     {
         return $this->hasOne(CompanyProfile::class);

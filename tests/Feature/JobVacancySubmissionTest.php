@@ -148,6 +148,56 @@ class JobVacancySubmissionTest extends TestCase
         $this->assertSame('draft', $draft->fresh()->status);
     }
 
+    public function test_submitted_vacancy_can_be_revised_approved_and_published_through_the_current_workflow(): void
+    {
+        $employer = User::factory()->employer()->create();
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->actingAs($employer)->post(route('employer.drafts.store'), $this->completeData())->assertRedirect();
+        $draft = JobVacancy::where('employer_id', $employer->id)->sole();
+        $detail = route('kelola-lowongan.show', $draft->id);
+        $submit = route('kelola-lowongan.submit', $draft->id);
+        $publicSearch = route('vacancies.search', ['q' => 'SKM-54']);
+        $title = $draft->position;
+
+        $this->post($submit)->assertRedirect($detail);
+        $this->delete(route('employer.drafts.destroy', $draft->id))->assertNotFound();
+        $this->get($publicSearch)->assertOk()->assertDontSeeText($title);
+
+        $note = 'Mohon lengkapi deskripsi pekerjaan dengan tanggung jawab harian.';
+        $this->actingAs($admin)->get(route('admin.vacancies.queue'))->assertOk()->assertSeeText($title);
+        $this->get(route('admin.vacancies.show', $draft->id))->assertOk()
+            ->assertSeeText('Microsoft Excel')
+            ->assertSeeText('Manajemen');
+        $this->patch(route('admin.vacancies.decide', $draft->id), [
+            'decision' => JobVacancy::STATUS_NEEDS_REVISION,
+            'decision_note' => $note,
+        ])->assertRedirect(route('admin.vacancies.queue'));
+
+        $this->actingAs($employer)->get($detail)->assertOk()
+            ->assertSeeText('Perbaiki pengajuan')
+            ->assertSeeText($note);
+        $this->post($submit)->assertStatus(409);
+        $this->patch(route('employer.drafts.update', $draft->id), array_replace($this->completeData(), [
+            'description' => 'Menyiapkan laporan harian dan memeriksa persediaan.',
+            'submit_action' => 'resubmit',
+        ]))->assertRedirect($detail);
+        $this->assertDatabaseHas('job_vacancies', [
+            'id' => $draft->id,
+            'status' => JobVacancy::STATUS_PENDING_VERIFICATION,
+            'description' => 'Menyiapkan laporan harian dan memeriksa persediaan.',
+            'decision_note' => null,
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.vacancies.approve', $draft->id))
+            ->assertRedirect(route('admin.vacancies.queue'));
+        $this->actingAs($employer)->get($detail)->assertOk()
+            ->assertSeeText('Disetujui')
+            ->assertSeeText($note);
+        $this->get($publicSearch)->assertOk()->assertSeeText($title);
+        $this->assertSame(JobVacancy::STATUS_APPROVED, $draft->fresh()->status);
+        $this->assertDatabaseCount('job_vacancies', 1);
+    }
+
     private function completeData(): array
     {
         return [

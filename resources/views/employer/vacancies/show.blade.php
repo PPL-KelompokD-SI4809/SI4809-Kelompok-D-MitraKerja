@@ -24,7 +24,7 @@
                     </div>
                     <p class="mt-2 text-sm break-words text-slate-600">{{ $vacancy->location ?: 'Lokasi belum diisi' }}</p>
                 </div>
-                @if ($vacancy->status === 'draft')
+                @if ($vacancy->status === \App\Models\JobVacancy::STATUS_DRAFT)
                     <div class="flex flex-wrap items-center gap-3">
                         <a href="{{ route('employer.drafts.edit', $vacancy->id) }}" class="inline-flex rounded-lg border border-blue-200 bg-white px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Lanjutkan draft</a>
                         <form method="POST" action="{{ route('kelola-lowongan.submit', $vacancy->id) }}">
@@ -32,15 +32,51 @@
                             <button type="submit" aria-describedby="vacancy-submission-hint" class="inline-flex cursor-pointer rounded-lg bg-[#0062E3] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Ajukan untuk verifikasi</button>
                         </form>
                     </div>
+                @elseif ($vacancy->status === \App\Models\JobVacancy::STATUS_NEEDS_REVISION)
+                    <a href="{{ route('employer.drafts.edit', $vacancy->id) }}" class="inline-flex rounded-lg bg-[#0062E3] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Perbaiki pengajuan</a>
                 @endif
             </header>
 
-            @if ($vacancy->status === 'draft')
+            @if ($vacancy->status === \App\Models\JobVacancy::STATUS_DRAFT)
                 <p id="vacancy-submission-hint" class="mb-6 text-sm text-slate-600">Setelah diajukan, lowongan masuk antrean Admin dan draft tidak dapat diedit.</p>
             @endif
 
             @if (session('vacancy_submission_status'))
                 <p class="mb-6 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900" role="status">{{ session('vacancy_submission_status') }}</p>
+            @endif
+
+            @if ($vacancy->status === \App\Models\JobVacancy::STATUS_NEEDS_REVISION)
+                <section class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950 sm:p-6" role="status" aria-labelledby="revision-feedback-heading">
+                    <h2 id="revision-feedback-heading" class="text-base font-bold text-amber-900">Pengajuan perlu perbaikan</h2>
+                    @if ($vacancy->decision_note)
+                        <p class="mt-2 font-semibold text-amber-900">Catatan dari admin:</p>
+                        <p class="mt-1 leading-relaxed break-words whitespace-pre-wrap text-amber-950">{{ $vacancy->decision_note }}</p>
+                    @endif
+                    <p class="mt-3 text-xs leading-relaxed text-amber-900">
+                        Tindak lanjut: Silakan perbaiki isi pengajuan sesuai catatan admin di atas melalui tombol <strong>Perbaiki pengajuan</strong>, lalu ajukan ulang untuk verifikasi. Lowongan ini tidak tampil sebagai lowongan aktif sebelum disetujui.
+                    </p>
+                </section>
+            @elseif ($vacancy->status === \App\Models\JobVacancy::STATUS_REJECTED)
+                <section class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-950 sm:p-6" role="status" aria-labelledby="rejected-feedback-heading">
+                    <h2 id="rejected-feedback-heading" class="text-base font-bold text-red-900">Pengajuan lowongan ditolak</h2>
+                    @if ($vacancy->decision_note)
+                        <p class="mt-2 font-semibold text-red-900">Alasan penolakan dari admin:</p>
+                        <p class="mt-1 leading-relaxed break-words whitespace-pre-wrap text-red-950">{{ $vacancy->decision_note }}</p>
+                    @endif
+                    <p class="mt-3 text-xs leading-relaxed text-red-900">
+                        Tindak lanjut: Pengajuan ini tidak memenuhi ketentuan dan tidak tampil sebagai lowongan aktif. Anda dapat membuat pengajuan lowongan baru yang sesuai dengan ketentuan.
+                    </p>
+                </section>
+            @else
+                @php($statusMeta = \App\Models\JobVacancy::statusMeta($vacancy->status))
+                <section class="mb-6 rounded-2xl border p-5 text-sm sm:p-6 {{ $statusMeta['panel_class'] }}" role="status" aria-labelledby="status-feedback-heading">
+                    <h2 id="status-feedback-heading" class="text-base font-bold">Status pengajuan: {{ $statusMeta['label'] }}</h2>
+                    @if ($note = $vacancy->decisionNote())
+                        <p class="mt-2 font-semibold">Catatan dari admin:</p>
+                        <p class="mt-1 leading-relaxed break-words whitespace-pre-wrap">{{ $note }}</p>
+                    @endif
+                    <p class="mt-3 text-xs leading-relaxed">{{ $statusMeta['guidance'] }}</p>
+                </section>
             @endif
 
             <section class="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8" aria-labelledby="vacancy-details">
@@ -65,6 +101,10 @@
                     @endif
                 @endforeach
             </section>
+
+            <div class="mt-6">
+                @include('partials.verification-history', ['decisions' => $vacancy->verificationDecisions])
+            </div>
         @endif
     </div>
 </div>

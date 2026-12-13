@@ -1,0 +1,91 @@
+================================================================================
+LAPORAN PERUBAHAN TIKET SKM-56: TAMPILKAN ANTREAN PENGAJUAN UNTUK ADMIN
+================================================================================
+Tanggal: 10 Desember 2026
+Branch: Branch_Dimas
+Status: SELESAI & LULUS 100% PENGUJIAN
+
+--------------------------------------------------------------------------------
+1. DESKRIPSI TIKET & TUJUAN
+--------------------------------------------------------------------------------
+- Judul Tiket: SKM-56 - Tampilkan antrean pengajuan untuk Admin
+- Tujuan:
+  Membantu Admin menemukan pengajuan lowongan yang perlu ditinjau dan
+  mengetahui status antreannya.
+- Ruang Lingkup:
+  Menyediakan daftar pengajuan yang menunggu pemeriksaan dengan ringkasan
+  relevan, urutan FIFO (`updated_at` terlama lebih dulu, lalu `id`), tautan
+  menuju detail (saat route detail tersedia), penanganan kondisi kosong, serta
+  penanganan error pemuatan database. Isi keputusan tetap berada pada aksi
+  review terpisah.
+- Output yang Diharapkan:
+  Antrean pengajuan tersedia bagi Admin yang berwenang.
+
+- Pemenuhan Kriteria Selesai:
+  1. Pengajuan menunggu verifikasi dapat ditemukan:
+     - Endpoint `GET /dashboard/admin/antrean-lowongan` (`admin.vacancies.queue`)
+       mengambil lowongan berstatus `pending_verification` secara terurut.
+  2. Status dan ringkasan setiap item sesuai data tersimpan:
+     - Menampilkan posisi, nama perusahaan (dengan fallback nama akun), lokasi,
+       ringkasan tipe/sistem kerja (`workTypeSummary()` bila diisi), waktu
+       pembaruan, badge status `"Menunggu verifikasi"`, total antrean, serta
+       tautan `"Lihat detail"` jika route `admin.vacancies.show` tersedia.
+  3. Akses antrean dibatasi kepada Admin berwenang:
+     - Dilindungi middleware `auth` dan `role:admin`.
+     - Tamu (guest) dialihkan ke login; akun `employer` dan `job_seeker`
+       ditolak dengan HTTP 403 Forbidden.
+  4. Kondisi antrean kosong dan error pemuatan ditangani:
+     - Antrean kosong menampilkan `"Belum ada pengajuan"`; halaman di luar
+       batas paginasi menampilkan `"Halaman ini kosong"` + tautan kembali ke
+       halaman pertama.
+     - Kegagalan query database (`QueryException`) ditangani dengan respons
+       HTTP 503 dan pesan `"Antrean pengajuan gagal dimuat."` serta tautan
+       `"Coba lagi"` (serta respons JSON 503 untuk permintaan API).
+  5. Daftar tidak menampilkan draft yang belum diajukan sebagai menunggu review:
+     - Filter query hanya memuat `JobVacancy::STATUS_PENDING_VERIFICATION`,
+       sehingga `draft`, `approved`, `rejected`, dan `needs_revision` tidak
+       muncul di antrean.
+
+--------------------------------------------------------------------------------
+2. DAFTAR FILE YANG DIBUAT / DIUBAH
+--------------------------------------------------------------------------------
+File Baru:
+1. `LAPORAN-PERUBAHAN-SKM-56.txt`
+   - Dokumentasi rekapitulasi pengerjaan dan penyempurnaan tiket SKM-56.
+
+File Dimodifikasi / Disempurnakan:
+1. `app/Models/JobVacancy.php`
+   - Membersihkan duplikasi method `employer()` hasil merge antara PR #27 dan
+     PR #28 yang sempat menyebabkan PHP Fatal Error redeclare.
+2. `app/Models/User.php`
+   - Menambahkan helper `isAdmin(): bool`.
+3. `app/Http/Controllers/AdminVacancyQueueController.php`
+   - Menambahkan penanganan error pemuatan database (`QueryException` ->
+     HTTP 503 view / JSON) serta dukungan respons JSON API.
+4. `resources/views/admin/vacancies/queue.blade.php`
+   - Menambahkan tampilan status gagal muat (HTTP 503 + tombol `"Coba lagi"`),
+     halaman kosong di luar jangkauan paginasi, ringkasan tipe kerja opsional,
+     dan tautan `"Lihat detail"` apabila route `admin.vacancies.show` tersedia.
+5. `tests/Feature/AdminVacancyQueueTest.php`
+   - Memperluas pengujian dari 2 menjadi 5 skenario (menyeluruh: hak akses,
+     filter status non-draft/non-approved/non-rejected/non-revision, urutan
+     FIFO & fallback perusahaan, paginasi di luar batas, simulasi error
+     database HTTP 503 Web & JSON, serta tautan detail saat route tersedia).
+
+--------------------------------------------------------------------------------
+3. HASIL PENGUJIAN & BUILD
+--------------------------------------------------------------------------------
+A. Pengujian Modul Admin & Lowongan (`php artisan test`):
+   - `AdminVacancyQueueTest`: 5 passed
+   - `AdminLoginTest`: 2 passed
+   - `EmployerVacancyTest`: 5 passed
+   - `JobVacancyWorkTypeTest`: 6 passed
+   - `JobVacancyDraftTest`: 3 passed
+   Total terfilter: 21 passed (305 assertions) - Status: 100% LULUS.
+
+B. Linter / Formatter (`./vendor/bin/pint --test`):
+   - Status: PASSED (Mematuhi standar PSR-12 Laravel Pint).
+
+C. Frontend Build (`npm run build`):
+   - Status: SUCCESS (Build Vite berjalan tanpa error).
+================================================================================

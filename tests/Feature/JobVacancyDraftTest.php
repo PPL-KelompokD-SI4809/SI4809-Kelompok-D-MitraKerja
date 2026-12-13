@@ -55,11 +55,80 @@ class JobVacancyDraftTest extends TestCase
         $this->get(route('employer.drafts.edit', $draft->id))->assertOk()->assertSee('Bandung');
         $this->patch(route('employer.drafts.update', $draft->id), array_replace($this->completeDraft(), ['position' => 'Analis Senior']))->assertRedirect();
         $this->assertDatabaseHas('job_vacancies', ['id' => $draft->id, 'position' => 'Analis Senior', 'status' => 'draft']);
+        $this->get(route('employer.drafts.index'))->assertOk()->assertSee('Analis Senior');
+        $this->get(route('employer.drafts.edit', $draft->id))->assertOk()->assertSee('value="Analis Senior"', false)->assertSee('Draft');
         $other = User::factory()->create(['role' => User::ROLE_EMPLOYER]);
         $this->actingAs($other)->get(route('employer.drafts.edit', $draft->id))->assertNotFound();
         $this->patch(route('employer.drafts.update', $draft->id), ['position' => 'Diubah'])->assertNotFound();
         $this->actingAs(User::factory()->jobSeeker()->create())->get(route('employer.drafts.index'))->assertForbidden();
         $this->assertDatabaseHas('job_vacancies', ['id' => $draft->id, 'position' => 'Analis Senior']);
+    }
+
+    public function test_only_the_owner_can_delete_a_draft_and_non_draft_statuses_are_guarded(): void
+    {
+        $owner = User::factory()->create(['role' => User::ROLE_EMPLOYER]);
+        $draft = new \App\Models\JobVacancy(array_replace($this->completeDraft(), ['position' => 'Draft yang dapat dihapus']));
+        $draft->employer_id = $owner->id;
+        $draft->status = \App\Models\JobVacancy::STATUS_DRAFT;
+        $draft->save();
+
+        $this->actingAs($owner)->get(route('employer.drafts.index'))
+            ->assertOk()->assertSee('Edit draft')->assertSee('Hapus')
+            ->assertSee('Hapus draft lowongan ini?', false)->assertSee('name="_token"', false)
+            ->assertSee('name="_method" value="DELETE"', false);
+
+        $other = User::factory()->create(['role' => User::ROLE_EMPLOYER]);
+        $this->actingAs($other)->delete(route('employer.drafts.destroy', $draft->id))->assertNotFound();
+        $this->assertDatabaseHas('job_vacancies', ['id' => $draft->id, 'status' => 'draft']);
+
+        $this->actingAs($owner)->delete(route('employer.drafts.destroy', $draft->id))
+            ->assertRedirect(route('employer.drafts.index'))->assertSessionHas('success');
+        $this->assertDatabaseMissing('job_vacancies', ['id' => $draft->id]);
+
+        foreach ([
+            \App\Models\JobVacancy::STATUS_PENDING_VERIFICATION,
+            \App\Models\JobVacancy::STATUS_APPROVED,
+            \App\Models\JobVacancy::STATUS_REJECTED,
+            \App\Models\JobVacancy::STATUS_NEEDS_REVISION,
+        ] as $status) {
+            $vacancy = new \App\Models\JobVacancy(['position' => 'Lowongan '.$status]);
+            $vacancy->employer_id = $owner->id;
+            $vacancy->status = $status;
+            $vacancy->save();
+
+            $this->delete(route('employer.drafts.destroy', $vacancy->id))->assertNotFound();
+            $this->assertDatabaseHas('job_vacancies', ['id' => $vacancy->id, 'status' => $status]);
+            if ($status !== \App\Models\JobVacancy::STATUS_NEEDS_REVISION) {
+                $this->patch(route('employer.drafts.update', $vacancy->id), $this->completeDraft())->assertNotFound();
+            }
+        }
+
+        $protectedDraft = new \App\Models\JobVacancy($this->completeDraft());
+        $protectedDraft->employer_id = $owner->id;
+        $protectedDraft->status = \App\Models\JobVacancy::STATUS_DRAFT;
+        $protectedDraft->save();
+
+        auth()->logout();
+        $this->delete(route('employer.drafts.destroy', $protectedDraft->id))->assertRedirect(route('login'));
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->actingAs($admin)->delete(route('employer.drafts.destroy', $protectedDraft->id))->assertForbidden();
+        $this->assertDatabaseHas('job_vacancies', ['id' => $protectedDraft->id, 'status' => 'draft']);
+    }
+
+    public function test_invalid_draft_edit_preserves_saved_data_and_only_owner_can_edit(): void
+    {
+        $owner = User::factory()->create(['role' => User::ROLE_EMPLOYER]);
+        $this->actingAs($owner)->post(route('employer.drafts.store'), $this->completeDraft())->assertRedirect();
+        $draft = \App\Models\JobVacancy::where('employer_id', $owner->id)->firstOrFail();
+
+        $this->get(route('employer.drafts.edit', $draft->id))->assertOk()->assertSee('value="Analis"', false);
+        $this->patch(route('employer.drafts.update', $draft->id), [])->assertSessionHasErrors('position');
+        $this->assertDatabaseHas('job_vacancies', ['id' => $draft->id, 'position' => 'Analis', 'status' => 'draft']);
+
+        $other = User::factory()->create(['role' => User::ROLE_EMPLOYER]);
+        $this->actingAs($other)->get(route('employer.drafts.edit', $draft->id))->assertNotFound();
+        $this->patch(route('employer.drafts.update', $draft->id), array_replace($this->completeDraft(), ['position' => 'Diubah']))->assertNotFound();
+        $this->assertDatabaseHas('job_vacancies', ['id' => $draft->id, 'position' => 'Analis', 'status' => 'draft']);
     }
 
     public function test_employer_can_save_and_reopen_an_incomplete_draft(): void
