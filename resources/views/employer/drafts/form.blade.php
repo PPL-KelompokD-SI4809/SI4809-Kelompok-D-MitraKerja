@@ -37,6 +37,7 @@
             </div>
         @endif
         @if (session('success'))<p role="status" class="mt-6 rounded-xl bg-green-50 p-4 text-sm text-green-800">{{ session('success') }}</p>@endif
+        @if (session('error'))<p role="alert" class="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">{{ session('error') }}</p>@endif
         @if ($errors->any())<div role="alert" class="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800"><p>Periksa kembali isian Anda:</p><ul class="mt-2 list-inside list-disc">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <form id="vacancy-draft-form" class="mt-8 space-y-5" method="POST" action="{{ $vacancy->exists ? route('employer.drafts.update', $vacancy->id) : route('employer.drafts.store') }}">
             @csrf

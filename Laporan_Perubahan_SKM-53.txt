@@ -1,0 +1,64 @@
+LAPORAN PERUBAHAN PROJECT SKM-53
+Ubah atau Hapus Draft Lowongan
+Tanggal: 13 Desember 2026
+
+A. Ringkasan Perubahan
+Menambahkan penghapusan draft dengan konfirmasi, method DELETE dan CSRF; pesan hasil operasi; serta penanganan aman untuk kegagalan penyimpanan dan penghapusan. Edit draft tetap menggunakan form, validasi, dan alur yang tersedia.
+
+B. Daftar File yang Berubah
+
+1. Nama File: app/Http/Controllers/JobVacancyDraftController.php
+   Jenis Perubahan: Modified
+   Detail Perubahan:
+   Menangani exception penyimpanan dan penghapusan dengan pencatatan internal dan pesan umum. Penghapusan mengambil record berdasarkan pemilik dan status draft.
+
+2. Nama File: routes/web.php
+   Jenis Perubahan: Modified
+   Detail Perubahan:
+   Menambahkan route DELETE bernama employer.drafts.destroy pada grup middleware perusahaan.
+
+3. Nama File: resources/views/employer/drafts/index.blade.php
+   Jenis Perubahan: Modified
+   Detail Perubahan:
+   Menampilkan tautan edit dan form hapus pada setiap draft, dialog konfirmasi browser, token CSRF, method spoofing DELETE, serta pesan sukses/error.
+
+4. Nama File: resources/views/employer/drafts/form.blade.php
+   Jenis Perubahan: Modified
+   Detail Perubahan:
+   Menampilkan pesan error umum jika penyimpanan draft gagal.
+
+5. Nama File: tests/Feature/JobVacancyDraftTest.php
+   Jenis Perubahan: Modified
+   Detail Perubahan:
+   Menambahkan pengujian penghapusan, form konfirmasi dan CSRF, otorisasi pemilik, role Admin/tamu, guard status, prefill form, dan validasi yang mempertahankan data lama.
+
+6. Nama File: Dokumentasi_Hasil_Pengujian_SKM-53.txt
+   Jenis Perubahan: Added
+   Detail Perubahan:
+   Mencatat cakupan, hasil feature test, skenario yang belum diuji manual, dan kendala.
+
+7. Nama File: Laporan_Perubahan_SKM-53.txt
+   Jenis Perubahan: Added
+   Detail Perubahan:
+   Mencatat perubahan implementasi, pengujian, database, dan konfigurasi.
+
+C. Detail Implementasi SKM-53
+Form edit menggunakan halaman dan aturan validasi yang telah ada. Update draft menyimpan data pada record yang dimiliki perusahaan; status tidak diambil dari input pengguna sehingga tetap draft. Alur Perlu perbaikan dan pengajuan ulang yang sudah ada dipertahankan.
+
+Penghapusan menggunakan POST dengan spoofing method DELETE, proteksi CSRF Laravel, dan dialog confirm() sebelum pengiriman. Server hanya menghapus record dengan employer_id sesuai pengguna masuk dan status draft. Pencarian tidak menemukan record lain menghasilkan 404. Penghapusan mengikuti perilaku hard delete model/migrasi yang ada; tabel tidak memakai SoftDeletes. Pesan sukses atau error umum ditampilkan tanpa detail teknis.
+
+D. Detail Pengujian SKM-53
+Perintah `php artisan test --filter=JobVacancyDraftTest` lulus: 5 test dan 89 assertion. Feature test meliputi edit dan status tetap draft, validasi gagal tanpa merusak data, penghapusan pemilik, perusahaan lain, Admin, pengguna tanpa sesi, serta status non-draft. Klik konfirmasi/batal browser dan simulasi kegagalan database belum diuji.
+
+E. Perubahan Database
+Tidak ada perubahan skema atau migration. Operasi hapus menghapus record draft secara permanen mengikuti model yang berlaku.
+
+F. Keamanan dan Konfigurasi
+File .env tidak diubah. Kredensial tidak diubah. Konfigurasi environment tetap dipertahankan. Otorisasi dan guard status dilakukan di server.
+
+G. File Dokumentasi
+Dokumentasi_Hasil_Pengujian_SKM-53.txt
+Laporan_Perubahan_SKM-53.txt
+
+H. Kesimpulan
+Perubahan implementasi dan feature test SKM-53 selesai. Semua feature test terkait lulus. Pengujian interaksi browser untuk konfirmasi/pembatalan dan simulasi kegagalan penyimpanan/database belum dilakukan.
