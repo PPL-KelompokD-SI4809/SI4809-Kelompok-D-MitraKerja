@@ -68,6 +68,11 @@ class JobVacancy extends Model
             ->orderByDesc('id');
     }
 
+    public function applications(): HasMany
+    {
+        return $this->hasMany(JobApplication::class, 'job_vacancy_id');
+    }
+
     /**
      * Scope query to only active (approved) vacancies.
      *

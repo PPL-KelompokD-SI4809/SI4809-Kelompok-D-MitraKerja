@@ -1,20 +1,22 @@
 
 <?php
 
-use App\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\AdminVacancyDecisionController;
 use App\Http\Controllers\AdminVacancyQueueController;
-use App\Http\Controllers\AdminSessionController;
+use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CompanyRegistrationController;
 use App\Http\Controllers\EmployerVacancyController;
+use App\Http\Controllers\JobApplicationController;
 use App\Http\Controllers\JobSeekerProfileDetailController;
 use App\Http\Controllers\JobSeekerRegistrationController;
 use App\Http\Controllers\JobVacancyDraftController;
-use App\Http\Controllers\VacancySearchController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VacancySearchController;
+use App\Models\JobVacancy;
 use Illuminate\Support\Facades\Route;
 
 // ============================================================
@@ -96,6 +98,11 @@ Route::middleware(['auth'])->group(function () {
     Route::match(['put', 'patch'], '/profil', [ProfileController::class, 'update'])->name('profile.update');
     Route::match(['put', 'patch'], '/profile', [ProfileController::class, 'update']);
 
+    // Application detail route (accessible only to owning job seeker, owning employer, or admin)
+    Route::get('/lamaran/{application}', [JobApplicationController::class, 'show'])
+        ->whereNumber('application')
+        ->name('applications.show');
+
     // ============================================================
     // Route Khusus Pencari Kerja
     // ============================================================
@@ -127,10 +134,10 @@ Route::middleware(['auth'])->group(function () {
             ->name('jobseeker.profile.cv.delete');
 
         Route::get('/lowongan', function () {
-            $activeVacancies = \App\Models\JobVacancy::active()
+            $activeVacancies = JobVacancy::active()
                 ->latest('id')
                 ->get();
-            $publishedVacancies = \App\Models\JobVacancy::published()
+            $publishedVacancies = JobVacancy::published()
                 ->with('employer.companyProfile')
                 ->latest('published_at')
                 ->latest('id')
@@ -142,6 +149,14 @@ Route::middleware(['auth'])->group(function () {
                 'vacancies' => $publishedVacancies,
             ]);
         })->name('lowongan.index');
+
+        Route::get('/lamaran', [JobApplicationController::class, 'jobSeekerIndex'])
+            ->name('jobseeker.applications.index');
+        Route::post('/lamaran', [JobApplicationController::class, 'store'])
+            ->name('jobseeker.applications.store');
+        Route::post('/lowongan/{vacancy}/lamar', [JobApplicationController::class, 'store'])
+            ->whereNumber('vacancy')
+            ->name('jobseeker.vacancies.apply');
     });
 
     // ============================================================
@@ -177,5 +192,8 @@ Route::middleware(['auth'])->group(function () {
             ->whereNumber('id')->name('kelola-lowongan.history');
         Route::post('/kelola-lowongan/{id}/ajukan', [JobVacancyDraftController::class, 'submit'])
             ->whereNumber('id')->name('kelola-lowongan.submit');
+        Route::get('/kelola-lowongan/{vacancy}/kandidat', [JobApplicationController::class, 'employerVacancyApplications'])
+            ->whereNumber('vacancy')
+            ->name('employer.vacancies.applications');
     });
 });
