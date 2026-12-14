@@ -88,7 +88,7 @@
                 @endif
             </nav>
 
-            {{-- ===== Tombol Masuk & Daftar (Desktop) ===== --}}
+            {{-- ===== Tombol Masuk (Desktop) ===== --}}
             <div class="hidden h-full items-center justify-self-end gap-2 {{ $expandedNav ? 'lg:flex' : 'md:flex' }} lg:gap-3 {{ $expandedNav ? 'lg:border-l lg:border-slate-200 lg:pl-3' : '' }}">
                 @auth
                     @include('partials.navbar-account', ['desktop' => true, 'logoutInMore' => $expandedNav])
@@ -102,18 +102,11 @@
                         </a>
                     @endif
                 @else
-                <button type="button"
-                        aria-haspopup="dialog"
-                        aria-controls="login-role-dialog"
-                        onclick="openLoginRoleDialog(this)"
-                        class="inline-flex items-center justify-center px-5 py-2 text-sm font-semibold text-[#0062E3] bg-white border border-[#0062E3] rounded-lg hover:bg-blue-50 active:scale-95 transition cursor-pointer">
+                <a href="{{ route('login') }}"
+                        class="inline-flex items-center justify-center px-5 py-2 text-sm font-semibold text-white bg-[#0062E3] rounded-lg hover:bg-blue-700 active:scale-95 transition cursor-pointer">
                     Masuk
-                </button>
-                <button type="button"
-                        onclick="openAuthModal('daftar')"
-                        class="inline-flex items-center justify-center px-5 py-2 text-sm font-semibold text-white bg-[#0062E3] rounded-lg hover:bg-blue-700 active:scale-95 shadow-sm transition cursor-pointer">
-                    Daftar
-                </button>
+                </a>
+                <button type="button" onclick="openAuthModal('daftar')" class="inline-flex items-center justify-center px-5 py-2 text-sm font-semibold text-[#0062E3] bg-white border border-[#0062E3] rounded-lg hover:bg-blue-50 active:scale-95 transition cursor-pointer">Daftar</button>
                 @endauth
             </div>
 
@@ -170,18 +163,11 @@
                 @auth
                     @include('partials.navbar-account')
                 @else
-                <button type="button"
-                        aria-haspopup="dialog"
-                        aria-controls="login-role-dialog"
-                        onclick="closeMobileMenu(); openLoginRoleDialog(document.getElementById('btn-mobile-menu'))"
-                        class="w-full text-center px-4 py-3 border border-[#0062E3] text-sm font-semibold rounded-xl text-[#0062E3] hover:bg-blue-50 cursor-pointer transition">
-                    Masuk
-                </button>
-                <button type="button"
-                        onclick="closeMobileMenu(); openAuthModal('daftar')"
+                <a href="{{ route('login') }}"
                         class="w-full text-center px-4 py-3 bg-[#0062E3] text-sm font-semibold rounded-xl text-white hover:bg-blue-700 cursor-pointer transition">
-                    Daftar
-                </button>
+                    Masuk
+                </a>
+                <button type="button" onclick="closeMobileMenu(); openAuthModal('daftar')" class="w-full text-center px-4 py-3 border border-[#0062E3] text-sm font-semibold rounded-xl text-[#0062E3] hover:bg-blue-50 cursor-pointer transition">Daftar</button>
                 @endauth
             </div>
         </div>
