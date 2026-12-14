@@ -16,6 +16,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VacancySearchController;
+use App\Http\Requests\FilterVacanciesRequest;
 use App\Models\JobVacancy;
 use Illuminate\Support\Facades\Route;
 
@@ -133,11 +134,14 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/dashboard/pencari-kerja/profil/cv', [JobSeekerProfileDetailController::class, 'deleteCv'])
             ->name('jobseeker.profile.cv.delete');
 
-        Route::get('/lowongan', function () {
+        Route::get('/lowongan', function (FilterVacanciesRequest $request) {
+            $filters = $request->validated();
             $activeVacancies = JobVacancy::active()
+                ->filtered($filters)
                 ->latest('id')
                 ->get();
             $publishedVacancies = JobVacancy::published()
+                ->filtered($filters)
                 ->with('employer.companyProfile')
                 ->latest('published_at')
                 ->latest('id')
