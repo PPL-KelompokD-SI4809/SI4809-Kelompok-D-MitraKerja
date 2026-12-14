@@ -96,6 +96,9 @@
                                     @endif
                                 </div>
                                 <p class="mt-2 text-[#253654]">Anda sudah mengirimkan lamaran untuk lowongan ini.</p>
+                                <a href="{{ route('jobseeker.applications.index') }}" class="mt-2 inline-block text-xs font-semibold text-[#0055DF] hover:underline">
+                                    Lihat Ringkasan Lamaran &rarr;
+                                </a>
                             </div>
                         @else
                             <form method="POST" action="{{ route('jobseeker.vacancies.apply', $vacancy->id) }}" class="mt-4 space-y-4">
