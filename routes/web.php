@@ -1,21 +1,23 @@
 
 <?php
 
-use App\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\AdminVacancyDecisionController;
 use App\Http\Controllers\AdminVacancyQueueController;
-use App\Http\Controllers\AdminSessionController;
-use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CompanyRegistrationController;
 use App\Http\Controllers\EmployerVacancyController;
+use App\Http\Controllers\JobApplicationController;
 use App\Http\Controllers\JobSeekerProfileDetailController;
 use App\Http\Controllers\JobSeekerRegistrationController;
 use App\Http\Controllers\JobVacancyDraftController;
-use App\Http\Controllers\VacancySearchController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VacancySearchController;
+use App\Models\JobVacancy;
 use Illuminate\Support\Facades\Route;
 
 // ============================================================
@@ -78,6 +80,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/dashboard/admin/antrean-lowongan/{id}', [AdminVacancyQueueController::class, 'show'])
             ->whereNumber('id')
             ->name('admin.vacancies.show');
+        Route::post('/dashboard/admin/antrean-lowongan/{id}/setujui', [AdminVacancyQueueController::class, 'approve'])
+            ->whereNumber('id')
+            ->name('admin.vacancies.approve');
         Route::patch('/dashboard/admin/antrean-lowongan/{id}/keputusan', [AdminVacancyQueueController::class, 'decide'])
             ->whereNumber('id')
             ->name('admin.vacancies.decide');
@@ -94,6 +99,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::match(['put', 'patch'], '/profil', [ProfileController::class, 'update'])->name('profile.update');
     Route::match(['put', 'patch'], '/profile', [ProfileController::class, 'update']);
+
+    // Application detail route (accessible only to owning job seeker, owning employer, or admin)
+    Route::get('/lamaran/{application}', [JobApplicationController::class, 'show'])
+        ->whereNumber('application')
+        ->name('applications.show');
 
     // ============================================================
     // Route Khusus Pencari Kerja
@@ -126,11 +136,29 @@ Route::middleware(['auth'])->group(function () {
             ->name('jobseeker.profile.cv.delete');
 
         Route::get('/lowongan', function () {
+            $activeVacancies = JobVacancy::active()
+                ->latest('id')
+                ->get();
+            $publishedVacancies = JobVacancy::published()
+                ->with('employer.companyProfile')
+                ->latest('published_at')
+                ->latest('id')
+                ->get();
+
             return response()->json([
                 'message' => 'Daftar lowongan untuk pencari kerja',
-                'data' => \App\Models\JobVacancy::active()->latest('id')->get(),
+                'data' => $activeVacancies,
+                'vacancies' => $publishedVacancies,
             ]);
         })->name('lowongan.index');
+
+        Route::get('/lamaran', [JobApplicationController::class, 'jobSeekerIndex'])
+            ->name('jobseeker.applications.index');
+        Route::post('/lamaran', [JobApplicationController::class, 'store'])
+            ->name('jobseeker.applications.store');
+        Route::post('/lowongan/{vacancy}/lamar', [JobApplicationController::class, 'store'])
+            ->whereNumber('vacancy')
+            ->name('jobseeker.vacancies.apply');
     });
 
     // ============================================================
@@ -143,6 +171,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/dashboard/perusahaan/draft-lowongan', [JobVacancyDraftController::class, 'storePage'])->name('employer.drafts.store');
         Route::get('/dashboard/perusahaan/draft-lowongan/{id}/edit', [JobVacancyDraftController::class, 'edit'])->whereNumber('id')->name('employer.drafts.edit');
         Route::patch('/dashboard/perusahaan/draft-lowongan/{id}', [JobVacancyDraftController::class, 'updatePage'])->whereNumber('id')->name('employer.drafts.update');
+        Route::delete('/dashboard/perusahaan/draft-lowongan/{id}', [JobVacancyDraftController::class, 'destroyPage'])->whereNumber('id')->name('employer.drafts.destroy');
         Route::get('/lowongan/draft', [JobVacancyDraftController::class, 'index'])->name('vacancy.drafts.index');
         Route::post('/lowongan/draft', [JobVacancyDraftController::class, 'store'])->name('vacancy.drafts.store');
         Route::get('/lowongan/draft/{id}', [JobVacancyDraftController::class, 'show'])->whereNumber('id')->name('vacancy.drafts.show');
@@ -163,5 +192,10 @@ Route::middleware(['auth'])->group(function () {
             ->whereNumber('id')->name('kelola-lowongan.show');
         Route::get('/kelola-lowongan/{id}/riwayat', [EmployerVacancyController::class, 'history'])
             ->whereNumber('id')->name('kelola-lowongan.history');
+        Route::post('/kelola-lowongan/{id}/ajukan', [JobVacancyDraftController::class, 'submit'])
+            ->whereNumber('id')->name('kelola-lowongan.submit');
+        Route::get('/kelola-lowongan/{vacancy}/kandidat', [JobApplicationController::class, 'employerVacancyApplications'])
+            ->whereNumber('vacancy')
+            ->name('employer.vacancies.applications');
     });
 });

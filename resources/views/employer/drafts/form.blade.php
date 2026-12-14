@@ -37,6 +37,7 @@
             </div>
         @endif
         @if (session('success'))<p role="status" class="mt-6 rounded-xl bg-green-50 p-4 text-sm text-green-800">{{ session('success') }}</p>@endif
+        @if (session('error'))<p role="alert" class="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">{{ session('error') }}</p>@endif
         @if ($errors->any())<div role="alert" class="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800"><p>Periksa kembali isian Anda:</p><ul class="mt-2 list-inside list-disc">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <form id="vacancy-draft-form" class="mt-8 space-y-5" method="POST" action="{{ $vacancy->exists ? route('employer.drafts.update', $vacancy->id) : route('employer.drafts.store') }}">
             @csrf
@@ -99,7 +100,21 @@
                     </div>
                 </div>
             @else
-                <div class="flex flex-wrap items-center justify-between gap-4 pb-4"><p class="max-w-xl text-sm text-slate-600">Draft belum dipublikasikan.</p><button type="submit" class="vacancy-button rounded-lg bg-[#0055DF] px-7 py-3 font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Simpan draft</button></div>
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-4">
+                    <p class="max-w-xl text-sm text-slate-600">
+                        @if ($vacancy->exists)
+                            Simpan perubahan sebelum meninjau draft untuk pengajuan.
+                        @else
+                            Draft belum dipublikasikan.
+                        @endif
+                    </p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        @if ($vacancy->exists)
+                            <a href="{{ route('kelola-lowongan.show', $vacancy->id) }}" class="inline-flex rounded-lg border border-blue-200 bg-white px-5 py-3 font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Tinjau lowongan</a>
+                        @endif
+                        <button type="submit" class="vacancy-button rounded-lg bg-[#0055DF] px-7 py-3 font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Simpan draft</button>
+                    </div>
+                </div>
             @endif
         </form>
         <dialog id="experience-delete-dialog" class="experience-dialog" aria-labelledby="experience-delete-title" aria-describedby="experience-delete-description">
@@ -395,6 +410,20 @@ function setVacancyError(field, message) {
     const describedBy = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
     if (!describedBy.includes(error.id)) control.setAttribute('aria-describedby', [...describedBy, error.id].join(' '));
 }
+@if ($errors->any())
+for (const [key, messages] of Object.entries({{ \Illuminate\Support\Js::from($errors->messages()) }})) {
+    const [name, index, part] = key.split('.');
+    let field = vacancyForm.elements.namedItem(name);
+    if (name === 'experience_requirements') {
+        field = vacancyForm.elements.namedItem(`experience_requirements[${index ?? 0}][${part ?? 'field'}]`)
+            || document.getElementById('add-experience');
+    } else if (name === 'language_levels') {
+        field = vacancyForm.querySelectorAll('select[name="language_levels[]"]')[Number(index)]
+            || vacancyForm.elements.namedItem('languages');
+    }
+    if (field) setVacancyError(field, messages[0]);
+}
+@endif
 vacancyForm.addEventListener('submit', (event) => {
     let firstInvalid = null;
     const fields = [...vacancyForm.querySelectorAll('input[required], textarea[required]'),

@@ -1,0 +1,114 @@
+================================================================================
+LAPORAN PERUBAHAN TIKET SKM-71: SIMPAN DATA LAMARAN PENCARI KERJA
+================================================================================
+Tanggal: 13 Desember 2026
+Branch: Branch_Dimas
+Status: SELESAI & LULUS 100% PENGUJIAN
+
+--------------------------------------------------------------------------------
+1. DESKRIPSI TIKET & TUJUAN
+--------------------------------------------------------------------------------
+- Judul Tiket: SKM-71 - Simpan data lamaran pencari kerja
+- Tujuan:
+  Menyimpan data lamaran agar hubungan antara pencari kerja, lowongan, dan
+  proses seleksi dapat ditelusuri dengan aman.
+- Ruang Lingkup:
+  Membuat struktur penyimpanan lamaran (`job_applications`) dengan relasi ke
+  akun pencari kerja (`job_seeker_id`) dan lowongan (`job_vacancy_id`), waktu
+  pengajuan (`submitted_at`), status awal (`submitted` / `Dikirim`), aturan
+  anti-duplikasi, validasi relasi sah, dan pembatasan akses baca berdasarkan
+  peran yang berwenang.
+- Output yang Diharapkan:
+  Record lamaran valid yang dapat langsung digunakan oleh tampilan pencari kerja
+  (SKM-70/72/75) dan perusahaan (SKM-73/74).
+
+- Pemenuhan Kriteria Selesai:
+  1. Lamaran terkait ke pencari kerja dan lowongan yang benar:
+     - Tabel `job_applications` menyimpan foreign key `job_vacancy_id` ->
+       `job_vacancies.id` dan `job_seeker_id` -> `users.id` (`cascadeOnDelete`).
+     - Relasi Eloquent lengkap: `JobApplication::jobVacancy()`,
+       `JobApplication::jobSeeker()`, `User::jobApplications()`, dan
+       `JobVacancy::applications()`.
+  2. Validasi mencegah relasi yang tidak sah:
+     - `StoreJobApplicationRequest` memvalidasi `job_vacancy_id` (`required|integer|exists:job_vacancies,id`),
+       memastikan lowongan berstatus aktif/disetujui (`$vacancy->isActive()`),
+       menolak lowongan berstatus `draft`, `pending_verification`, `needs_revision`,
+       atau `rejected`, dan menolak manipulasi field sensitif (`job_seeker_id`,
+       `status`, `submitted_at` -> `prohibited`).
+     - Hanya akun ber-role `job_seeker` yang dapat mengirim lamaran.
+  3. Aturan duplikasi ditetapkan dan diterapkan:
+     - Validasi di `StoreJobApplicationRequest::after()` mencegah pencari kerja
+       yang sama melamar lebih dari satu kali pada lowongan yang sama.
+     - Proteksi lapisan kedua di database melalui unique index
+       `job_applications_vacancy_seeker_unique` (`['job_vacancy_id', 'job_seeker_id']`)
+       serta penanganan `QueryException` duplicate key pada controller.
+  4. Status awal dan waktu pengajuan tersimpan:
+     - Status awal ditetapkan secara otomatis oleh server ke `submitted`
+       (label `"Dikirim"`, selaras dengan `Design.md` untuk status `Dikirim`,
+       `Diproses`, `Wawancara`, `Diterima`, `Ditolak`).
+     - Waktu pengajuan (`submitted_at`) ditetapkan dan disimpan saat lamaran dibuat.
+  5. Data hanya dapat dibaca oleh peran yang berwenang:
+     - `JobApplication::canBeViewedBy(User $user)` serta route middleware
+       membatasi pembacaan hanya kepada:
+       * Pencari kerja pemilik lamaran (`GET /lamaran`, `GET /lamaran/{id}`),
+       * Perusahaan pemilik lowongan terkait (`GET /kelola-lowongan/{vacancy}/kandidat`,
+         `GET /lamaran/{id}`), dan
+       * Admin berwenang (`GET /lamaran/{id}`).
+     - Pengguna lain maupun tamu ditolak (`403 Forbidden` / `401 Unauthorized`).
+
+--------------------------------------------------------------------------------
+2. DAFTAR FILE YANG DIBUAT / DIUBAH
+--------------------------------------------------------------------------------
+File Baru:
+1. `app/Enums/ApplicationStatus.php`
+   - Enum status lamaran dan tahap seleksi (`submitted`, `processed`,
+     `interview`, `accepted`, `rejected`) lengkap dengan label & badge styling
+     sesuai `Design.md`.
+2. `database/migrations/2026_12_13_000001_create_job_applications_table.php`
+   - Migration pembuatan tabel `job_applications` beserta foreign key dan
+     unique constraint anti-duplikasi `(job_vacancy_id, job_seeker_id)`.
+3. `app/Models/JobApplication.php`
+   - Model lamaran beserta relasi, scope kepemilikan (`forJobSeeker`,
+     `forEmployer`), pengecekan otorisasi (`canBeViewedBy`), metadata status,
+     dan format ringkasan `toSummaryArray()`.
+4. `app/Http/Requests/StoreJobApplicationRequest.php`
+   - Form Request otorisasi `job_seeker`, validasi relasi lowongan aktif,
+     pencegahan duplikasi, dan proteksi mass-assignment status/user/timestamp.
+5. `app/Http/Controllers/JobApplicationController.php`
+   - Controller penyimpanan (`store`), pembacaan daftar lamaran pencari kerja
+     (`jobSeekerIndex`), pembacaan pelamar perusahaan (`employerVacancyApplications`),
+     detail (`show`), dan penanganan error database (`503` / `422` duplikat).
+6. `tests/Feature/JobApplicationStorageTest.php`
+   - Feature test lengkap (6 skenario, 84 assertions) menguji seluruh kriteria
+     selesai SKM-71.
+7. `LAPORAN-PERUBAHAN-SKM-71.txt`
+   - Dokumentasi laporan perubahan tiket SKM-71.
+
+File Dimodifikasi:
+1. `app/Models/User.php`
+   - Menambahkan relasi `jobApplications(): HasMany`.
+2. `app/Models/JobVacancy.php`
+   - Menambahkan relasi `applications(): HasMany`.
+3. `routes/web.php`
+   - Menambahkan route `POST /lamaran`, `POST /lowongan/{vacancy}/lamar`,
+     `GET /lamaran`, `GET /lamaran/{application}`, dan
+     `GET /kelola-lowongan/{vacancy}/kandidat` dengan middleware peran.
+
+--------------------------------------------------------------------------------
+3. HASIL PENGUJIAN & VERIFIKASI
+--------------------------------------------------------------------------------
+A. Feature Test SKM-71 (`php artisan test --filter=JobApplicationStorageTest`):
+   PASS  Tests\Feature\JobApplicationStorageTest (6 tests, 84 assertions)
+     ✓ job seeker can submit application with correct relations initial status and timestamp
+     ✓ job seeker can submit application via vacancy route and web redirect
+     ✓ validation prevents invalid relations and privileged field injection
+     ✓ duplicate application to same vacancy is prevented by validation and database
+     ✓ applications can only be read by authorized roles and owners
+     ✓ missing applications table handles errors gracefully and migration rollbacks cleanly
+
+B. Linter / Formatter (`./vendor/bin/pint --test`):
+   - Status: PASSED (Mematuhi standar PSR-12 Laravel Pint).
+
+C. Migration & Rollback (`php artisan migrate` / `migrate:rollback` / `migrate`):
+   - Tabel `job_applications` berhasil dibuat, di-rollback bersih, dan dimigrasi ulang.
+================================================================================
