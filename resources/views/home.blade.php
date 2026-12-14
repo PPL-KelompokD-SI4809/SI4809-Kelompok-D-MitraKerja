@@ -255,8 +255,8 @@
             <p class="mt-1 text-sm text-[#40547A]">Tidak ada lowongan yang cocok dengan “<span id="empty-query-text"></span>”.</p>
         </div>
         <div class="mt-7 text-center sm:mt-9">
-            <button type="button" onclick="resetAllFilters()" aria-controls="job-filters"
-                    class="landing-button landing-button-outline">Lihat Semua Lowongan</button>
+            <a href="{{ route('vacancies.search') }}"
+               class="landing-button landing-button-outline">Lihat Semua Lowongan</a>
         </div>
     </div>
 </section>

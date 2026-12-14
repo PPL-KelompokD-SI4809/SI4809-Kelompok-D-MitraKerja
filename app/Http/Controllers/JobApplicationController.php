@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ApplicationStatus;
 use App\Http\Requests\StoreJobApplicationRequest;
 use App\Models\JobApplication;
 use App\Models\JobVacancy;
@@ -9,8 +10,10 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\View\View;
 
 class JobApplicationController extends Controller
 {
@@ -83,7 +86,7 @@ class JobApplicationController extends Controller
     /**
      * List applications submitted by the authenticated job seeker.
      */
-    public function jobSeekerIndex(Request $request): JsonResponse
+    public function jobSeekerIndex(Request $request): JsonResponse|View|Response
     {
         try {
             $applications = JobApplication::query()
@@ -95,11 +98,27 @@ class JobApplicationController extends Controller
         } catch (QueryException $exception) {
             report($exception);
 
-            return response()->json(['message' => 'Daftar lamaran gagal dimuat.'], 503);
+            if ($request->wantsJson()) {
+                return response()->json(['message' => 'Daftar lamaran gagal dimuat.'], 503);
+            }
+
+            return response()->view('applications.index', [
+                'applications' => collect(),
+                'statusCounts' => $this->buildStatusCounts(collect()),
+                'loadError' => 'Daftar lamaran gagal dimuat saat ini. Silakan muat ulang halaman atau coba beberapa saat lagi.',
+            ], 503);
         }
 
-        return response()->json([
-            'data' => $applications->map(fn (JobApplication $application): array => $application->toSummaryArray())->values(),
+        if ($request->wantsJson()) {
+            return response()->json([
+                'data' => $applications->map(fn (JobApplication $application): array => $application->toSummaryArray())->values(),
+            ]);
+        }
+
+        return view('applications.index', [
+            'applications' => $applications,
+            'statusCounts' => $this->buildStatusCounts($applications),
+            'loadError' => null,
         ]);
     }
 
@@ -154,6 +173,25 @@ class JobApplicationController extends Controller
         return response()->json([
             'data' => $record->toSummaryArray(),
         ]);
+    }
+
+    /**
+     * Build per-status application counts for the summary header.
+     *
+     * @param  \Illuminate\Support\Collection<int, JobApplication>  $applications
+     * @return array<string, int>
+     */
+    private function buildStatusCounts(\Illuminate\Support\Collection $applications): array
+    {
+        $counts = [
+            'total' => $applications->count(),
+        ];
+
+        foreach (ApplicationStatus::cases() as $status) {
+            $counts[$status->value] = $applications->where('status', $status->value)->count();
+        }
+
+        return $counts;
     }
 
     private function isUniqueConstraintViolation(QueryException $exception): bool
