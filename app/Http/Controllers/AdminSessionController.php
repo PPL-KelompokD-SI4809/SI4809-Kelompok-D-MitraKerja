@@ -48,6 +48,6 @@ class AdminSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('admin.vacancies.queue');
+        return redirect()->route('admin.dashboard');
     }
 }

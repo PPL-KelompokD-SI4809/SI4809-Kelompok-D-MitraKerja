@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\AdminVacancyDecisionController;
 use App\Http\Controllers\AdminVacancyQueueController;
 use App\Http\Controllers\AdminSessionController;
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CompanyRegistrationController;
 use App\Http\Controllers\EmployerVacancyController;
@@ -71,6 +72,7 @@ Route::post('/users', [UserController::class, 'store'])
 Route::middleware(['auth'])->group(function () {
 
     Route::middleware(['role:admin'])->group(function () {
+        Route::get('/dashboard/admin', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
         Route::get('/dashboard/admin/antrean-lowongan', [AdminVacancyQueueController::class, 'index'])
             ->name('admin.vacancies.queue');
         Route::get('/dashboard/admin/antrean-lowongan/{id}', [AdminVacancyQueueController::class, 'show'])
