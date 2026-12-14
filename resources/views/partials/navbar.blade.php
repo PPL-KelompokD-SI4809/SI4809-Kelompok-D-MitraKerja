@@ -45,7 +45,14 @@
             <nav class="site-desktop-nav relative hidden h-full items-stretch justify-center gap-1 {{ $expandedNav ? 'lg:flex' : 'md:flex' }} xl:gap-2" aria-label="Navigasi Utama">
                 <span class="site-nav-indicator" aria-hidden="true"></span>
                 @foreach ($navigation as [$section, $label, $icon])
-                    @if (!str_starts_with($section, 'jobseeker.'))
+                    @if ($section === 'lowongan-terbaru')
+                        <a href="{{ route('vacancies.search') }}"
+                           @if (request()->routeIs('vacancies.*')) aria-current="page" @endif
+                           class="{{ $navItem }} {{ $navLink }} aria-[current=page]:border-[#0062E3] aria-[current=page]:text-[#0062E3] flex md:min-w-24 {{ $expandedNav ? 'lg:min-w-20 xl:min-w-28' : 'lg:min-w-28' }}">
+                            @include('partials.navbar-icon', ['path' => $icon])
+                            {{ $label }}
+                        </a>
+                    @elseif (!str_starts_with($section, 'jobseeker.'))
                         <a href="{{ $home }}#{{ $section }}" data-nav-section="{{ $section }}"
                            @if ($onHome && $section === 'hero') aria-current="location" @endif
                            class="{{ $navItem }} {{ $navLink }} flex md:min-w-24 {{ $expandedNav ? 'lg:min-w-20 xl:min-w-28' : 'lg:min-w-28' }} {{ $expandedNav && $section === 'tentang-kami' ? 'lg:hidden' : '' }}">
@@ -139,9 +146,10 @@
                class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 aria-[current=location]:bg-blue-50 aria-[current=location]:font-semibold aria-[current=location]:text-[#0062E3]">
                 Beranda
             </a>
-            <a href="{{ $home }}#lowongan-terbaru" data-nav-section="lowongan-terbaru"
+            <a href="{{ route('vacancies.search') }}"
+               @if (request()->routeIs('vacancies.*')) aria-current="page" @endif
                onclick="closeMobileMenu()"
-               class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 aria-[current=location]:bg-blue-50 aria-[current=location]:font-semibold aria-[current=location]:text-[#0062E3]">
+               class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 aria-[current=page]:bg-blue-50 aria-[current=page]:font-semibold aria-[current=page]:text-[#0062E3]">
                 Cari Lowongan
             </a>
             <a href="{{ $home }}#tentang-kami" data-nav-section="tentang-kami"

@@ -29,6 +29,9 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('/cari-lowongan', [VacancySearchController::class, 'index'])->name('vacancies.search');
+Route::get('/cari-lowongan/{vacancy}', [VacancySearchController::class, 'show'])
+    ->whereNumber('vacancy')
+    ->name('vacancies.show');
 
 Route::get('/masuk', [AuthenticatedSessionController::class, 'create'])->name('login');
 

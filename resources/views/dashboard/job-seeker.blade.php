@@ -5,7 +5,7 @@
 @section('content')
 @php
     $editProfile = route('jobseeker.profile.edit');
-    $jobs = route('home').'#lowongan-terbaru';
+    $jobs = route('vacancies.search');
     $profileSections = ['experience', 'education', 'skills'];
     $initials = Illuminate\Support\Str::of($user->name)->squish()->explode(' ')
         ->take(2)->map(fn ($part) => Illuminate\Support\Str::substr($part, 0, 1))->implode('');
@@ -121,7 +121,7 @@
 
             <section class="rounded-2xl bg-[#0056D4] p-5 text-white sm:p-6" aria-labelledby="jobs-title">
                 <h2 id="jobs-title" class="text-2xl leading-tight font-bold tracking-tight">Temukan peluang <span class="text-[#FFCF43]">kerja</span></h2>
-                <p class="mt-2 text-sm leading-relaxed text-blue-50">Jelajahi bagian lowongan di beranda.</p>
+                <p class="mt-2 text-sm leading-relaxed text-blue-50">Jelajahi lowongan aktif yang tersedia dan kirim lamaran Anda.</p>
                 <a href="{{ $jobs }}" class="{{ $action }} mt-4 bg-white text-[#0055C8] hover:bg-blue-50">Cari Lowongan</a>
             </section>
         </aside>
