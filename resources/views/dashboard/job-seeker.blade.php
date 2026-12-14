@@ -34,6 +34,7 @@
                     <p class="mt-1 text-sm text-slate-600 [overflow-wrap:anywhere] sm:text-base">{{ $user->email }}</p>
                     <div class="mt-5 flex flex-wrap gap-2.5">
                         <a href="{{ $editProfile }}" class="{{ $action }} bg-[#0059D4] text-white hover:bg-[#0049B5]">{{ $profileAction }}</a>
+                        <a href="{{ route('jobseeker.applications.index') }}" class="{{ $action }} border border-[#0062E3] text-[#0055C8] hover:bg-blue-50">Lamaran Saya</a>
                         <a href="{{ $jobs }}" class="{{ $action }} border border-[#0062E3] text-[#0055C8] hover:bg-blue-50">Lihat Lowongan</a>
                     </div>
                 </div>
