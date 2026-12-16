@@ -27,7 +27,7 @@ class ProfileController extends Controller
         $applications = $applicationsAvailable
             ? JobApplication::query()
                 ->select(JobApplication::CANDIDATE_COLUMNS)
-                ->where('user_id', $request->user()->id)
+                ->where('job_seeker_id', $request->user()->id)
                 ->with([
                     'jobVacancy:id,employer_id,position,location',
                     'jobVacancy.employer:id,name',
@@ -71,7 +71,7 @@ class ProfileController extends Controller
 
         try {
             DB::transaction(function () use ($request, $validated) {
-                $request->user()->update($validated);
+                $request->user()->updateProfile($validated);
             });
 
             if ($request->wantsJson()) {

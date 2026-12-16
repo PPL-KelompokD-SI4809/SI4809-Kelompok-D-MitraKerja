@@ -26,11 +26,31 @@
                 </section>
             </div>
             <aside class="rounded-2xl border border-[#D9E5F7] bg-white p-6 sm:p-8">
+                @php($companyProfile = auth()->user()->companyProfile)
                 <h2 class="text-xl font-bold">Akun perusahaan</h2>
                 <dl class="mt-5 space-y-4">
                     <div><dt class="text-sm text-slate-600">Nama akun</dt><dd class="mt-1 break-words font-semibold">{{ auth()->user()->name }}</dd></div>
                     <div><dt class="text-sm text-slate-600">Email</dt><dd class="mt-1 break-all font-medium">{{ auth()->user()->email }}</dd></div>
+                    @if ($companyProfile)
+                        <div><dt class="text-sm text-slate-600">Nama perusahaan</dt><dd class="mt-1 break-words font-semibold">{{ $companyProfile->company_name }}</dd></div>
+                        <div><dt class="text-sm text-slate-600">Bidang usaha</dt><dd class="mt-1 break-words font-medium">{{ $companyProfile->industry }}</dd></div>
+                        <div><dt class="text-sm text-slate-600">Alamat perusahaan</dt><dd class="mt-1 break-words text-sm text-slate-700">{{ $companyProfile->address }}</dd></div>
+                        @if ($companyProfile->contact_email)
+                            <div><dt class="text-sm text-slate-600">Email perusahaan</dt><dd class="mt-1 break-all text-sm text-slate-700">{{ $companyProfile->contact_email }}</dd></div>
+                        @endif
+                        @if ($companyProfile->phone)
+                            <div><dt class="text-sm text-slate-600">Nomor telepon</dt><dd class="mt-1 break-words text-sm text-slate-700">{{ $companyProfile->phone }}</dd></div>
+                        @endif
+                        @if ($companyProfile->website)
+                            <div><dt class="text-sm text-slate-600">Situs web</dt><dd class="mt-1 break-all text-sm text-slate-700">{{ $companyProfile->website }}</dd></div>
+                        @endif
+                    @else
+                        <div><dt class="text-sm text-slate-600">Profil perusahaan</dt><dd class="mt-1 text-sm text-slate-500">Belum dilengkapi.</dd></div>
+                    @endif
                 </dl>
+                <div class="mt-5">
+                    <a href="{{ route('employer.profile.edit') }}" class="inline-flex w-full items-center justify-center rounded-lg bg-[#0062E3] px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Kelola profil perusahaan</a>
+                </div>
                 <p class="mt-6 border-t border-slate-100 pt-5 text-sm leading-relaxed text-slate-600">
                     Pantau status pengajuan dan catatan verifikasi Admin di halaman
                     <a href="{{ route('kelola-lowongan.index') }}" class="font-semibold text-[#0062E3] hover:underline">daftar lowongan</a>.

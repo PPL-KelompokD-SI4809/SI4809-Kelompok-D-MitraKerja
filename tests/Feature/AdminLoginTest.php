@@ -15,7 +15,7 @@ class AdminLoginTest extends TestCase
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'password' => 'Rahasia123!']);
         $this->get(route('admin.login'))->assertOk()->assertSee('Masuk admin');
         $this->post(route('admin.login.store'), ['email' => $admin->email, 'password' => 'Rahasia123!'])
-            ->assertRedirect(route('admin.vacancies.queue'));
+            ->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($admin);
         $this->get(route('admin.vacancies.queue'))->assertOk()->assertSee('Antrean pengajuan lowongan');
         $this->post(route('logout'))->assertRedirect(route('login'));

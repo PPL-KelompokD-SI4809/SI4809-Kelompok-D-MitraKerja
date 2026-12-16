@@ -5,7 +5,7 @@
 @section('content')
 @php
     $editProfile = route('jobseeker.profile.edit');
-    $jobs = route('home').'#lowongan-terbaru';
+    $jobs = route('vacancies.search');
     $profileSections = ['experience', 'education', 'skills'];
     $initials = Illuminate\Support\Str::of($user->name)->squish()->explode(' ')
         ->take(2)->map(fn ($part) => Illuminate\Support\Str::substr($part, 0, 1))->implode('');
@@ -34,6 +34,7 @@
                     <p class="mt-1 text-sm text-slate-600 [overflow-wrap:anywhere] sm:text-base">{{ $user->email }}</p>
                     <div class="mt-5 flex flex-wrap gap-2.5">
                         <a href="{{ $editProfile }}" class="{{ $action }} bg-[#0059D4] text-white hover:bg-[#0049B5]">{{ $profileAction }}</a>
+                        <a href="{{ route('jobseeker.applications.status.index') }}" class="{{ $action }} border border-[#0062E3] text-[#0055C8] hover:bg-blue-50">Lamaran Saya</a>
                         <a href="{{ $jobs }}" class="{{ $action }} border border-[#0062E3] text-[#0055C8] hover:bg-blue-50">Lihat Lowongan</a>
                     </div>
                 </div>
@@ -43,7 +44,7 @@
                 <section class="{{ $panel }} p-5 sm:p-7" aria-labelledby="application-status-heading">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 id="application-status-heading" class="text-xl font-bold tracking-tight">Status Lamaran Saya</h2>
-                        <a href="{{ route('jobseeker.applications.index') }}" class="text-sm font-semibold text-[#0055C8] hover:underline">Lihat semua</a>
+                        <a href="{{ route('jobseeker.applications.status.index') }}" class="text-sm font-semibold text-[#0055C8] hover:underline">Lihat semua</a>
                     </div>
 
                     @if ($applications->isEmpty())
@@ -60,7 +61,7 @@
                                 @endphp
                                 <li class="flex flex-col gap-2 py-3.5 first:pt-1 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
                                     <div class="min-w-0">
-                                        <a href="{{ route('jobseeker.applications.show', $application->id) }}" class="font-bold text-[#0B1A30] hover:text-[#0055C8] hover:underline">
+                                        <a href="{{ route('jobseeker.applications.status.show', $application->id) }}" class="font-bold text-[#0B1A30] hover:text-[#0055C8] hover:underline">
                                             {{ $vacancy?->position ?? 'Lowongan' }}
                                         </a>
                                         <p class="text-sm text-slate-600">{{ $companyName }}</p>
@@ -72,7 +73,7 @@
                                             @endif
                                         </p>
                                     </div>
-                                    <span class="inline-flex w-fit shrink-0 items-center rounded-full border px-3 py-1 text-xs font-semibold {{ $meta['badge'] }}">
+                                    <span class="inline-flex w-fit shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold {{ $meta['badge_class'] }}">
                                         {{ $meta['label'] }}
                                     </span>
                                 </li>
@@ -164,7 +165,7 @@
 
             <section class="rounded-2xl bg-[#0056D4] p-5 text-white sm:p-6" aria-labelledby="jobs-title">
                 <h2 id="jobs-title" class="text-2xl leading-tight font-bold tracking-tight">Temukan peluang <span class="text-[#FFCF43]">kerja</span></h2>
-                <p class="mt-2 text-sm leading-relaxed text-blue-50">Jelajahi bagian lowongan di beranda.</p>
+                <p class="mt-2 text-sm leading-relaxed text-blue-50">Jelajahi lowongan aktif yang tersedia dan kirim lamaran Anda.</p>
                 <a href="{{ $jobs }}" class="{{ $action }} mt-4 bg-white text-[#0055C8] hover:bg-blue-50">Cari Lowongan</a>
             </section>
         </aside>

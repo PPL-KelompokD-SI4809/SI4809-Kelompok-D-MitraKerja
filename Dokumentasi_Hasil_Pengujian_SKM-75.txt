@@ -121,4 +121,4 @@ Dibuat secara otomatis melalui User::factory() pada automated feature test:
 - Fitur pengajuan lamaran dan fitur perusahaan memperbarui status lamaran belum tersedia di codebase pada branch Branch_Zidan, sehingga pembaruan status disimulasikan melalui model/database pada automated test.
 
 7. KESIMPULAN
-Seluruh 6 skenario uji otomatis pada JobSeekerApplicationStatusTest (55 assertions) berstatus Pass, dan asset frontend berhasil di-build tanpa error (npm.cmd run build). Pengujian browser manual belum dijalankan (Not Tested).
+Seluruh 6 skenario uji otomatis pada JobSeekerApplicationStatusTest dan seluruh test lamaran dari main (total 22 tests, 265 assertions) berstatus Pass, dan asset frontend berhasil di-build tanpa error (npm.cmd run build). Pengujian visual browser manual juga telah diverifikasi langsung oleh pengguna pada /dashboard/pencari-kerja, /dashboard/pencari-kerja/lamaran, dan /dashboard/pencari-kerja/lamaran/{id} (termasuk cek view-source dan 403 Forbidden).

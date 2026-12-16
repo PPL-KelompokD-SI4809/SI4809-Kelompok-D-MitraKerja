@@ -21,7 +21,7 @@ class UserController extends Controller
 
         try {
             $user = DB::transaction(function () use ($validated) {
-                return User::create([
+                return User::register([
                     'name' => $validated['name'],
                     'email' => $validated['email'],
                     'password' => $validated['password'],

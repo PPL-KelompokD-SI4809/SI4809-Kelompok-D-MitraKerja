@@ -45,11 +45,11 @@
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2.5">
                                         <h3 class="text-lg font-bold text-[#0B1A30]">
-                                            <a href="{{ route('jobseeker.applications.show', $application->id) }}" class="hover:text-[#0B5FD8] hover:underline">
+                                            <a href="{{ route('jobseeker.applications.status.show', $application->id) }}" class="hover:text-[#0B5FD8] hover:underline">
                                                 {{ $vacancy?->position ?? 'Lowongan' }}
                                             </a>
                                         </h3>
-                                        <span class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold {{ $meta['badge'] }}">
+                                        <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold {{ $meta['badge_class'] }}">
                                             {{ $meta['label'] }}
                                         </span>
                                     </div>
@@ -73,7 +73,7 @@
                                 </div>
 
                                 <div class="shrink-0">
-                                    <a href="{{ route('jobseeker.applications.show', $application->id) }}" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#D9E5F7] bg-[#F8FBFF] px-4 py-2 text-sm font-semibold text-[#0B5FD8] transition-colors hover:bg-blue-50">
+                                    <a href="{{ route('jobseeker.applications.status.show', $application->id) }}" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#D9E5F7] bg-[#F8FBFF] px-4 py-2 text-sm font-semibold text-[#0B5FD8] transition-colors hover:bg-blue-50">
                                         Lihat Detail
                                     </a>
                                 </div>

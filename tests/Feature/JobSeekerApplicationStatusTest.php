@@ -44,14 +44,14 @@ class JobSeekerApplicationStatusTest extends TestCase
 
         $application = JobApplication::create([
             'job_vacancy_id' => $vacancy->id,
-            'user_id' => $jobSeeker->id,
+            'job_seeker_id' => $jobSeeker->id,
             'status' => JobApplication::STATUS_INTERVIEW,
             'status_updated_at' => $updatedAt,
             'candidate_note' => 'Jadwal wawancara akan dikirim melalui email.',
         ]);
 
         $this->actingAs($jobSeeker)
-            ->get(route('jobseeker.applications.index'))
+            ->get(route('jobseeker.applications.status.index'))
             ->assertOk()
             ->assertSee('Frontend Developer')
             ->assertSee('PT Mitra Nusantara')
@@ -59,7 +59,7 @@ class JobSeekerApplicationStatusTest extends TestCase
             ->assertSee($updatedAt->format('d M Y, H:i'));
 
         $this->actingAs($jobSeeker)
-            ->get(route('jobseeker.applications.show', $application->id))
+            ->get(route('jobseeker.applications.status.show', $application->id))
             ->assertOk()
             ->assertSee('Frontend Developer')
             ->assertSee('Wawancara')
@@ -81,13 +81,13 @@ class JobSeekerApplicationStatusTest extends TestCase
 
         $application = JobApplication::create([
             'job_vacancy_id' => $vacancy->id,
-            'user_id' => $jobSeeker->id,
+            'job_seeker_id' => $jobSeeker->id,
             'status' => JobApplication::STATUS_SUBMITTED,
             'status_updated_at' => null,
         ]);
 
         $this->actingAs($jobSeeker)
-            ->get(route('jobseeker.applications.show', $application->id))
+            ->get(route('jobseeker.applications.status.show', $application->id))
             ->assertOk()
             ->assertSee('Dikirim')
             ->assertSee('Lamaran terkirim, belum ada pembaruan dari perusahaan.');
@@ -99,7 +99,7 @@ class JobSeekerApplicationStatusTest extends TestCase
         ])->save();
 
         $this->actingAs($jobSeeker)
-            ->get(route('jobseeker.applications.show', $application->id))
+            ->get(route('jobseeker.applications.status.show', $application->id))
             ->assertOk()
             ->assertSee('Diterima')
             ->assertSee($newUpdatedAt->format('d M Y, H:i'))
@@ -113,19 +113,19 @@ class JobSeekerApplicationStatusTest extends TestCase
 
         $application = JobApplication::create([
             'job_vacancy_id' => $vacancy->id,
-            'user_id' => $jobSeeker->id,
+            'job_seeker_id' => $jobSeeker->id,
             'status' => JobApplication::STATUS_SUBMITTED,
             'status_updated_at' => null,
         ]);
 
         $this->actingAs($jobSeeker)
-            ->get(route('jobseeker.applications.index'))
+            ->get(route('jobseeker.applications.status.index'))
             ->assertOk()
             ->assertSee('Dikirim')
             ->assertSee('Lamaran terkirim, belum ada pembaruan dari perusahaan.');
 
         $this->actingAs($jobSeeker)
-            ->getJson(route('jobseeker.applications.show', $application->id))
+            ->getJson(route('jobseeker.applications.status.show', $application->id))
             ->assertOk()
             ->assertJsonPath('application.has_status_update', false)
             ->assertJsonPath('application.status_updated_at', null)
@@ -140,21 +140,21 @@ class JobSeekerApplicationStatusTest extends TestCase
 
         $application = JobApplication::create([
             'job_vacancy_id' => $vacancy->id,
-            'user_id' => $owner->id,
+            'job_seeker_id' => $owner->id,
             'status' => JobApplication::STATUS_PROCESSING,
             'status_updated_at' => now(),
         ]);
 
         $this->actingAs($otherJobSeeker)
-            ->get(route('jobseeker.applications.show', $application->id))
+            ->get(route('jobseeker.applications.status.show', $application->id))
             ->assertForbidden();
 
         $this->actingAs($otherJobSeeker)
-            ->getJson(route('jobseeker.applications.show', $application->id))
+            ->getJson(route('jobseeker.applications.status.show', $application->id))
             ->assertForbidden();
 
         $this->actingAs($otherJobSeeker)
-            ->get(route('jobseeker.applications.index'))
+            ->get(route('jobseeker.applications.status.index'))
             ->assertOk()
             ->assertDontSee('Data Engineer');
     }
@@ -166,7 +166,7 @@ class JobSeekerApplicationStatusTest extends TestCase
 
         $application = new JobApplication([
             'job_vacancy_id' => $vacancy->id,
-            'user_id' => $jobSeeker->id,
+            'job_seeker_id' => $jobSeeker->id,
             'status' => JobApplication::STATUS_REJECTED,
             'status_updated_at' => now(),
             'candidate_note' => 'Terima kasih telah melamar.',
@@ -175,13 +175,13 @@ class JobSeekerApplicationStatusTest extends TestCase
         $application->save();
 
         $this->actingAs($jobSeeker)
-            ->get(route('jobseeker.applications.index'))
+            ->get(route('jobseeker.applications.status.index'))
             ->assertOk()
             ->assertDontSee('SKOR_HR_RAHASIA_42')
             ->assertDontSee('kandidat kurang pengalaman backend');
 
         $this->actingAs($jobSeeker)
-            ->get(route('jobseeker.applications.show', $application->id))
+            ->get(route('jobseeker.applications.status.show', $application->id))
             ->assertOk()
             ->assertSee('Terima kasih telah melamar.')
             ->assertDontSee('SKOR_HR_RAHASIA_42')
@@ -193,13 +193,13 @@ class JobSeekerApplicationStatusTest extends TestCase
             ->assertDontSee('SKOR_HR_RAHASIA_42');
 
         $jsonIndex = $this->actingAs($jobSeeker)
-            ->getJson(route('jobseeker.applications.index'))
+            ->getJson(route('jobseeker.applications.status.index'))
             ->assertOk();
         $this->assertStringNotContainsString('SKOR_HR_RAHASIA_42', $jsonIndex->getContent());
         $this->assertArrayNotHasKey('internal_notes', $jsonIndex->json('applications.0'));
 
         $jsonShow = $this->actingAs($jobSeeker)
-            ->getJson(route('jobseeker.applications.show', $application->id))
+            ->getJson(route('jobseeker.applications.status.show', $application->id))
             ->assertOk();
         $this->assertStringNotContainsString('SKOR_HR_RAHASIA_42', $jsonShow->getContent());
         $this->assertArrayNotHasKey('internal_notes', $jsonShow->json('application'));
@@ -214,30 +214,30 @@ class JobSeekerApplicationStatusTest extends TestCase
 
         $application = JobApplication::create([
             'job_vacancy_id' => $vacancy->id,
-            'user_id' => $jobSeeker->id,
+            'job_seeker_id' => $jobSeeker->id,
             'status' => JobApplication::STATUS_SUBMITTED,
         ]);
 
-        $this->get(route('jobseeker.applications.index'))
+        $this->get(route('jobseeker.applications.status.index'))
             ->assertRedirect(route('login'));
 
-        $this->get(route('jobseeker.applications.show', $application->id))
+        $this->get(route('jobseeker.applications.status.show', $application->id))
             ->assertRedirect(route('login'));
 
         $this->actingAs($employer)
-            ->get(route('jobseeker.applications.index'))
+            ->get(route('jobseeker.applications.status.index'))
             ->assertForbidden();
 
         $this->actingAs($employer)
-            ->get(route('jobseeker.applications.show', $application->id))
+            ->get(route('jobseeker.applications.status.show', $application->id))
             ->assertForbidden();
 
         $this->actingAs($admin)
-            ->get(route('jobseeker.applications.index'))
+            ->get(route('jobseeker.applications.status.index'))
             ->assertForbidden();
 
         $this->actingAs($admin)
-            ->get(route('jobseeker.applications.show', $application->id))
+            ->get(route('jobseeker.applications.status.show', $application->id))
             ->assertForbidden();
     }
 }

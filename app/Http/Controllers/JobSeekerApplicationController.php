@@ -24,7 +24,7 @@ class JobSeekerApplicationController extends Controller
 
         $applications = JobApplication::query()
             ->select(JobApplication::CANDIDATE_COLUMNS)
-            ->where('user_id', $request->user()->id)
+            ->where('job_seeker_id', $request->user()->id)
             ->with([
                 'jobVacancy:id,employer_id,position,location,employment_type,work_arrangement',
                 'jobVacancy.employer:id,name',
@@ -61,7 +61,7 @@ class JobSeekerApplicationController extends Controller
             ])
             ->findOrFail($id);
 
-        if ((int) $application->user_id !== (int) $request->user()->id) {
+        if ((int) $application->job_seeker_id !== (int) $request->user()->id) {
             abort(403, 'Anda tidak memiliki akses ke lamaran ini.');
         }
 
@@ -100,7 +100,7 @@ class JobSeekerApplicationController extends Controller
                 ? null
                 : 'Lamaran terkirim, belum ada pembaruan dari perusahaan.',
             'candidate_note' => $application->candidate_note ?: null,
-            'applied_at' => $application->created_at?->toIso8601String(),
+            'applied_at' => ($application->submitted_at ?? $application->created_at)?->toIso8601String(),
             'vacancy' => [
                 'position' => $vacancy?->position ?? 'Lowongan',
                 'location' => $vacancy?->location,

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use DateTimeInterface;
 use Illuminate\Support\Str;
 
 class JobVacancy extends Model
@@ -66,6 +67,11 @@ class JobVacancy extends Model
         return $this->hasMany(VerificationDecision::class, 'job_vacancy_id')
             ->orderByDesc('decided_at')
             ->orderByDesc('id');
+    }
+
+    public function applications(): HasMany
+    {
+        return $this->hasMany(JobApplication::class, 'job_vacancy_id');
     }
 
     /**
@@ -152,6 +158,23 @@ class JobVacancy extends Model
         $this->published_at = $this->published_at ?? $now;
 
         return $this->save();
+    }
+
+    /** Record a rejection or revision request and its audit history. */
+    public function decideBy(User $admin, string $decision, string $note, DateTimeInterface $decidedAt): void
+    {
+        $this->status = $decision;
+        $this->decision_note = $note;
+        $this->reviewed_by = $admin->id;
+        $this->reviewed_at = $decidedAt;
+        $this->save();
+
+        $this->verificationDecisions()->create([
+            'admin_id' => $admin->id,
+            'decision' => $decision,
+            'note' => $note,
+            'decided_at' => $decidedAt,
+        ]);
     }
 
     /**

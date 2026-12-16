@@ -24,12 +24,26 @@
                     </div>
                     <p class="mt-2 text-sm break-words text-slate-600">{{ $vacancy->location ?: 'Lokasi belum diisi' }}</p>
                 </div>
-                @if ($vacancy->status === 'draft')
-                    <a href="{{ route('employer.drafts.edit', $vacancy->id) }}" class="inline-flex rounded-lg bg-[#0062E3] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Lanjutkan draft</a>
+                @if ($vacancy->status === \App\Models\JobVacancy::STATUS_DRAFT)
+                    <div class="flex flex-wrap items-center gap-3">
+                        <a href="{{ route('employer.drafts.edit', $vacancy->id) }}" class="inline-flex rounded-lg border border-blue-200 bg-white px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Lanjutkan draft</a>
+                        <form method="POST" action="{{ route('kelola-lowongan.submit', $vacancy->id) }}">
+                            @csrf
+                            <button type="submit" aria-describedby="vacancy-submission-hint" class="inline-flex cursor-pointer rounded-lg bg-[#0062E3] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Ajukan untuk verifikasi</button>
+                        </form>
+                    </div>
                 @elseif ($vacancy->status === \App\Models\JobVacancy::STATUS_NEEDS_REVISION)
                     <a href="{{ route('employer.drafts.edit', $vacancy->id) }}" class="inline-flex rounded-lg bg-[#0062E3] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Perbaiki pengajuan</a>
                 @endif
             </header>
+
+            @if ($vacancy->status === \App\Models\JobVacancy::STATUS_DRAFT)
+                <p id="vacancy-submission-hint" class="mb-6 text-sm text-slate-600">Setelah diajukan, lowongan masuk antrean Admin dan draft tidak dapat diedit.</p>
+            @endif
+
+            @if (session('vacancy_submission_status'))
+                <p class="mb-6 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900" role="status">{{ session('vacancy_submission_status') }}</p>
+            @endif
 
             @if ($vacancy->status === \App\Models\JobVacancy::STATUS_NEEDS_REVISION)
                 <section class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950 sm:p-6" role="status" aria-labelledby="revision-feedback-heading">

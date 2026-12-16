@@ -5,6 +5,7 @@
     $navigation = [
         ['hero', 'Beranda', 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z'],
         ['lowongan-terbaru', 'Cari Lowongan', 'M4 7h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm4 0V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 13h18m-9 0v2'],
+        ['jobseeker.applications.index', 'Lamaran Saya', 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 5h6M9 12h6M9 16h4'],
         ['jobseeker.pesan', 'Pesan', 'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Zm2 5h10m-10 4h6'],
         ['jobseeker.notifikasi', 'Notifikasi', 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12a2 2 0 0 0 4 0'],
         ['tentang-kami', 'Tentang Kami', 'M12 11v5m0-8h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
@@ -45,7 +46,14 @@
             <nav class="site-desktop-nav relative hidden h-full items-stretch justify-center gap-1 {{ $expandedNav ? 'lg:flex' : 'md:flex' }} xl:gap-2" aria-label="Navigasi Utama">
                 <span class="site-nav-indicator" aria-hidden="true"></span>
                 @foreach ($navigation as [$section, $label, $icon])
-                    @if (!str_starts_with($section, 'jobseeker.'))
+                    @if ($section === 'lowongan-terbaru')
+                        <a href="{{ route('vacancies.search') }}"
+                           @if (request()->routeIs('vacancies.*')) aria-current="page" @endif
+                           class="{{ $navItem }} {{ $navLink }} aria-[current=page]:border-[#0062E3] aria-[current=page]:text-[#0062E3] flex md:min-w-24 {{ $expandedNav ? 'lg:min-w-20 xl:min-w-28' : 'lg:min-w-28' }}">
+                            @include('partials.navbar-icon', ['path' => $icon])
+                            {{ $label }}
+                        </a>
+                    @elseif (!str_starts_with($section, 'jobseeker.'))
                         <a href="{{ $home }}#{{ $section }}" data-nav-section="{{ $section }}"
                            @if ($onHome && $section === 'hero') aria-current="location" @endif
                            class="{{ $navItem }} {{ $navLink }} flex md:min-w-24 {{ $expandedNav ? 'lg:min-w-20 xl:min-w-28' : 'lg:min-w-28' }} {{ $expandedNav && $section === 'tentang-kami' ? 'lg:hidden' : '' }}">
@@ -80,7 +88,7 @@
                 @endif
             </nav>
 
-            {{-- ===== Tombol Masuk & Daftar (Desktop) ===== --}}
+            {{-- ===== Tombol Masuk (Desktop) ===== --}}
             <div class="hidden h-full items-center justify-self-end gap-2 {{ $expandedNav ? 'lg:flex' : 'md:flex' }} lg:gap-3 {{ $expandedNav ? 'lg:border-l lg:border-slate-200 lg:pl-3' : '' }}">
                 @auth
                     @include('partials.navbar-account', ['desktop' => true, 'logoutInMore' => $expandedNav])
@@ -94,18 +102,11 @@
                         </a>
                     @endif
                 @else
-                <button type="button"
-                        aria-haspopup="dialog"
-                        aria-controls="login-role-dialog"
-                        onclick="openLoginRoleDialog(this)"
-                        class="inline-flex items-center justify-center px-5 py-2 text-sm font-semibold text-[#0062E3] bg-white border border-[#0062E3] rounded-lg hover:bg-blue-50 active:scale-95 transition cursor-pointer">
+                <a href="{{ route('login') }}"
+                        class="inline-flex items-center justify-center px-5 py-2 text-sm font-semibold text-white bg-[#0062E3] rounded-lg hover:bg-blue-700 active:scale-95 transition cursor-pointer">
                     Masuk
-                </button>
-                <button type="button"
-                        onclick="openAuthModal('daftar')"
-                        class="inline-flex items-center justify-center px-5 py-2 text-sm font-semibold text-white bg-[#0062E3] rounded-lg hover:bg-blue-700 active:scale-95 shadow-sm transition cursor-pointer">
-                    Daftar
-                </button>
+                </a>
+                <button type="button" onclick="openAuthModal('daftar')" class="inline-flex items-center justify-center px-5 py-2 text-sm font-semibold text-[#0062E3] bg-white border border-[#0062E3] rounded-lg hover:bg-blue-50 active:scale-95 transition cursor-pointer">Daftar</button>
                 @endauth
             </div>
 
@@ -139,9 +140,10 @@
                class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 aria-[current=location]:bg-blue-50 aria-[current=location]:font-semibold aria-[current=location]:text-[#0062E3]">
                 Beranda
             </a>
-            <a href="{{ $home }}#lowongan-terbaru" data-nav-section="lowongan-terbaru"
+            <a href="{{ route('vacancies.search') }}"
+               @if (request()->routeIs('vacancies.*')) aria-current="page" @endif
                onclick="closeMobileMenu()"
-               class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 aria-[current=location]:bg-blue-50 aria-[current=location]:font-semibold aria-[current=location]:text-[#0062E3]">
+               class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 aria-[current=page]:bg-blue-50 aria-[current=page]:font-semibold aria-[current=page]:text-[#0062E3]">
                 Cari Lowongan
             </a>
             <a href="{{ $home }}#tentang-kami" data-nav-section="tentang-kami"
@@ -161,18 +163,11 @@
                 @auth
                     @include('partials.navbar-account')
                 @else
-                <button type="button"
-                        aria-haspopup="dialog"
-                        aria-controls="login-role-dialog"
-                        onclick="closeMobileMenu(); openLoginRoleDialog(document.getElementById('btn-mobile-menu'))"
-                        class="w-full text-center px-4 py-3 border border-[#0062E3] text-sm font-semibold rounded-xl text-[#0062E3] hover:bg-blue-50 cursor-pointer transition">
-                    Masuk
-                </button>
-                <button type="button"
-                        onclick="closeMobileMenu(); openAuthModal('daftar')"
+                <a href="{{ route('login') }}"
                         class="w-full text-center px-4 py-3 bg-[#0062E3] text-sm font-semibold rounded-xl text-white hover:bg-blue-700 cursor-pointer transition">
-                    Daftar
-                </button>
+                    Masuk
+                </a>
+                <button type="button" onclick="closeMobileMenu(); openAuthModal('daftar')" class="w-full text-center px-4 py-3 border border-[#0062E3] text-sm font-semibold rounded-xl text-[#0062E3] hover:bg-blue-50 cursor-pointer transition">Daftar</button>
                 @endauth
             </div>
         </div>

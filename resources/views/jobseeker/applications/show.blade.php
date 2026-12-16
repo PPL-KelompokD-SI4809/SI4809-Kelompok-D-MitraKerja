@@ -13,7 +13,7 @@
 <div class="min-h-full bg-[#F3F6FB] text-[#0B1A30]">
     <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div class="mb-5">
-            <a href="{{ route('jobseeker.applications.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B5FD8] hover:underline">
+            <a href="{{ route('jobseeker.applications.status.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B5FD8] hover:underline">
                 <span aria-hidden="true">&larr;</span>
                 Kembali ke daftar lamaran
             </a>
@@ -29,7 +29,7 @@
                         <p class="mt-0.5 text-sm text-slate-500">{{ $vacancy->location }}</p>
                     @endif
                 </div>
-                <span class="inline-flex items-center rounded-full border px-3.5 py-1.5 text-sm font-semibold {{ $meta['badge'] }}">
+                <span class="inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold {{ $meta['badge_class'] }}">
                     {{ $meta['label'] }}
                 </span>
             </div>
@@ -54,7 +54,7 @@
                 <div class="rounded-xl border border-[#E4EDF9] bg-[#FAFCFF] p-4">
                     <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tanggal Lamaran Dikirim</dt>
                     <dd class="mt-1.5 text-sm font-medium text-[#0B1A30]">
-                        {{ $application->created_at?->timezone(config('app.timezone'))->format('d M Y, H:i') ?? '-' }}
+                        {{ ($application->submitted_at ?? $application->created_at)?->timezone(config('app.timezone'))->format('d M Y, H:i') ?? '-' }}
                     </dd>
                 </div>
 

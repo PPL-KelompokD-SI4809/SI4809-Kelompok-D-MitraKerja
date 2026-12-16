@@ -6,6 +6,7 @@ namespace App\Models;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -56,6 +57,18 @@ class User extends Authenticatable
         ];
     }
 
+    /** Create an account from validated registration attributes. */
+    public static function register(array $attributes): self
+    {
+        return static::query()->create($attributes);
+    }
+
+    /** Apply validated profile attributes to this account. */
+    public function updateProfile(array $attributes): bool
+    {
+        return $this->update($attributes);
+    }
+
     /**
      * Get the backing UserRole enum instance, if valid.
      */
@@ -96,5 +109,10 @@ class User extends Authenticatable
     public function jobSeekerProfileDetail(): HasOne
     {
         return $this->hasOne(JobSeekerProfileDetail::class);
+    }
+
+    public function jobApplications(): HasMany
+    {
+        return $this->hasMany(JobApplication::class, 'job_seeker_id');
     }
 }
