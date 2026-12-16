@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateJobSeekerProfileRequest;
+use App\Models\JobApplication;
 use App\Models\JobSeekerProfileDetail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,9 +23,27 @@ class ProfileController extends Controller
     {
         $profile = $this->jobSeekerProfile($request);
         $cvPath = $profile['details']?->cv_path;
+        $applicationsAvailable = Schema::hasTable('job_applications');
+        $applications = $applicationsAvailable
+            ? JobApplication::query()
+                ->select(JobApplication::CANDIDATE_COLUMNS)
+                ->where('user_id', $request->user()->id)
+                ->with([
+                    'jobVacancy:id,employer_id,position,location',
+                    'jobVacancy.employer:id,name',
+                    'jobVacancy.employer.companyProfile:id,user_id,company_name',
+                ])
+                ->orderByRaw('status_updated_at IS NULL ASC')
+                ->latest('status_updated_at')
+                ->latest('id')
+                ->take(5)
+                ->get()
+            : collect();
 
         return view('dashboard.job-seeker', $profile + [
             'hasCv' => $cvPath && Storage::disk('local')->exists($cvPath),
+            'applicationsAvailable' => $applicationsAvailable,
+            'applications' => $applications,
         ]);
     }
 

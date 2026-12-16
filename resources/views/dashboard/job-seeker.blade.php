@@ -39,6 +39,49 @@
                 </div>
             </section>
 
+            @if ($applicationsAvailable ?? false)
+                <section class="{{ $panel }} p-5 sm:p-7" aria-labelledby="application-status-heading">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 id="application-status-heading" class="text-xl font-bold tracking-tight">Status Lamaran Saya</h2>
+                        <a href="{{ route('jobseeker.applications.index') }}" class="text-sm font-semibold text-[#0055C8] hover:underline">Lihat semua</a>
+                    </div>
+
+                    @if ($applications->isEmpty())
+                        <p class="mt-3 text-sm text-slate-600">Belum ada lamaran yang dikirim.</p>
+                    @else
+                        <ul class="mt-3 divide-y divide-[#E4EDF9]">
+                            @foreach ($applications as $application)
+                                @php
+                                    $meta = $application->statusMeta();
+                                    $vacancy = $application->jobVacancy;
+                                    $companyName = $vacancy?->employer?->companyProfile?->company_name
+                                        ?? $vacancy?->employer?->name
+                                        ?? 'Perusahaan';
+                                @endphp
+                                <li class="flex flex-col gap-2 py-3.5 first:pt-1 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                                    <div class="min-w-0">
+                                        <a href="{{ route('jobseeker.applications.show', $application->id) }}" class="font-bold text-[#0B1A30] hover:text-[#0055C8] hover:underline">
+                                            {{ $vacancy?->position ?? 'Lowongan' }}
+                                        </a>
+                                        <p class="text-sm text-slate-600">{{ $companyName }}</p>
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            @if ($application->hasStatusUpdate())
+                                                Diperbarui {{ $application->status_updated_at->timezone(config('app.timezone'))->format('d M Y, H:i') }}
+                                            @else
+                                                Lamaran terkirim, belum ada pembaruan dari perusahaan.
+                                            @endif
+                                        </p>
+                                    </div>
+                                    <span class="inline-flex w-fit shrink-0 items-center rounded-full border px-3 py-1 text-xs font-semibold {{ $meta['badge'] }}">
+                                        {{ $meta['label'] }}
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </section>
+            @endif
+
             @if ($missingCv)
                 <section class="{{ $panel }} p-5 sm:p-7" aria-labelledby="next-step">
                     <h2 id="next-step" class="text-xl font-bold tracking-tight">Disarankan untuk Anda</h2>
