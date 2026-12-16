@@ -3,16 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
-use App\Models\User;
-use Illuminate\Database\QueryException;
+use App\Http\Controllers\Concerns\HandlesRoleRegistration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class JobSeekerRegistrationController extends Controller
 {
+    use HandlesRoleRegistration;
+
     /**
      * Display the public registration form for job seekers.
      */
@@ -29,6 +28,21 @@ class JobSeekerRegistrationController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+
+        return $this->handleRoleRegistration(
+            $request,
+            ['job_seeker', 'jobseeker', 'pencari_kerja', 'pencari-kerja'],
+            [
+                'role' => UserRole::JOB_SEEKER,
+                'redirectRoute' => 'jobseeker.register',
+                'nameRequiredMessage' => 'Nama lengkap wajib diisi.',
+                'invalidRoleMessage' => 'Peran yang dipilih tidak valid untuk pendaftaran pencari kerja.',
+                'successMessage' => 'Akun pencari kerja berhasil dibuat. Silakan masuk dengan akun Anda.',
+                'unavailableMessage' => 'Pendaftaran belum dapat diproses karena penyimpanan akun dan peran pencari kerja belum tersedia. Silakan hubungi pengelola aplikasi.',
+                'requireMissingRole' => true,
+            ]
+        );
+
         // Explicitly check and reject privileged or unwhitelisted roles from form tampering
         if ($request->has('role')) {
             $rawRole = (string) $request->input('role');
@@ -94,5 +108,6 @@ class JobSeekerRegistrationController extends Controller
             ->withErrors([
                 'registration' => 'Pendaftaran belum dapat diproses karena penyimpanan akun dan peran pencari kerja belum tersedia. Silakan hubungi pengelola aplikasi.',
             ]);
+
     }
 }

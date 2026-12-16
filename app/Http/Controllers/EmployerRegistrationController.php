@@ -3,16 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
-use App\Models\User;
-use Illuminate\Database\QueryException;
+use App\Http\Controllers\Concerns\HandlesRoleRegistration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class EmployerRegistrationController extends Controller
 {
+    use HandlesRoleRegistration;
+
     /**
      * Display the public registration form for employers / companies.
      */
@@ -29,6 +28,19 @@ class EmployerRegistrationController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        return $this->handleRoleRegistration(
+            $request,
+            ['employer', 'perusahaan', 'pemberi_kerja', 'pemberi-kerja'],
+            [
+                'role' => UserRole::EMPLOYER,
+                'redirectRoute' => 'employer.register',
+                'nameRequiredMessage' => 'Nama perusahaan / penanggung jawab wajib diisi.',
+                'invalidRoleMessage' => 'Peran yang dipilih tidak valid untuk pendaftaran perusahaan.',
+                'successMessage' => 'Akun perusahaan berhasil dibuat. Silakan masuk saat fitur autentikasi tersedia.',
+                'unavailableMessage' => 'Pendaftaran belum dapat diproses karena penyimpanan akun dan peran perusahaan belum tersedia. Silakan hubungi pengelola aplikasi.',
+            ]
+        );
+
         // Explicitly check and reject privileged or unwhitelisted roles from form tampering
         if ($request->has('role')) {
             $rawRole = (string) $request->input('role');
@@ -97,5 +109,6 @@ class EmployerRegistrationController extends Controller
             ->withErrors([
                 'registration' => 'Pendaftaran belum dapat diproses karena penyimpanan akun dan peran perusahaan belum tersedia. Silakan hubungi pengelola aplikasi.',
             ]);
+
     }
 }
