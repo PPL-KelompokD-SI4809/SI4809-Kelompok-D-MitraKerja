@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Concerns;
+namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
 use App\Models\User;
@@ -9,15 +9,26 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
-trait HandlesRoleRegistration
+abstract class PublicRoleRegistrationController extends Controller
 {
     /**
-     * Validate public registration input, enforce the server-assigned role,
-     * and persist the new user account safely.
+     * Return the Blade view name for this public registration form.
+     */
+    abstract protected function registrationView(): string;
+
+    /**
+     * Return allowed role aliases if a role field is sent in the request.
      *
-     * @param  list<string>  $allowedRoleAliases
-     * @param  array{
+     * @return list<string>
+     */
+    abstract protected function allowedRoleAliases(): array;
+
+    /**
+     * Return role-specific registration configuration.
+     *
+     * @return array{
      *     role: UserRole,
      *     redirectRoute: string,
      *     nameRequiredMessage: string,
@@ -25,10 +36,26 @@ trait HandlesRoleRegistration
      *     successMessage: string,
      *     unavailableMessage: string,
      *     requireMissingRole?: bool,
-     * }  $config
+     * }
      */
-    protected function handleRoleRegistration(Request $request, array $allowedRoleAliases, array $config): RedirectResponse
+    abstract protected function registrationConfig(): array;
+
+    /**
+     * Display the public registration form.
+     */
+    public function create(): View
     {
+        return view($this->registrationView());
+    }
+
+    /**
+     * Validate public registration input, enforce the server-assigned role,
+     * and persist the new user account safely.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $config = $this->registrationConfig();
+
         if ($request->has('role')) {
             $normalizedRole = strtolower(trim((string) $request->input('role')));
 
@@ -38,7 +65,7 @@ trait HandlesRoleRegistration
                     ->withErrors(['role' => 'Pendaftaran peran Admin tidak diizinkan melalui form publik.']);
             }
 
-            if (! in_array($normalizedRole, $allowedRoleAliases, true)) {
+            if (! in_array($normalizedRole, $this->allowedRoleAliases(), true)) {
                 return back()
                     ->withInput($request->except('password', 'password_confirmation'))
                     ->withErrors(['role' => $config['invalidRoleMessage']]);
@@ -79,7 +106,7 @@ trait HandlesRoleRegistration
                 ['email.unique' => 'Alamat email tersebut sudah terdaftar.']
             )->validate();
 
-            User::query()->create([
+            User::register([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => $validated['password'],
