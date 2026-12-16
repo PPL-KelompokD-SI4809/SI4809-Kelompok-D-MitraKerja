@@ -10,8 +10,10 @@ use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CompanyRegistrationController;
 use App\Http\Controllers\EmployerVacancyController;
 use App\Http\Controllers\JobApplicationController;
+use App\Http\Controllers\JobSeekerApplicationController;
 use App\Http\Controllers\JobSeekerProfileDetailController;
 use App\Http\Controllers\JobSeekerRegistrationController;
+use App\Http\Controllers\JobVacancyDraftApiController;
 use App\Http\Controllers\JobVacancyDraftController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
@@ -116,6 +118,12 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/dashboard/pencari-kerja', [ProfileController::class, 'dashboardJobSeeker'])
             ->name('dashboard.job_seeker');
 
+        Route::get('/dashboard/pencari-kerja/lamaran', [JobSeekerApplicationController::class, 'index'])
+            ->name('jobseeker.applications.status.index');
+        Route::get('/dashboard/pencari-kerja/lamaran/{id}', [JobSeekerApplicationController::class, 'show'])
+            ->whereNumber('id')
+            ->name('jobseeker.applications.status.show');
+
         foreach ([
             'jaringan' => ['Jaringan Saya', 'Fitur koneksi antar pengguna belum tersedia.'],
             'pesan' => ['Pesan', 'Fitur percakapan dengan perekrut belum tersedia.'],
@@ -175,10 +183,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/dashboard/perusahaan/draft-lowongan/{id}/edit', [JobVacancyDraftController::class, 'edit'])->whereNumber('id')->name('employer.drafts.edit');
         Route::patch('/dashboard/perusahaan/draft-lowongan/{id}', [JobVacancyDraftController::class, 'updatePage'])->whereNumber('id')->name('employer.drafts.update');
         Route::delete('/dashboard/perusahaan/draft-lowongan/{id}', [JobVacancyDraftController::class, 'destroyPage'])->whereNumber('id')->name('employer.drafts.destroy');
-        Route::get('/lowongan/draft', [JobVacancyDraftController::class, 'index'])->name('vacancy.drafts.index');
-        Route::post('/lowongan/draft', [JobVacancyDraftController::class, 'store'])->name('vacancy.drafts.store');
-        Route::get('/lowongan/draft/{id}', [JobVacancyDraftController::class, 'show'])->whereNumber('id')->name('vacancy.drafts.show');
-        Route::patch('/lowongan/draft/{id}', [JobVacancyDraftController::class, 'update'])->whereNumber('id')->name('vacancy.drafts.update');
+        Route::get('/lowongan/draft', [JobVacancyDraftApiController::class, 'index'])->name('vacancy.drafts.index');
+        Route::post('/lowongan/draft', [JobVacancyDraftApiController::class, 'store'])->name('vacancy.drafts.store');
+        Route::get('/lowongan/draft/{id}', [JobVacancyDraftApiController::class, 'show'])->whereNumber('id')->name('vacancy.drafts.show');
+        Route::patch('/lowongan/draft/{id}', [JobVacancyDraftApiController::class, 'update'])->whereNumber('id')->name('vacancy.drafts.update');
 
         Route::get('/dashboard/perusahaan', function () {
             return view('dashboard.employer');

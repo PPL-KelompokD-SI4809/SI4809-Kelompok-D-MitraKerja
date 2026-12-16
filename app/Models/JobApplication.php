@@ -13,22 +13,50 @@ class JobApplication extends Model
 
     public const STATUS_PROCESSED = ApplicationStatus::PROCESSED->value;
 
+    public const STATUS_PROCESSING = ApplicationStatus::PROCESSED->value;
+
     public const STATUS_INTERVIEW = ApplicationStatus::INTERVIEW->value;
 
     public const STATUS_ACCEPTED = ApplicationStatus::ACCEPTED->value;
 
     public const STATUS_REJECTED = ApplicationStatus::REJECTED->value;
 
+    /**
+     * Columns safe to select when presenting application status to the candidate.
+     * Excludes internal_notes so internal company notes are never fetched for candidate views.
+     *
+     * @var list<string>
+     */
+    public const CANDIDATE_COLUMNS = [
+        'id',
+        'job_vacancy_id',
+        'job_seeker_id',
+        'status',
+        'status_updated_at',
+        'candidate_note',
+        'submitted_at',
+        'created_at',
+        'updated_at',
+    ];
+
     protected $fillable = [
         'job_vacancy_id',
         'job_seeker_id',
         'cover_letter',
+        'status',
+        'status_updated_at',
+        'candidate_note',
+    ];
+
+    protected $hidden = [
+        'internal_notes',
     ];
 
     protected function casts(): array
     {
         return [
             'submitted_at' => 'datetime',
+            'status_updated_at' => 'datetime',
         ];
     }
 
@@ -67,6 +95,11 @@ class JobApplication extends Model
     public function statusEnum(): ?ApplicationStatus
     {
         return is_string($this->status) ? ApplicationStatus::tryFrom($this->status) : null;
+    }
+
+    public function hasStatusUpdate(): bool
+    {
+        return $this->status_updated_at !== null;
     }
 
     /**
