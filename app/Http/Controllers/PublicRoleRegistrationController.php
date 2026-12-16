@@ -106,7 +106,7 @@ abstract class PublicRoleRegistrationController extends Controller
                 ['email.unique' => 'Alamat email tersebut sudah terdaftar.']
             )->validate();
 
-            User::query()->create([
+            User::register([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => $validated['password'],

@@ -26,18 +26,7 @@ class JobApplicationController extends Controller
         $user = $request->user();
 
         try {
-            $application = DB::transaction(function () use ($user, $validated): JobApplication {
-                $application = new JobApplication([
-                    'job_vacancy_id' => (int) $validated['job_vacancy_id'],
-                    'job_seeker_id' => $user->id,
-                    'cover_letter' => $validated['cover_letter'] ?? null,
-                ]);
-                $application->status = JobApplication::STATUS_SUBMITTED;
-                $application->submitted_at = now();
-                $application->save();
-
-                return $application;
-            });
+            $application = DB::transaction(fn (): JobApplication => JobApplication::submitFor($user, $validated));
 
             $application->load(['jobVacancy.employer.companyProfile', 'jobSeeker']);
 

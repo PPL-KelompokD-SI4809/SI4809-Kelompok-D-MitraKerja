@@ -45,6 +45,15 @@ class JobApplication extends Model
         });
     }
 
+    /** Create an application for the supplied job seeker. */
+    public static function submitFor(User $jobSeeker, array $attributes): self
+    {
+        return $jobSeeker->jobApplications()->create([
+            'job_vacancy_id' => (int) $attributes['job_vacancy_id'],
+            'cover_letter' => $attributes['cover_letter'] ?? null,
+        ]);
+    }
+
     public function jobVacancy(): BelongsTo
     {
         return $this->belongsTo(JobVacancy::class, 'job_vacancy_id');
