@@ -59,7 +59,7 @@ class RegistrationController extends Controller
             'password.confirmed' => 'Konfirmasi kata sandi belum sama.',
         ]);
 
-        $user = User::query()->create([
+        $user = User::register([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'],

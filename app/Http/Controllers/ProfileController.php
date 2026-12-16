@@ -52,7 +52,7 @@ class ProfileController extends Controller
 
         try {
             DB::transaction(function () use ($request, $validated) {
-                $request->user()->update($validated);
+                $request->user()->updateProfile($validated);
             });
 
             if ($request->wantsJson()) {
