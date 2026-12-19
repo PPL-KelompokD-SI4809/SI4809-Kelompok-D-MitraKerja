@@ -34,9 +34,15 @@
             @endif
 
             <h2 class="text-xl font-semibold text-[#0B1A30]">{{ $keyword !== '' ? 'Hasil pencarian' : 'Lowongan tersedia' }}</h2>
-            <p class="mt-1 text-sm text-[#40547A]">{{ $vacancies->total() }} lowongan{{ $keyword !== '' ? ' untuk “'.$keyword.'”' : '' }}</p>
-            <div class="mt-5 space-y-3">
-                @forelse ($vacancies as $vacancy)
+            @if ($loadFailed)
+                <div class="mt-5 rounded-2xl border border-red-200 bg-white p-6 text-red-800" role="alert">
+                    <p>Daftar lowongan gagal dimuat. Coba lagi beberapa saat lagi.</p>
+                    <a href="{{ route('vacancies.search', $keyword !== '' ? ['q' => $keyword] : []) }}" class="mt-3 inline-flex font-semibold underline">Muat ulang</a>
+                </div>
+            @else
+                <p class="mt-1 text-sm text-[#40547A]">{{ $vacancies->total() }} lowongan{{ $keyword !== '' ? ' untuk “'.$keyword.'”' : '' }}</p>
+                <div class="mt-5 space-y-3">
+                    @forelse ($vacancies as $vacancy)
                     @php
                         $existingApplication = isset($appliedApplications) ? $appliedApplications->get($vacancy->id) : null;
                         $statusMeta = $existingApplication?->statusMeta();
@@ -94,7 +100,8 @@
                     </div>
                 @endforelse
             </div>
-            <div class="mt-6">{{ $vacancies->links() }}</div>
+                <div class="mt-6">{{ $vacancies->links() }}</div>
+            @endif
         </div>
     </div>
 </div>

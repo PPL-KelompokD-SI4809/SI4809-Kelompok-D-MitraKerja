@@ -1,6 +1,7 @@
 @php
     $onHome = request()->routeIs('home');
     $home = $onHome ? '' : route('home');
+    $jobSearch = route('vacancies.search');
     $expandedNav = auth()->user()?->isJobSeeker();
     $navigation = [
         ['hero', 'Beranda', 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z'],

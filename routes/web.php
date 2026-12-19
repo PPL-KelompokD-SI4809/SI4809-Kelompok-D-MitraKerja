@@ -147,9 +147,6 @@ Route::middleware(['auth'])->group(function () {
             ->name('jobseeker.profile.cv.delete');
 
         Route::get('/lowongan', function () {
-            $activeVacancies = JobVacancy::active()
-                ->latest('id')
-                ->get();
             $publishedVacancies = JobVacancy::published()
                 ->with('employer.companyProfile')
                 ->latest('published_at')
@@ -158,7 +155,7 @@ Route::middleware(['auth'])->group(function () {
 
             return response()->json([
                 'message' => 'Daftar lowongan untuk pencari kerja',
-                'data' => $activeVacancies,
+                'data' => $publishedVacancies,
                 'vacancies' => $publishedVacancies,
             ]);
         })->name('lowongan.index');
