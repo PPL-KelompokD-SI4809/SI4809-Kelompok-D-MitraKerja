@@ -97,6 +97,22 @@
             'deskripsi'  => 'Membantu pencatatan transaksi, penyusunan laporan, dan administrasi keuangan.',
         ],
     ];
+    // Data ilustrasi mengikuti bagian yang tersedia pada formulir draft lowongan.
+    $contohKualifikasi = [
+        1 => ['bidang' => 'Semua jurusan', 'pengalaman' => [['Administrasi perkantoran', 12]], 'wajib' => ['Microsoft Excel', 'Administrasi dokumen'], 'tambahan' => ['Pengarsipan digital'], 'bahasa' => ['Bahasa Indonesia — Fasih']],
+        2 => ['bidang' => 'Teknik Informatika atau Sistem Informasi', 'pengalaman' => [['Dukungan teknis', 12], ['Jaringan komputer', 12]], 'wajib' => ['Troubleshooting', 'Jaringan komputer'], 'tambahan' => ['Administrasi sistem'], 'bahasa' => ['Bahasa Indonesia — Fasih', 'Bahasa Inggris — Menengah']],
+        3 => ['bidang' => 'Semua jurusan', 'pengalaman' => [['Pemasaran', 0]], 'wajib' => ['Komunikasi', 'Pemasaran'], 'tambahan' => ['Pemasaran digital'], 'bahasa' => ['Bahasa Indonesia — Fasih']],
+        4 => ['bidang' => 'Semua jurusan', 'pengalaman' => [['Produksi', 0]], 'wajib' => ['Pengoperasian mesin', 'Keselamatan kerja'], 'tambahan' => ['Kontrol kualitas'], 'bahasa' => ['Bahasa Indonesia — Fasih']],
+        5 => ['bidang' => 'Desain Komunikasi Visual', 'pengalaman' => [['Desain grafis', 12]], 'wajib' => ['Desain visual', 'Adobe Illustrator'], 'tambahan' => ['Motion graphics'], 'bahasa' => ['Bahasa Indonesia — Fasih']],
+        6 => ['bidang' => 'Akuntansi', 'pengalaman' => [['Administrasi keuangan', 12]], 'wajib' => ['Pembukuan', 'Microsoft Excel'], 'tambahan' => ['Perpajakan'], 'bahasa' => ['Bahasa Indonesia — Fasih']],
+    ];
+    foreach ($lowonganList as &$contohLowongan) {
+        $contohLowongan['kualifikasi'] = $contohKualifikasi[$contohLowongan['id']];
+        $contohLowongan['kualifikasi']['pendidikan_minimal'] = [1 => 'Diploma', 2 => 'Diploma', 3 => 'SMA/SMK', 4 => 'SMA/SMK', 5 => 'Diploma', 6 => 'Diploma'][$contohLowongan['id']];
+        $contohLowongan['kualifikasi']['persyaratan'] = $contohLowongan['id'] === 2 ? 'Mampu bekerja sama dan memberikan dukungan kepada pengguna.' : '';
+        $contohLowongan['kualifikasi']['kualifikasi_lain'] = $contohLowongan['id'] === 2 ? 'Mampu menganalisis dan menyelesaikan masalah teknis.' : '';
+    }
+    unset($contohLowongan);
 @endphp
 
 
@@ -139,7 +155,8 @@
         </div>
 
         <div class="landing-hero-art" aria-hidden="true">
-            <img src="{{ asset('images/landing-career-portrait.webp') }}" width="1060" height="1002" alt="" fetchpriority="high">
+            <svg class="landing-hero-lines" viewBox="0 0 1200 450" fill="none" preserveAspectRatio="none" aria-hidden="true"><path d="M-1400 440C-700 440 -350 440 -100 410S210 235 360 170 690 25 1300 145 1700 230 2200 200"/><path d="M-1400 495C-700 495 -350 495 -100 465S240 285 400 215 735 70 1300 195 1700 280 2200 250"/><path d="M-1400 550C-700 550 -350 550 -100 520S280 335 440 260 780 120 1300 245 1700 330 2200 300"/></svg>
+            <img src="{{ asset('images/landing-career-team.png') }}" width="1536" height="1024" alt="" fetchpriority="high">
         </div>
     </div>
 </section>
@@ -238,8 +255,8 @@
             <p class="mt-1 text-sm text-[#40547A]">Tidak ada lowongan yang cocok dengan “<span id="empty-query-text"></span>”.</p>
         </div>
         <div class="mt-7 text-center sm:mt-9">
-            <button type="button" onclick="resetAllFilters()" aria-controls="job-filters"
-                    class="landing-button landing-button-outline">Lihat Semua Lowongan</button>
+            <a href="{{ route('vacancies.search') }}"
+               class="landing-button landing-button-outline">Lihat Semua Lowongan</a>
         </div>
     </div>
 </section>
@@ -396,85 +413,32 @@
     </div>
 </section>
 
-<div id="job-modal"
-     class="hidden fixed inset-0 z-50 overflow-y-auto"
-     role="dialog"
-     aria-modal="true"
-     aria-labelledby="job-modal-title">
-
-    {{-- Backdrop --}}
-    <div class="fixed inset-0 bg-gray-900/55" onclick="closeJobModal()"></div>
-
-    <div class="relative min-h-full flex items-center justify-center p-4 sm:p-6">
-        <div class="landing-job-panel relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden">
-
-            {{-- Tombol Tutup --}}
-            <button type="button"
-                    onclick="closeJobModal()" aria-label="Tutup detail lowongan"
-                    class="absolute top-5 right-5 p-2 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition cursor-pointer z-10">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-            </button>
-
-            <div class="p-6 sm:p-8">
-                {{-- Header --}}
-                <div class="flex items-start gap-4 mb-6 pr-8">
-                    <div class="w-14 h-14 rounded-2xl bg-white border border-gray-100 p-1 flex-shrink-0 shadow-sm flex items-center justify-center">
-                        <img id="modal-company-logo" src="" alt="" class="w-full h-full object-contain">
-                    </div>
-                    <div class="min-w-0 flex-grow">
-                        <div class="flex items-center gap-2 flex-wrap mb-1">
-                            <h4 id="modal-company-name" class="text-sm font-bold text-gray-700"></h4>
-                            <span class="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-[#0055DF]">Contoh lowongan</span>
-                        </div>
-                        <h3 id="job-modal-title" class="text-xl sm:text-2xl font-extrabold text-[#0B1A30] leading-tight"></h3>
-                        <div class="flex flex-wrap items-center gap-3 text-xs text-gray-500 mt-2">
-                            <span id="modal-job-location" class="flex items-center gap-1"></span>
-                            <span id="modal-job-salary" class="font-semibold text-[#0062E3]"></span>
-                        </div>
-                    </div>
+<div id="job-modal" class="hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="job-modal-title">
+    <div class="absolute inset-0 bg-slate-900/60" onclick="closeJobModal()"></div>
+    <div class="relative flex h-full items-center justify-center p-3 sm:p-6 pointer-events-none">
+        <div class="landing-job-panel job-detail-panel pointer-events-auto">
+            <header class="job-detail-header">
+                <button type="button" onclick="closeJobModal()" aria-label="Tutup detail lowongan" class="job-detail-close"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                <div class="job-detail-company">
+                    <div class="job-detail-logo"><img id="modal-company-logo" src="" alt=""></div>
+                    <div><span class="job-detail-example">CONTOH LOWONGAN</span><p id="modal-company-name" class="job-detail-company-name"></p></div>
                 </div>
-
-                {{-- Badges --}}
-                <div class="flex flex-wrap items-center gap-2 py-3.5 border-y border-gray-100 mb-6">
-                    <span id="modal-badge-tipe" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[#EBF3FF] text-[#0062E3]"></span>
-                    <span id="modal-badge-sistem" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[#EBF3FF] text-[#0062E3]"></span>
-                </div>
-
-                {{-- Konten --}}
-                <div class="space-y-5 mb-8">
-                    <div>
-                        <h4 class="text-sm font-bold text-gray-900 mb-2">Deskripsi Pekerjaan</h4>
-                        <p id="modal-job-description" class="text-sm text-gray-600 leading-relaxed"></p>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50/80 p-4 rounded-2xl border border-gray-100">
-                        <div>
-                            <span class="text-xs text-gray-400 font-medium block mb-0.5">Pendidikan Minimal</span>
-                            <span id="modal-job-education" class="text-sm font-bold text-gray-800"></span>
-                        </div>
-                        <div>
-                            <span class="text-xs text-gray-400 font-medium block mb-0.5">Pengalaman Kerja</span>
-                            <span id="modal-job-experience" class="text-sm font-bold text-gray-800"></span>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Aksi --}}
-                <div class="flex flex-col sm:flex-row items-center gap-3 pt-5 border-t border-gray-100">
-                    <button type="button"
-                            id="btn-save-job"
-                            onclick="toggleSaveJob()"
-                            class="w-full sm:w-auto px-5 py-3 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-semibold transition cursor-pointer">
-                        Simpan Lowongan
-                    </button>
-                    <button type="button"
-                            onclick="applyJob()"
-                            class="w-full sm:w-auto flex-1 px-8 py-3 rounded-xl bg-[#0062E3] hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition active:scale-95 cursor-pointer">
-                        Lamar Sekarang
-                    </button>
-                </div>
+                <h3 id="job-modal-title" class="job-detail-title"></h3>
+                <div class="job-detail-meta"><span id="modal-job-location"></span><span id="modal-badge-tipe"></span><span id="modal-badge-sistem"></span></div>
+            </header>
+            <div class="job-detail-content">
+                <div class="job-detail-salary"><span>Estimasi gaji</span><strong id="modal-job-salary"></strong></div>
+                <section class="job-detail-section"><h4>Deskripsi pekerjaan</h4><p id="modal-job-description"></p></section>
+                <section class="job-detail-section"><h4>Pengalaman kerja</h4><div id="modal-job-experience" class="job-detail-experiences"></div></section>
+                <section class="job-detail-section"><h4>Pendidikan</h4><div class="job-detail-education"><div><span>Pendidikan minimal</span><strong id="modal-job-education"></strong></div><div><span>Bidang pendidikan</span><strong id="modal-education-field"></strong></div></div></section>
+                <section class="job-detail-section"><h4>Keterampilan dan bahasa</h4><div class="job-detail-skills"><div><span>Keterampilan wajib</span><div id="modal-required-skills" class="job-detail-tags"></div></div><div><span>Keterampilan nilai tambah</span><div id="modal-preferred-skills" class="job-detail-tags"></div></div><div><span>Bahasa</span><div id="modal-languages" class="job-detail-tags"></div></div></div></section>
+                <section id="modal-additional-section" class="job-detail-section" hidden><h4>Persyaratan tambahan</h4><div class="job-detail-skills"><div id="modal-requirements-wrap" hidden><span>Persyaratan lainnya</span><p id="modal-requirements"></p></div><div id="modal-qualifications-wrap" hidden><span>Kualifikasi lainnya</span><p id="modal-qualifications"></p></div></div></section>
+                <p class="job-detail-note">Informasi di atas merupakan contoh tampilan lowongan.</p>
             </div>
+            <footer class="job-detail-footer">
+                <button type="button" id="btn-save-job" onclick="toggleSaveJob()" class="job-detail-save">Simpan Lowongan</button>
+                <button type="button" onclick="applyJob()" class="job-detail-apply">Lamar Sekarang <span aria-hidden="true">&#8250;</span></button>
+            </footer>
         </div>
     </div>
 </div>
@@ -482,8 +446,6 @@
 {{-- ============================================================ --}}
 {{-- MODAL 2: DAFTAR                                               --}}
 {{-- ============================================================ --}}
-@include('partials.login-role-dialog')
-
 <div id="auth-modal"
      class="hidden fixed inset-0 z-50"
      role="dialog"
@@ -713,15 +675,34 @@ function openJobDetailModal(job, trigger) {
     document.getElementById('modal-badge-tipe').textContent   = job.tipe;
     document.getElementById('modal-badge-sistem').textContent = job.sistem;
     document.getElementById('modal-job-description').textContent = job.deskripsi;
-    document.getElementById('modal-job-education').textContent   = job.pendidikan;
-    document.getElementById('modal-job-experience').textContent  = job.pengalaman;
-
-    const locEl = document.getElementById('modal-job-location');
-    locEl.innerHTML = `
-        <svg class="w-3.5 h-3.5 text-gray-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
-        </svg>
-        <span>${job.lokasi}</span>`;
+    document.getElementById('modal-job-education').textContent = job.kualifikasi.pendidikan_minimal;
+    document.getElementById('modal-education-field').textContent = job.kualifikasi.bidang;
+    document.getElementById('modal-job-location').textContent = job.lokasi;
+    const experiences = document.getElementById('modal-job-experience');
+    experiences.replaceChildren();
+    job.kualifikasi.pengalaman.forEach(([field, months]) => {
+        const row = document.createElement('div');
+        const name = document.createElement('strong');
+        const duration = document.createElement('span');
+        name.textContent = field;
+        duration.textContent = months ? `Minimal ${months} bulan` : 'Tidak memerlukan pengalaman';
+        row.append(name, duration);
+        experiences.append(row);
+    });
+    [['modal-required-skills', 'wajib'], ['modal-preferred-skills', 'tambahan'], ['modal-languages', 'bahasa']].forEach(([id, key]) => {
+        const container = document.getElementById(id);
+        container.replaceChildren();
+        job.kualifikasi[key].forEach(value => {
+            const tag = document.createElement('span');
+            tag.textContent = value;
+            container.append(tag);
+        });
+    });
+    [['requirements', 'persyaratan'], ['qualifications', 'kualifikasi_lain']].forEach(([id, key]) => {
+        document.getElementById(`modal-${id}`).textContent = job.kualifikasi[key];
+        document.getElementById(`modal-${id}-wrap`).hidden = !job.kualifikasi[key];
+    });
+    document.getElementById('modal-additional-section').hidden = !job.kualifikasi.persyaratan && !job.kualifikasi.kualifikasi_lain;
 
     updateSaveButton();
     const modal = document.getElementById('job-modal');
@@ -756,10 +737,10 @@ function updateSaveButton() {
     if (!btn || !currentModalJob) return;
     if (savedJobIds.has(currentModalJob.id)) {
         btn.textContent = '★ Tersimpan';
-        btn.className   = 'w-full sm:w-auto px-5 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-sm font-semibold transition cursor-pointer';
+        btn.className = 'job-detail-save is-saved';
     } else {
         btn.textContent = 'Simpan Lowongan';
-        btn.className   = 'w-full sm:w-auto px-5 py-3 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-semibold transition cursor-pointer';
+        btn.className = 'job-detail-save';
     }
 }
 
@@ -826,27 +807,8 @@ function chooseEmployerAuth() {
 }
 
 // ===== Keyboard ESC =====
-const loginRoleDialog = document.getElementById('login-role-dialog');
-let loginRoleTrigger;
-
-function openLoginRoleDialog(trigger) {
-    loginRoleTrigger = trigger;
-    trigger.focus();
-    loginRoleDialog.showModal();
-    lockPageScroll();
-}
-
-loginRoleDialog.addEventListener('click', event => {
-    if (event.target === loginRoleDialog) loginRoleDialog.close();
-});
-
-loginRoleDialog.addEventListener('close', () => {
-    unlockPageScroll();
-    loginRoleTrigger?.focus();
-});
-
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !loginRoleDialog.open) {
+    if (e.key === 'Escape') {
         closeJobModal();
         closeAuthModal();
     }
