@@ -19,6 +19,8 @@ use Throwable;
 
 class ProfileController extends Controller
 {
+    private const PROFILE_UPDATED_MESSAGE = 'Profil berhasil diperbarui.';
+
     public function dashboardJobSeeker(Request $request): View
     {
         $profile = $this->jobSeekerProfile($request);
@@ -76,7 +78,7 @@ class ProfileController extends Controller
 
             if ($request->wantsJson()) {
                 return response()->json([
-                    'message' => 'Profil berhasil diperbarui.',
+                    'message' => self::PROFILE_UPDATED_MESSAGE,
                     'user' => [
                         'id' => $request->user()->id,
                         'name' => $request->user()->name,
@@ -87,7 +89,7 @@ class ProfileController extends Controller
             }
 
             return redirect()->route('jobseeker.profile.edit')
-                ->with('status', 'Profil berhasil diperbarui.');
+                ->with('status', self::PROFILE_UPDATED_MESSAGE);
         } catch (Throwable $e) {
             Log::error('Gagal memperbarui data diri pencari kerja: '.$e->getMessage(), [
                 'user_id' => $request->user()?->id,
@@ -153,7 +155,7 @@ class ProfileController extends Controller
         $user->update($validated);
 
         return response()->json([
-            'message' => 'Profil berhasil diperbarui.',
+            'message' => self::PROFILE_UPDATED_MESSAGE,
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,

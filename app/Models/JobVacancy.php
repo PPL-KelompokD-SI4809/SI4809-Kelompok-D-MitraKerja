@@ -85,6 +85,38 @@ class JobVacancy extends Model
         return $query->where('status', self::STATUS_APPROVED);
     }
 
+    /**
+     * @param  array{q?: ?string, location?: ?string, employment_type?: ?string, work_arrangement?: ?string}  $filters
+     */
+    public function scopeFiltered(Builder $query, array $filters): Builder
+    {
+        if (filled($filters['q'] ?? null)) {
+            $pattern = self::containsPattern($filters['q']);
+            $query->where(function (Builder $query) use ($pattern) {
+                $query->whereRaw("LOWER(position) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(description) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereHas('employer.companyProfile', fn ($company) => $company->whereRaw("LOWER(company_name) LIKE ? ESCAPE '!'", [$pattern]));
+            });
+        }
+
+        if (filled($filters['location'] ?? null)) {
+            $query->whereRaw("LOWER(location) LIKE ? ESCAPE '!'", [self::containsPattern($filters['location'])]);
+        }
+
+        foreach (['employment_type', 'work_arrangement'] as $field) {
+            if (filled($filters[$field] ?? null)) {
+                $query->where($field, $filters[$field]);
+            }
+        }
+
+        return $query;
+    }
+
+    private static function containsPattern(string $value): string
+    {
+        return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower(trim($value))).'%';
+    }
+
     public function isActive(): bool
     {
         return $this->status === self::STATUS_APPROVED;
