@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Enums\EmploymentType;
 use App\Enums\WorkArrangement;
 use App\Http\Requests\FilterVacanciesRequest;
+use App\Models\JobApplication;
 use App\Models\JobVacancy;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class VacancySearchController extends Controller
@@ -21,6 +23,16 @@ class VacancySearchController extends Controller
             ->paginate(12)
             ->appends($filters);
 
+        $appliedApplications = collect();
+        $user = $request->user();
+        if ($user?->isJobSeeker() && $vacancies->isNotEmpty()) {
+            $appliedApplications = JobApplication::query()
+                ->forJobSeeker($user)
+                ->whereIn('job_vacancy_id', $vacancies->pluck('id'))
+                ->get()
+                ->keyBy('job_vacancy_id');
+        }
+
         $locations = JobVacancy::active()
             ->where('location', '!=', '')
             ->distinct()
@@ -35,6 +47,30 @@ class VacancySearchController extends Controller
             'employmentTypes' => EmploymentType::values(),
             'workArrangements' => WorkArrangement::values(),
             'hasFilters' => $request->anyFilled(['location', 'employment_type', 'work_arrangement']),
+            'appliedApplications' => $appliedApplications,
+        ]);
+    }
+
+    public function show(Request $request, int $vacancy): View
+    {
+        $jobVacancy = JobVacancy::query()
+            ->with('employer.companyProfile')
+            ->findOrFail($vacancy);
+
+        abort_unless($jobVacancy->isActive(), 404);
+
+        $existingApplication = null;
+        $user = $request->user();
+        if ($user?->isJobSeeker()) {
+            $existingApplication = JobApplication::query()
+                ->forJobSeeker($user)
+                ->where('job_vacancy_id', $jobVacancy->id)
+                ->first();
+        }
+
+        return view('vacancies.show', [
+            'vacancy' => $jobVacancy,
+            'existingApplication' => $existingApplication,
         ]);
     }
 }

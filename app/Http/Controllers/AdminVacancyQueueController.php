@@ -170,21 +170,7 @@ class AdminVacancyQueueController extends Controller
         $decidedAt = now();
         $note = trim($validated['decision_note']);
 
-        DB::transaction(function () use ($request, $vacancy, $validated, $note, $decidedAt): void {
-            $vacancy->status = $validated['decision'];
-            $vacancy->decision_note = $note;
-            $vacancy->reviewed_by = $request->user()->id;
-            $vacancy->reviewed_at = $decidedAt;
-            $vacancy->save();
-
-            VerificationDecision::create([
-                'job_vacancy_id' => $vacancy->id,
-                'admin_id' => $request->user()->id,
-                'decision' => $validated['decision'],
-                'note' => $note,
-                'decided_at' => $decidedAt,
-            ]);
-        });
+        DB::transaction(fn () => $vacancy->decideBy($request->user(), $validated['decision'], $note, $decidedAt));
 
         $successMessage = $vacancy->status === JobVacancy::STATUS_REJECTED
             ? 'Pengajuan lowongan ditolak dan alasan telah disimpan.'

@@ -303,7 +303,7 @@ class JobApplicationStorageTest extends TestCase
         $jobSeeker = User::factory()->jobSeeker()->create();
         $vacancy = $this->createVacancy($employer, 'DevOps Engineer');
 
-        $this->artisan('migrate:rollback', ['--step' => 1]);
+        $this->artisan('migrate:rollback', ['--step' => 2]);
         $this->assertFalse(Schema::hasTable('job_applications'));
 
         $this->actingAs($jobSeeker)

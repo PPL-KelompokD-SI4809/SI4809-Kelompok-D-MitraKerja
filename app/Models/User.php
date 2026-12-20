@@ -57,6 +57,18 @@ class User extends Authenticatable
         ];
     }
 
+    /** Create an account from validated registration attributes. */
+    public static function register(array $attributes): self
+    {
+        return static::query()->create($attributes);
+    }
+
+    /** Apply validated profile attributes to this account. */
+    public function updateProfile(array $attributes): bool
+    {
+        return $this->update($attributes);
+    }
+
     /**
      * Get the backing UserRole enum instance, if valid.
      */

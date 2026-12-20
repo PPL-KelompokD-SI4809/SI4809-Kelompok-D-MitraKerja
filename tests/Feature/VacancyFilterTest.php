@@ -130,4 +130,30 @@ class VacancyFilterTest extends TestCase
         $this->actingAs(User::factory()->jobSeeker()->create())
             ->getJson(route('lowongan.index', $filters))->assertUnprocessable()->assertJsonValidationErrors(array_keys($filters));
     }
+
+    public function test_job_seeker_can_apply_from_filtered_results(): void
+    {
+        $vacancy = $this->vacancy('Analis Bandung');
+        $this->vacancy('Analis Jakarta', ['location' => 'Jakarta']);
+        $filters = ['q' => 'Analis', 'location' => 'Bandung', 'employment_type' => 'Penuh waktu'];
+        $searchUrl = route('vacancies.search', $filters);
+        $jobSeeker = User::factory()->jobSeeker()->create();
+
+        $this->actingAs($jobSeeker)->get($searchUrl)
+            ->assertOk()
+            ->assertSeeText('Analis Bandung')
+            ->assertDontSeeText('Analis Jakarta')
+            ->assertSee(route('vacancies.show', $vacancy->id), false)
+            ->assertSeeText('Lamar Sekarang');
+
+        $this->from($searchUrl)->post(route('jobseeker.vacancies.apply', $vacancy->id))
+            ->assertRedirect($searchUrl)
+            ->assertSessionHasNoErrors();
+
+        $this->get($searchUrl)
+            ->assertOk()
+            ->assertSeeText('Sudah Dilamar')
+            ->assertSee('value="Bandung"', false)
+            ->assertDontSeeText('Analis Jakarta');
+    }
 }
