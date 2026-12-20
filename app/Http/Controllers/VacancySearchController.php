@@ -7,12 +7,13 @@ use App\Enums\WorkArrangement;
 use App\Http\Requests\FilterVacanciesRequest;
 use App\Models\JobApplication;
 use App\Models\JobVacancy;
+use App\Services\VacancyMatcher;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class VacancySearchController extends Controller
 {
-    public function index(FilterVacanciesRequest $request): View
+    public function index(FilterVacanciesRequest $request, VacancyMatcher $matcher): View
     {
         $filters = $request->validated();
 
@@ -24,6 +25,7 @@ class VacancySearchController extends Controller
             ->appends($filters);
 
         $appliedApplications = collect();
+        $vacancyMatches = [];
         $user = $request->user();
         if ($user?->isJobSeeker() && $vacancies->isNotEmpty()) {
             $appliedApplications = JobApplication::query()
@@ -31,6 +33,16 @@ class VacancySearchController extends Controller
                 ->whereIn('job_vacancy_id', $vacancies->pluck('id'))
                 ->get()
                 ->keyBy('job_vacancy_id');
+
+            $publishedVacancies = $vacancies->getCollection()
+                ->filter(fn (JobVacancy $vacancy) => $vacancy->isPublished());
+
+            if ($publishedVacancies->isNotEmpty()) {
+                $profile = $user->jobSeekerProfileDetail;
+                foreach ($publishedVacancies as $vacancy) {
+                    $vacancyMatches[$vacancy->id] = $matcher->compare($profile, $vacancy);
+                }
+            }
         }
 
         $locations = JobVacancy::active()
@@ -48,10 +60,11 @@ class VacancySearchController extends Controller
             'workArrangements' => WorkArrangement::values(),
             'hasFilters' => $request->anyFilled(['location', 'employment_type', 'work_arrangement']),
             'appliedApplications' => $appliedApplications,
+            'vacancyMatches' => $vacancyMatches,
         ]);
     }
 
-    public function show(Request $request, int $vacancy): View
+    public function show(Request $request, int $vacancy, VacancyMatcher $matcher): View
     {
         $jobVacancy = JobVacancy::query()
             ->with('employer.companyProfile')
@@ -71,6 +84,9 @@ class VacancySearchController extends Controller
         return view('vacancies.show', [
             'vacancy' => $jobVacancy,
             'existingApplication' => $existingApplication,
+            'vacancyMatch' => $user?->isJobSeeker() && $jobVacancy->isPublished()
+                ? $matcher->compare($user->jobSeekerProfileDetail, $jobVacancy)
+                : null,
         ]);
     }
 }
