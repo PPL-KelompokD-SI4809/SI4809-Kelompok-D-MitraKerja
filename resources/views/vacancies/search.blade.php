@@ -86,7 +86,8 @@
                     @php
                         $existingApplication = isset($appliedApplications) ? $appliedApplications->get($vacancy->id) : null;
                         $statusMeta = $existingApplication?->statusMeta();
-                        $requiredMatch = $vacancyMatches[$vacancy->id]['required_skills'] ?? null;
+                        $match = $vacancyMatches[$vacancy->id] ?? null;
+                        $requiredMatch = $match['required_skills'] ?? null;
                     @endphp
                     <article class="break-words rounded-2xl border border-[#D9E5F7] bg-white p-5 sm:p-6">
                         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -105,6 +106,12 @@
                                     <p class="mt-3 text-sm font-semibold text-[#164B91]">
                                         {{ count($requiredMatch['matched']) }} dari {{ $requiredMatch['total'] }} keterampilan wajib tercantum di profilmu
                                     </p>
+                                @elseif ($match !== null && collect($match)->contains(fn ($group) => $group['matched'] !== null))
+                                    <a href="{{ route('vacancies.show', $vacancy->id) }}#vacancy-match-heading" class="mt-3 inline-block text-sm font-semibold text-[#164B91] hover:underline">
+                                        Lihat kecocokan dengan profilmu
+                                    </a>
+                                @elseif ($match !== null && collect($match)->contains(fn ($group) => $group['total'] > 0))
+                                    <p class="mt-3 text-sm text-[#40547A]">Kecocokan belum dapat dihitung dari profilmu.</p>
                                 @endif
                             </div>
                             <div class="flex shrink-0 flex-wrap items-center gap-2">
