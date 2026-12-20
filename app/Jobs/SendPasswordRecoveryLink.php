@@ -15,9 +15,7 @@ class SendPasswordRecoveryLink implements ShouldBeEncrypted, ShouldQueue
 
     public int $backoff = 60;
 
-    public function __construct(private string $email)
-    {
-    }
+    public function __construct(private string $email) {}
 
     public function handle(PasswordRecovery $recovery): void
     {

@@ -15,6 +15,7 @@ use App\Http\Controllers\JobSeekerProfileDetailController;
 use App\Http\Controllers\JobSeekerRegistrationController;
 use App\Http\Controllers\JobVacancyDraftApiController;
 use App\Http\Controllers\JobVacancyDraftController;
+use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\UserController;
@@ -40,6 +41,17 @@ Route::get('/masuk', [AuthenticatedSessionController::class, 'create'])->name('l
 
 Route::post('/masuk', [AuthenticatedSessionController::class, 'store'])
     ->middleware(['guest', 'throttle:5,1'])->name('login.store');
+
+Route::middleware('guest')->group(function () {
+    Route::view('/lupa-kata-sandi', 'auth.forgot-password')->name('password.request');
+    Route::post('/lupa-kata-sandi', [PasswordRecoveryController::class, 'send'])
+        ->middleware('throttle:5,1,password-recovery-request:')->name('password.email');
+    Route::get('/atur-ulang-kata-sandi/{token}', [PasswordRecoveryController::class, 'edit'])
+        ->middleware('throttle:20,1,password-recovery-link:')->name('password.reset');
+    Route::post('/atur-ulang-kata-sandi/{token}', [PasswordRecoveryController::class, 'update'])
+        ->middleware('throttle:5,1,password-recovery-update:')->name('password.update');
+});
+
 Route::get('/admin/masuk', [AdminSessionController::class, 'create'])->name('admin.login');
 Route::post('/admin/masuk', [AdminSessionController::class, 'store'])
     ->middleware(['guest', 'throttle:5,1'])->name('admin.login.store');
