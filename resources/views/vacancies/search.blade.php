@@ -86,6 +86,7 @@
                     @php
                         $existingApplication = isset($appliedApplications) ? $appliedApplications->get($vacancy->id) : null;
                         $statusMeta = $existingApplication?->statusMeta();
+                        $requiredMatch = $vacancyMatches[$vacancy->id]['required_skills'] ?? null;
                     @endphp
                     <article class="break-words rounded-2xl border border-[#D9E5F7] bg-white p-5 sm:p-6">
                         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -100,6 +101,11 @@
                                         <span class="rounded-lg bg-[#E8F2FF] px-3 py-1 font-medium text-[#164B91]">{{ $label }}</span>
                                     @endforeach
                                 </div>
+                                @if ($requiredMatch !== null && $requiredMatch['matched'] !== null)
+                                    <p class="mt-3 text-sm font-semibold text-[#164B91]">
+                                        {{ count($requiredMatch['matched']) }} dari {{ $requiredMatch['total'] }} keterampilan wajib tercantum di profilmu
+                                    </p>
+                                @endif
                             </div>
                             <div class="flex shrink-0 flex-wrap items-center gap-2">
                                 <a href="{{ route('vacancies.show', $vacancy->id) }}" class="inline-flex items-center rounded-xl border border-[#C9D9F1] bg-white px-4 py-2 text-sm font-semibold text-[#0B1A30] hover:bg-[#F5F9FF]">Lihat Detail</a>
