@@ -80,6 +80,10 @@
                 @endif
             </div>
 
+            @if ($vacancyMatch !== null)
+                @include('vacancies.match-details', ['match' => $vacancyMatch])
+            @endif
+
             <section class="mt-8 border-t border-[#E6EEF9] pt-6" aria-labelledby="apply-section-heading">
                 <h2 id="apply-section-heading" class="text-lg font-bold text-[#0B1A30]">Pengiriman Lamaran</h2>
 

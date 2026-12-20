@@ -64,7 +64,7 @@ class VacancySearchController extends Controller
         ]);
     }
 
-    public function show(Request $request, int $vacancy): View
+    public function show(Request $request, int $vacancy, VacancyMatcher $matcher): View
     {
         $jobVacancy = JobVacancy::query()
             ->with('employer.companyProfile')
@@ -84,6 +84,9 @@ class VacancySearchController extends Controller
         return view('vacancies.show', [
             'vacancy' => $jobVacancy,
             'existingApplication' => $existingApplication,
+            'vacancyMatch' => $user?->isJobSeeker() && $jobVacancy->isPublished()
+                ? $matcher->compare($user->jobSeekerProfileDetail, $jobVacancy)
+                : null,
         ]);
     }
 }
