@@ -149,10 +149,6 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/lowongan', function (FilterVacanciesRequest $request) {
             $filters = $request->validated();
-            $activeVacancies = JobVacancy::active()
-                ->filtered($filters)
-                ->latest('id')
-                ->get();
             $publishedVacancies = JobVacancy::published()
                 ->filtered($filters)
                 ->with('employer.companyProfile')
@@ -162,7 +158,7 @@ Route::middleware(['auth'])->group(function () {
 
             return response()->json([
                 'message' => 'Daftar lowongan untuk pencari kerja',
-                'data' => $activeVacancies,
+                'data' => $publishedVacancies,
                 'vacancies' => $publishedVacancies,
             ]);
         })->name('lowongan.index');
