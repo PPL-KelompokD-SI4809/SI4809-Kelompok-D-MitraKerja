@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EmploymentType;
+use App\Enums\WorkArrangement;
+use App\Http\Requests\FilterVacanciesRequest;
 use App\Models\JobApplication;
 use App\Models\JobVacancy;
+use App\Services\VacancyMatcher;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -12,28 +16,28 @@ use Illuminate\View\View;
 
 class VacancySearchController extends Controller
 {
-    public function index(Request $request): View|Response
+    public function index(FilterVacanciesRequest $request, VacancyMatcher $matcher): View|Response
     {
-        $validated = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
-        $keyword = trim($validated['q'] ?? '');
+        $filters = $request->validated();
+        $keyword = trim($filters['q'] ?? '');
         $appliedApplications = collect();
+        $vacancyMatches = [];
 
         try {
             $vacancies = JobVacancy::query()
                 ->published()
+                ->filtered($filters)
                 ->with('employer.companyProfile')
-                ->when($keyword !== '', function ($query) use ($keyword) {
-                    $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($keyword)).'%';
-                    $query->where(function ($query) use ($pattern) {
-                        $query->whereRaw("LOWER(position) LIKE ? ESCAPE '!'", [$pattern])
-                            ->orWhereRaw("LOWER(description) LIKE ? ESCAPE '!'", [$pattern])
-                            ->orWhereHas('employer.companyProfile', fn ($company) => $company->whereRaw("LOWER(company_name) LIKE ? ESCAPE '!'", [$pattern]));
-                    });
-                })
                 ->latest('published_at')
                 ->latest('id')
                 ->paginate(12)
-                ->withQueryString();
+                ->appends($filters);
+
+            $locations = JobVacancy::published()
+                ->where('location', '!=', '')
+                ->distinct()
+                ->orderBy('location')
+                ->pluck('location');
 
             $user = $request->user();
             if ($user?->isJobSeeker() && $vacancies->isNotEmpty()) {
@@ -42,6 +46,10 @@ class VacancySearchController extends Controller
                     ->whereIn('job_vacancy_id', $vacancies->pluck('id'))
                     ->get()
                     ->keyBy('job_vacancy_id');
+
+                foreach ($vacancies->getCollection() as $jobVacancy) {
+                    $vacancyMatches[$jobVacancy->id] = $matcher->compare($user->jobSeekerProfileDetail, $jobVacancy);
+                }
             }
         } catch (QueryException $exception) {
             Log::warning('Gagal memuat daftar lowongan terpublikasi.', [
@@ -52,7 +60,13 @@ class VacancySearchController extends Controller
             return response()->view('vacancies.search', [
                 'vacancies' => null,
                 'keyword' => $keyword,
+                'filters' => $filters,
+                'locations' => collect(),
+                'employmentTypes' => EmploymentType::values(),
+                'workArrangements' => WorkArrangement::values(),
+                'hasFilters' => $request->anyFilled(['location', 'employment_type', 'work_arrangement']),
                 'appliedApplications' => collect(),
+                'vacancyMatches' => [],
                 'loadFailed' => true,
             ], 503);
         }
@@ -60,12 +74,18 @@ class VacancySearchController extends Controller
         return view('vacancies.search', [
             'vacancies' => $vacancies,
             'keyword' => $keyword,
+            'filters' => $filters,
+            'locations' => $locations,
+            'employmentTypes' => EmploymentType::values(),
+            'workArrangements' => WorkArrangement::values(),
+            'hasFilters' => $request->anyFilled(['location', 'employment_type', 'work_arrangement']),
             'appliedApplications' => $appliedApplications,
+            'vacancyMatches' => $vacancyMatches,
             'loadFailed' => false,
         ]);
     }
 
-    public function show(Request $request, int $vacancy): View|Response
+    public function show(Request $request, int $vacancy, VacancyMatcher $matcher): View|Response
     {
         try {
             $jobVacancy = JobVacancy::query()
@@ -73,8 +93,8 @@ class VacancySearchController extends Controller
                 ->with('employer.companyProfile')
                 ->findOrFail($vacancy);
 
-            $existingApplication = null;
             $user = $request->user();
+            $existingApplication = null;
             if ($user?->isJobSeeker()) {
                 $existingApplication = JobApplication::query()
                     ->forJobSeeker($user)
@@ -93,6 +113,9 @@ class VacancySearchController extends Controller
         return view('vacancies.show', [
             'vacancy' => $jobVacancy,
             'existingApplication' => $existingApplication,
+            'vacancyMatch' => $user?->isJobSeeker() && $jobVacancy->isPublished()
+                ? $matcher->compare($user->jobSeekerProfileDetail, $jobVacancy)
+                : null,
         ]);
     }
 }
