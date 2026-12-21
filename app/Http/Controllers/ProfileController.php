@@ -25,7 +25,7 @@ class ProfileController extends Controller
     {
         $profile = $this->jobSeekerProfile($request);
         $cvPath = $profile['details']?->cv_path;
-        $applicationsAvailable = Schema::hasTable('job_applications');
+        $applicationsAvailable = Schema::hasColumns('job_applications', JobApplication::CANDIDATE_COLUMNS);
         $applications = $applicationsAvailable
             ? JobApplication::query()
                 ->select(JobApplication::CANDIDATE_COLUMNS)
