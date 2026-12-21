@@ -42,6 +42,22 @@ class JobSeekerProfileTest extends TestCase
             ->assertSee('type="file"', false);
     }
 
+    public function test_dashboard_stays_available_before_application_status_migration(): void
+    {
+        $user = User::factory()->jobSeeker()->create();
+
+        $this->actingAs($user)->get(route('dashboard.job_seeker'))
+            ->assertOk()
+            ->assertSee('Status Lamaran Saya');
+
+        Schema::table('job_applications', fn ($table) => $table->dropColumn(['status_updated_at', 'candidate_note']));
+
+        $this->get(route('dashboard.job_seeker'))
+            ->assertOk()
+            ->assertSee('Lengkapi Profil')
+            ->assertDontSee('Status Lamaran Saya');
+    }
+
     public function test_name_form_remains_available_before_detail_migration(): void
     {
         Schema::drop('job_seeker_profile_details');
