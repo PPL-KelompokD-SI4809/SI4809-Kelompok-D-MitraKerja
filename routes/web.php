@@ -21,14 +21,31 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\VacancySearchController;
 use App\Http\Requests\FilterVacanciesRequest;
 use App\Models\JobVacancy;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 // ============================================================
 // Route Publik (tanpa login)
 // ============================================================
 
 Route::get('/', function () {
-    return view('home');
+    $publishedVacancies = collect();
+
+    try {
+        if (Schema::hasTable('job_vacancies')) {
+            $publishedVacancies = JobVacancy::published()
+                ->with('employer.companyProfile')
+                ->latest('published_at')
+                ->latest('id')
+                ->take(4)
+                ->get();
+        }
+    } catch (QueryException) {
+        $publishedVacancies = collect();
+    }
+
+    return view('home', ['publishedVacancies' => $publishedVacancies]);
 })->name('home');
 
 Route::get('/cari-lowongan', [VacancySearchController::class, 'index'])->name('vacancies.search');

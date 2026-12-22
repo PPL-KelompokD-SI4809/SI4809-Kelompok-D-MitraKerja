@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\EmploymentType;
+use App\Enums\UserRole;
 use App\Enums\WorkArrangement;
+use App\Models\CompanyProfile;
 use App\Models\JobVacancy;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -132,5 +134,57 @@ class JobVacancyDetailTest extends TestCase
         $inactive->save();
 
         $this->get(route('vacancies.show', $inactive->id))->assertNotFound();
+    }
+
+    public function test_homepage_displays_only_published_vacancies_and_empty_state(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Belum ada lowongan yang dipublikasikan saat ini');
+
+        $employer = User::factory()->create([
+            'role' => UserRole::EMPLOYER->value,
+            'name' => 'PT Mitra Utama',
+        ]);
+
+        $profile = new CompanyProfile;
+        $profile->user_id = $employer->id;
+        $profile->company_name = 'PT Mitra Utama Indonesia';
+        $profile->industry = 'Teknologi';
+        $profile->address = 'Jakarta';
+        $profile->save();
+
+        $published = $this->createPublishedVacancy($employer, [
+            'position' => 'Senior Backend Engineer',
+            'location' => 'Bandung',
+            'employment_type' => 'penuh_waktu',
+        ]);
+
+        foreach ([
+            JobVacancy::STATUS_DRAFT => 'Draft Vacancy',
+            JobVacancy::STATUS_PENDING_VERIFICATION => 'Pending Vacancy',
+            JobVacancy::STATUS_REJECTED => 'Rejected Vacancy',
+        ] as $status => $title) {
+            $v = new JobVacancy(['position' => $title, 'location' => 'Jakarta']);
+            $v->employer_id = $employer->id;
+            $v->status = $status;
+            $v->save();
+        }
+
+        $inactive = new JobVacancy(['position' => 'Inactive Approved Vacancy', 'location' => 'Jakarta']);
+        $inactive->employer_id = $employer->id;
+        $inactive->status = JobVacancy::STATUS_APPROVED;
+        $inactive->save();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Senior Backend Engineer')
+            ->assertSee('PT Mitra Utama Indonesia')
+            ->assertSee('Bandung')
+            ->assertSee(route('vacancies.show', $published->id), false)
+            ->assertDontSee('Draft Vacancy')
+            ->assertDontSee('Pending Vacancy')
+            ->assertDontSee('Rejected Vacancy')
+            ->assertDontSee('Inactive Approved Vacancy');
     }
 }
