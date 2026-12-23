@@ -60,9 +60,14 @@
                                 </p>
                             @endif
                         </div>
-                        <a href="{{ route('kelola-lowongan.show', $vacancy->id) }}" aria-label="Lihat detail {{ $position }}" class="inline-flex shrink-0 items-center gap-2 rounded-sm text-sm font-semibold text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">
-                            Lihat detail <span aria-hidden="true">→</span>
-                        </a>
+                        <div class="flex flex-wrap items-center gap-4 sm:shrink-0">
+                            <a href="{{ route('employer.vacancies.applications', $vacancy->id) }}" aria-label="Lihat kandidat {{ $position }}" class="inline-flex shrink-0 items-center gap-1 rounded-sm text-sm font-semibold text-slate-700 hover:text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">
+                                Lihat kandidat
+                            </a>
+                            <a href="{{ route('kelola-lowongan.show', $vacancy->id) }}" aria-label="Lihat detail {{ $position }}" class="inline-flex shrink-0 items-center gap-2 rounded-sm text-sm font-semibold text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">
+                                Lihat detail <span aria-hidden="true">→</span>
+                            </a>
+                        </div>
                     </li>
                 @endforeach
             </ul>
