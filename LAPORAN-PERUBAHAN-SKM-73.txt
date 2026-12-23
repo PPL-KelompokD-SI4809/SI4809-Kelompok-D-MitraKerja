@@ -1,0 +1,94 @@
+================================================================================
+LAPORAN PERUBAHAN TIKET SKM-73: TAMPILKAN KANDIDAT KEPADA PERUSAHAAN
+================================================================================
+Tanggal: 23 Desember 2026
+Branch: Branch_Dimas
+Status: SELESAI & LULUS 100% PENGUJIAN
+
+--------------------------------------------------------------------------------
+1. DESKRIPSI TIKET & TUJUAN
+--------------------------------------------------------------------------------
+- Judul Tiket: SKM-73 - Tampilkan kandidat kepada perusahaan
+- Tujuan:
+  Memungkinkan perusahaan meninjau lamaran yang masuk untuk lowongan yang
+  dimilikinya secara aman sesuai aturan privasi dan kebutuhan seleksi.
+- Ruang Lingkup:
+  Menampilkan halaman daftar kandidat per lowongan bagi perusahaan pemilik,
+  lengkap dengan ringkasan pelamar, kualifikasi relevan, status lamaran
+  sesuai penyimpanan, tautan ringkasan lamaran, penanganan kondisi kosong
+  dan error pemuatan, serta penolakan akses lintas perusahaan.
+- Output yang Diharapkan:
+  Daftar kandidat per lowongan, dengan tautan atau tampilan ringkasan lamaran
+  yang relevan.
+
+- Pemenuhan Kriteria Selesai:
+  1. Perusahaan hanya melihat kandidat untuk lowongan miliknya:
+     - `JobApplicationController::employerVacancyApplications()` memfilter
+       lamaran berdasarkan `job_vacancy_id` milik `$jobVacancy` yang
+       `employer_id`-nya sama dengan `$request->user()->id`.
+  2. Data yang ditampilkan sesuai izin dan keputusan tim mengenai privasi:
+     - Menampilkan nama pelamar, email kontak, status lamaran, waktu pengajuan,
+       catatan/ringkasan lamaran (`cover_letter`), serta ringkasan pendidikan,
+       pengalaman kerja, dan keterampilan bila tersedia.
+     - Tidak pernah membocorkan `password`, `remember_token`, `internal_notes`,
+       atau `cv_path` penyimpanan internal.
+  3. Status lamaran sesuai penyimpanan:
+     - Menampilkan badge status langsung dari `JobApplication::statusMeta()`
+       (`Dikirim`, `Diproses`, `Wawancara`, `Diterima`, `Ditolak`) beserta
+       ringkasan jumlah kandidat per status di header.
+  4. Kondisi belum ada kandidat dan error pemuatan ditangani:
+     - Saat belum ada pelamar: menampilkan `"Belum ada kandidat yang melamar"`.
+     - Saat gagal query database (`QueryException`): mengembalikan HTTP 503
+       dengan alert `"Gagal Memuat Daftar Kandidat"` + tombol `"Muat Ulang"`
+       (serta respons JSON 503 untuk permintaan API).
+  5. Akses lintas perusahaan ditolak:
+     - Perusahaan lain yang mencoba mengakses daftar kandidat atau detail
+       lamaran milik perusahaan lain ditolak dengan HTTP **403 Forbidden**
+       (baik Web maupun JSON).
+     - Guest diarahkan ke `/masuk` (401 pada JSON), dan role non-employer
+       (`job_seeker`, `admin`) ditolak 403 Forbidden oleh middleware `role:employer`.
+
+--------------------------------------------------------------------------------
+2. DAFTAR FILE YANG DIBUAT / DIUBAH
+--------------------------------------------------------------------------------
+File Baru:
+1. `resources/views/employer/vacancies/candidates.blade.php`
+   - Halaman daftar kandidat per lowongan selaras dengan `Design.md`
+     (ringkasan status, daftar pelamar, ringkasan kualifikasi, kondisi kosong,
+     serta tampilan error pemuatan 503).
+2. `tests/Feature/EmployerCandidatesTest.php`
+   - Feature test khusus SKM-73 (5 skenario komprehensif menguji seluruh
+     kriteria selesai).
+3. `LAPORAN-PERUBAHAN-SKM-73.txt`
+   - Dokumentasi laporan perubahan tiket SKM-73.
+
+File Dimodifikasi:
+1. `app/Http/Controllers/JobApplicationController.php`
+   - Memperluas `employerVacancyApplications()` agar mendukung tampilan Web
+     (`View` / `Response` 503) selain JSON API, melakukan eager loading
+     `jobSeeker.jobSeekerProfileDetail`, serta menolak akses lintas perusahaan
+     dengan `403` di Web maupun JSON.
+2. `resources/views/employer/vacancies/show.blade.php`
+   - Menambahkan tombol tautan `"Lihat kandidat"` menuju
+     `route('employer.vacancies.applications', $vacancy->id)`.
+3. `resources/views/employer/vacancies/index.blade.php`
+   - Menambahkan tautan `"Lihat kandidat"` per item lowongan.
+4. `resources/views/dashboard/employer.blade.php`
+   - Memperbarui kartu **Kandidat** dengan tautan `"Lihat kandidat per lowongan"`
+     menuju `route('kelola-lowongan.index')`.
+
+--------------------------------------------------------------------------------
+3. HASIL PENGUJIAN & BUILD
+--------------------------------------------------------------------------------
+A. Feature Test SKM-73 & Lamaran (`php artisan test`):
+   - `EmployerCandidatesTest`: 5 passed
+   - `JobApplicationStorageTest`: 6 passed
+   - `ApplicationSelectionFlowTest`: 2 passed
+   Total: 13 passed (162 assertions) - Status: 100% LULUS.
+
+B. Linter / Formatter (`./vendor/bin/pint --test`):
+   - Status: PASSED (Mematuhi standar PSR-12 Laravel Pint).
+
+C. Frontend Build (`npm run build`):
+   - Status: SUCCESS (Build Vite berjalan tanpa error).
+================================================================================

@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
@@ -114,29 +115,53 @@ class JobApplicationController extends Controller
     /**
      * List applications received for a vacancy owned by the authenticated employer.
      */
-    public function employerVacancyApplications(Request $request, int $vacancy): JsonResponse
+    public function employerVacancyApplications(Request $request, int $vacancy): JsonResponse|View|Response
     {
         try {
             $jobVacancy = JobVacancy::query()->findOrFail($vacancy);
 
             if ($jobVacancy->employer_id !== $request->user()->id) {
-                return response()->json(['message' => 'Anda tidak berwenang mengakses kandidat lowongan ini.'], 403);
+                if ($request->wantsJson()) {
+                    return response()->json(['message' => 'Anda tidak berwenang mengakses kandidat lowongan ini.'], 403);
+                }
+
+                abort(403, 'Anda tidak berwenang mengakses kandidat lowongan ini.');
             }
 
             $applications = JobApplication::query()
                 ->where('job_vacancy_id', $jobVacancy->id)
-                ->with(['jobSeeker', 'jobVacancy.employer.companyProfile'])
+                ->with(['jobSeeker.jobSeekerProfileDetail', 'jobVacancy.employer.companyProfile'])
                 ->latest('submitted_at')
                 ->latest('id')
                 ->get();
         } catch (QueryException $exception) {
             report($exception);
 
-            return response()->json(['message' => 'Daftar kandidat gagal dimuat.'], 503);
+            if ($request->wantsJson()) {
+                return response()->json(['message' => 'Daftar kandidat gagal dimuat.'], 503);
+            }
+
+            return response()->view('employer.vacancies.candidates', [
+                'vacancy' => null,
+                'vacancyId' => $vacancy,
+                'applications' => collect(),
+                'statusCounts' => $this->buildStatusCounts(collect()),
+                'loadError' => 'Daftar kandidat gagal dimuat saat ini. Silakan muat ulang halaman atau coba beberapa saat lagi.',
+            ], 503);
         }
 
-        return response()->json([
-            'data' => $applications->map(fn (JobApplication $application): array => $application->toSummaryArray())->values(),
+        if ($request->wantsJson()) {
+            return response()->json([
+                'data' => $applications->map(fn (JobApplication $application): array => $application->toSummaryArray())->values(),
+            ]);
+        }
+
+        return view('employer.vacancies.candidates', [
+            'vacancy' => $jobVacancy,
+            'vacancyId' => $jobVacancy->id,
+            'applications' => $applications,
+            'statusCounts' => $this->buildStatusCounts($applications),
+            'loadError' => null,
         ]);
     }
 
@@ -167,10 +192,10 @@ class JobApplicationController extends Controller
     /**
      * Build per-status application counts for the summary header.
      *
-     * @param  \Illuminate\Support\Collection<int, JobApplication>  $applications
+     * @param  Collection<int, JobApplication>  $applications
      * @return array<string, int>
      */
-    private function buildStatusCounts(\Illuminate\Support\Collection $applications): array
+    private function buildStatusCounts(Collection $applications): array
     {
         $counts = [
             'total' => $applications->count(),
