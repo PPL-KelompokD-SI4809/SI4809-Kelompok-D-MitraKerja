@@ -20,7 +20,7 @@ class AuthenticationTest extends TestCase
 
     public function test_login_page_and_protected_account(): void
     {
-        $this->get('/masuk')->assertOk()->assertSee('Pilih jenis akun untuk masuk.')
+        $this->get('/masuk')->assertOk()->assertSee('Pilih jenis akun untuk melanjutkan ke MitraKerja.')
             ->assertSee('Pencari kerja')->assertSee('Pemberi kerja')->assertDontSee('name="password"', false);
         $this->get('/masuk?role=employer')->assertOk()->assertSee('Selamat datang')
             ->assertSee('name="role" value="employer"', false);

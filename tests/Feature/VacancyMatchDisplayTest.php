@@ -103,12 +103,12 @@ class VacancyMatchDisplayTest extends TestCase
         $latest = $this->vacancy(['position' => 'Analis Terbaru', 'required_skills' => ['PHP']]);
 
         $response = $this->actingAs($seeker)->get(route('vacancies.search'))->assertOk()
-            ->assertSeeTextInOrder(['Analis Terbaru', '0 dari 1', 'Analis Lama', 'Analis Data', '1 dari 3'])
+            ->assertSeeTextInOrder(['Analis Terbaru', '0 dari 1', 'Analis Data', '1 dari 3'])
+            ->assertDontSeeText('Analis Lama')
             ->assertDontSeeText('Analis Draft');
         $this->assertSame(12, $response->viewData('vacancies')->perPage());
         $this->assertSame([$latest->id, $published->id], array_keys($response->viewData('vacancyMatches')));
-        $this->get(route('vacancies.show', $unpublished))->assertOk()
-            ->assertDontSeeText('Kecocokan dengan profilmu');
+        $this->get(route('vacancies.show', $unpublished))->assertNotFound();
         $this->get(route('vacancies.show', $draft))->assertNotFound();
     }
 }

@@ -30,6 +30,9 @@ class VacancyFilterTest extends TestCase
             'employment_type' => EmploymentType::FULL_TIME->value,
             'work_arrangement' => WorkArrangement::HYBRID->value,
             'status' => JobVacancy::STATUS_APPROVED,
+            'verification_decision' => JobVacancy::DECISION_APPROVED,
+            'verified_at' => now(),
+            'published_at' => now(),
         ], $overrides));
     }
 
@@ -107,7 +110,11 @@ class VacancyFilterTest extends TestCase
     public function test_job_seeker_list_uses_the_same_filters_without_changing_publication_rules(): void
     {
         $published = $this->vacancy('Analis Satu', ['verification_decision' => 'approved', 'verified_at' => now(), 'published_at' => now()]);
-        $active = $this->vacancy('Analis Dua');
+        $active = $this->vacancy('Analis Dua', [
+            'verification_decision' => null,
+            'verified_at' => null,
+            'published_at' => null,
+        ]);
         $this->vacancy('Analis Tiga', ['location' => 'Malang', 'verification_decision' => 'approved', 'verified_at' => now(), 'published_at' => now()]);
         $this->vacancy('Analis Empat', ['employment_type' => 'Magang']);
         $this->vacancy('Analis Lima', ['work_arrangement' => 'Remote']);

@@ -31,6 +31,11 @@ class AdminVacancyDecisionTest extends TestCase
 
         $vacancy->employer_id = $employer->id;
         $vacancy->status = $status;
+        if ($status === JobVacancy::STATUS_APPROVED) {
+            $vacancy->verification_decision = JobVacancy::DECISION_APPROVED;
+            $vacancy->verified_at = now();
+            $vacancy->published_at = now();
+        }
         $vacancy->save();
 
         return $vacancy;
