@@ -5,114 +5,29 @@
 @section('content')
 
 @php
-    $lowonganList = [
-        [
-            'id'         => 1,
-            'perusahaan' => 'PT Nusantara Jaya',
-            'logo'       => 'nusantara-jaya',
-            'initials'   => 'NJ',
-            'posted_days_ago' => 1,
-            'lokasi'     => 'Jakarta Selatan',
-            'posisi'     => 'Staff Administrasi',
-            'tipe'       => 'Full Time',
-            'sistem'     => 'On-site',
-            'gaji'       => 'Rp 5.500.000 – Rp 7.000.000',
-            'pendidikan' => 'D3 / S1 Semua Jurusan',
-            'pengalaman' => 'Minimal 1 tahun',
-            'deskripsi'  => 'Mengelola dokumen administrasi kantor, pengarsipan berkas digital, pembuatan surat resmi, serta rekonsiliasi data operasional harian perusahaan.',
-        ],
-        [
-            'id'         => 2,
-            'perusahaan' => 'PT Solusi Digital',
-            'logo'       => 'solusi-digital',
-            'initials'   => 'SD',
-            'posted_days_ago' => 2,
-            'lokasi'     => 'Bandung',
-            'posisi'     => 'IT Support',
-            'tipe'       => 'Full Time',
-            'sistem'     => 'Hybrid',
-            'gaji'       => 'Rp 6.000.000 – Rp 8.500.000',
-            'pendidikan' => 'D3 / S1 Teknik Informatika / Sistem Informasi',
-            'pengalaman' => 'Minimal 1–2 tahun',
-            'deskripsi'  => 'Bertanggung jawab atas pemeliharaan perangkat keras, jaringan LAN/WLAN, troubleshooting sistem operasi, instalasi software, dan bantuan teknis internal.',
-        ],
-        [
-            'id'         => 3,
-            'perusahaan' => 'PT Karya Mandiri',
-            'logo'       => 'karya-mandiri',
-            'initials'   => 'KM',
-            'posted_days_ago' => 3,
-            'lokasi'     => 'Surabaya',
-            'posisi'     => 'Marketing Officer',
-            'tipe'       => 'Part Time',
-            'sistem'     => 'Hybrid',
-            'gaji'       => 'Rp 5.000.000 – Rp 7.500.000 + Insentif',
-            'pendidikan' => 'SMA / SMK / D3 / S1',
-            'pengalaman' => 'Fresh Graduate dipersilakan',
-            'deskripsi'  => 'Mengembangkan strategi pemasaran produk, menjalin komunikasi dengan klien potensial, menyusun penawaran bisnis, dan mencapai target penjualan perusahaan.',
-        ],
-        [
-            'id'         => 4,
-            'perusahaan' => 'PT Sumber Rezeki',
-            'logo'       => 'sumber-rezeki',
-            'initials'   => 'SR',
-            'posted_days_ago' => 5,
-            'lokasi'     => 'Yogyakarta',
-            'posisi'     => 'Operator Produksi',
-            'tipe'       => 'Full Time',
-            'sistem'     => 'Shift',
-            'gaji'       => 'Rp 4.000.000 – Rp 5.200.000',
-            'pendidikan' => 'SMA / SMK Sederajat',
-            'pengalaman' => 'Tidak diutamakan (Pelatihan disediakan)',
-            'deskripsi'  => 'Mengoperasikan mesin manufaktur sesuai SOP keselamatan kerja (K3), melakukan pemeriksaan kualitas barang hasil produksi, dan pelaporan harian.',
-        ],
-        [
-            'id'         => 5,
-            'perusahaan' => 'PT Cipta Kreatif',
-            'logo'       => 'cipta-kreatif',
-            'initials'   => 'CK',
-            'posted_days_ago' => 2,
-            'lokasi'     => 'Jakarta Pusat',
-            'posisi'     => 'Desainer Grafis',
-            'tipe'       => 'Full Time',
-            'sistem'     => 'Hybrid',
-            'gaji'       => 'Rp 5.000.000 – Rp 7.000.000',
-            'pendidikan' => 'D3 / S1 Desain Komunikasi Visual',
-            'pengalaman' => 'Minimal 1 tahun',
-            'deskripsi'  => 'Membuat materi visual untuk kebutuhan komunikasi dan pemasaran perusahaan.',
-        ],
-        [
-            'id'         => 6,
-            'perusahaan' => 'PT Maju Bersama',
-            'logo'       => 'maju-bersama',
-            'initials'   => 'MB',
-            'posted_days_ago' => 4,
-            'lokasi'     => 'Semarang',
-            'posisi'     => 'Staf Keuangan',
-            'tipe'       => 'Full Time',
-            'sistem'     => 'On-site',
-            'gaji'       => 'Rp 4.500.000 – Rp 6.500.000',
-            'pendidikan' => 'D3 / S1 Akuntansi',
-            'pengalaman' => 'Minimal 1 tahun',
-            'deskripsi'  => 'Membantu pencatatan transaksi, penyusunan laporan, dan administrasi keuangan.',
-        ],
-    ];
-    // Data ilustrasi mengikuti bagian yang tersedia pada formulir draft lowongan.
-    $contohKualifikasi = [
-        1 => ['bidang' => 'Semua jurusan', 'pengalaman' => [['Administrasi perkantoran', 12]], 'wajib' => ['Microsoft Excel', 'Administrasi dokumen'], 'tambahan' => ['Pengarsipan digital'], 'bahasa' => ['Bahasa Indonesia — Fasih']],
-        2 => ['bidang' => 'Teknik Informatika atau Sistem Informasi', 'pengalaman' => [['Dukungan teknis', 12], ['Jaringan komputer', 12]], 'wajib' => ['Troubleshooting', 'Jaringan komputer'], 'tambahan' => ['Administrasi sistem'], 'bahasa' => ['Bahasa Indonesia — Fasih', 'Bahasa Inggris — Menengah']],
-        3 => ['bidang' => 'Semua jurusan', 'pengalaman' => [['Pemasaran', 0]], 'wajib' => ['Komunikasi', 'Pemasaran'], 'tambahan' => ['Pemasaran digital'], 'bahasa' => ['Bahasa Indonesia — Fasih']],
-        4 => ['bidang' => 'Semua jurusan', 'pengalaman' => [['Produksi', 0]], 'wajib' => ['Pengoperasian mesin', 'Keselamatan kerja'], 'tambahan' => ['Kontrol kualitas'], 'bahasa' => ['Bahasa Indonesia — Fasih']],
-        5 => ['bidang' => 'Desain Komunikasi Visual', 'pengalaman' => [['Desain grafis', 12]], 'wajib' => ['Desain visual', 'Adobe Illustrator'], 'tambahan' => ['Motion graphics'], 'bahasa' => ['Bahasa Indonesia — Fasih']],
-        6 => ['bidang' => 'Akuntansi', 'pengalaman' => [['Administrasi keuangan', 12]], 'wajib' => ['Pembukuan', 'Microsoft Excel'], 'tambahan' => ['Perpajakan'], 'bahasa' => ['Bahasa Indonesia — Fasih']],
-    ];
-    foreach ($lowonganList as &$contohLowongan) {
-        $contohLowongan['kualifikasi'] = $contohKualifikasi[$contohLowongan['id']];
-        $contohLowongan['kualifikasi']['pendidikan_minimal'] = [1 => 'Diploma', 2 => 'Diploma', 3 => 'SMA/SMK', 4 => 'SMA/SMK', 5 => 'Diploma', 6 => 'Diploma'][$contohLowongan['id']];
-        $contohLowongan['kualifikasi']['persyaratan'] = $contohLowongan['id'] === 2 ? 'Mampu bekerja sama dan memberikan dukungan kepada pengguna.' : '';
-        $contohLowongan['kualifikasi']['kualifikasi_lain'] = $contohLowongan['id'] === 2 ? 'Mampu menganalisis dan menyelesaikan masalah teknis.' : '';
-    }
-    unset($contohLowongan);
+    $lowonganList = ($publishedVacancies ?? collect())->map(function (\App\Models\JobVacancy $vacancy): array {
+        $companyName = $vacancy->employer?->companyProfile?->company_name
+            ?? $vacancy->employer?->name
+            ?? 'Perusahaan';
+        $words = preg_split('/\s+/u', trim($companyName)) ?: [];
+        $initials = collect($words)
+            ->filter(fn (string $word): bool => $word !== '')
+            ->take(2)
+            ->map(fn (string $word): string => \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($word, 0, 1)))
+            ->implode('') ?: 'MK';
+
+        return [
+            'id' => $vacancy->id,
+            'perusahaan' => $companyName,
+            'initials' => $initials,
+            'posted_at' => $vacancy->published_at?->diffForHumans() ?? 'Baru dipublikasikan',
+            'lokasi' => $vacancy->location ?: 'Lokasi belum dicantumkan',
+            'posisi' => $vacancy->position ?: 'Lowongan',
+            'tipe' => $vacancy->employment_type ?: 'Tipe belum dicantumkan',
+            'sistem' => $vacancy->work_arrangement ?: 'Sistem belum dicantumkan',
+            'url' => route('vacancies.show', $vacancy->id),
+        ];
+    })->values()->all();
 @endphp
 
 
@@ -206,49 +121,47 @@
     <div class="landing-shell">
         <div class="text-center">
             <h2 class="landing-heading">Temukan Peluang Kerja</h2>
-            <p class="landing-description">Jelajahi lowongan berdasarkan posisi dan lokasi.</p>
-            <p class="mt-2 text-xs font-medium text-[#526587]">Contoh lowongan</p>
+            <p class="landing-description">Jelajahi lowongan terbaru yang telah diverifikasi dan dipublikasikan.</p>
         </div>
         <p id="job-count-badge" role="status" class="sr-only">{{ count($lowonganList) }} Lowongan</p>
 
-        <div id="job-filters" class="mt-5 hidden flex-wrap gap-2" role="group" aria-label="Filter lowongan">
-            @foreach (['all' => 'Semua', 'Full Time' => 'Full Time', 'On-site' => 'On-site', 'Hybrid' => 'Hybrid', 'Shift' => 'Shift'] as $tag => $label)
-                <button type="button" data-tag="{{ $tag }}" aria-pressed="{{ $tag === 'all' ? 'true' : 'false' }}"
-                        onclick="filterByTag(this.dataset.tag)" class="filter-btn cursor-pointer rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-[#294777] hover:border-[#0055DF] aria-pressed:border-[#0055DF] aria-pressed:bg-[#0055DF] aria-pressed:text-white">{{ $label }}</button>
-            @endforeach
-        </div>
-
-        <div id="job-grid" class="landing-job-grid">
-            @foreach ($lowonganList as $item)
-                <article class="job-card landing-job-card"
-                         data-title="{{ strtolower($item['posisi']) }}"
-                         data-company="{{ strtolower($item['perusahaan']) }}"
-                         data-location="{{ strtolower($item['lokasi']) }}"
-                         data-tags="{{ $item['tipe'] }},{{ $item['sistem'] }}">
-                    <div class="landing-job-surface">
-                        <div class="flex items-center gap-3">
-                            <span class="landing-company-mark" aria-hidden="true">{{ $item['initials'] }}</span>
-                            <div class="min-w-0">
-                                <p class="text-sm leading-tight font-medium text-[#0B1022] sm:text-base">{{ $item['perusahaan'] }}</p>
-                                <p class="mt-1 text-xs leading-tight text-slate-600">{{ $item['posted_days_ago'] }} hari lalu</p>
+        @if ($lowonganList === [])
+            <div class="mt-6 rounded-2xl border border-blue-100 bg-white px-6 py-10 text-center">
+                <h3 class="text-lg font-bold text-[#0B1022]">Belum ada lowongan yang dipublikasikan saat ini</h3>
+                <p class="mt-1 text-sm text-[#40547A]">Lowongan yang telah disetujui Admin akan langsung tampil di sini.</p>
+            </div>
+        @else
+            <div id="job-grid" class="landing-job-grid">
+                @foreach ($lowonganList as $item)
+                    <article class="job-card landing-job-card"
+                             data-title="{{ strtolower($item['posisi']) }}"
+                             data-company="{{ strtolower($item['perusahaan']) }}"
+                             data-location="{{ strtolower($item['lokasi']) }}"
+                             data-tags="{{ $item['tipe'] }},{{ $item['sistem'] }}">
+                        <div class="landing-job-surface">
+                            <div class="flex items-center gap-3">
+                                <span class="landing-company-mark" aria-hidden="true">{{ $item['initials'] }}</span>
+                                <div class="min-w-0">
+                                    <p class="text-sm leading-tight font-medium text-[#0B1022] sm:text-base">{{ $item['perusahaan'] }}</p>
+                                    <p class="mt-1 text-xs leading-tight text-slate-600">{{ $item['posted_at'] }}</p>
+                                </div>
+                                <span class="landing-job-arrow ml-auto shrink-0" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 7 5 5-5 5"/></svg></span>
                             </div>
-                            <span class="landing-job-arrow ml-auto shrink-0" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 7 5 5-5 5"/></svg></span>
+                            <h3 id="landing-job-title-{{ $item['id'] }}" class="landing-job-title mt-2.5 text-xl leading-tight font-semibold tracking-tight text-[#0B1022] sm:text-[1.6rem]">
+                                {{ $item['posisi'] }}
+                            </h3>
+                            <p class="mt-2 flex items-center gap-2 text-sm text-[#294777] sm:text-base">
+                                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg>
+                                {{ $item['lokasi'] }}
+                            </p>
+                            <p class="landing-job-tag">{{ $item['tipe'] }} · {{ $item['sistem'] }}</p>
                         </div>
-                        <h3 id="landing-job-title-{{ $item['id'] }}" class="landing-job-title mt-2.5 text-xl leading-tight font-semibold tracking-tight text-[#0B1022] sm:text-[1.6rem]">
-                            {{ $item['posisi'] }}
-                        </h3>
-                        <p class="mt-2 flex items-center gap-2 text-sm text-[#294777] sm:text-base">
-                            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg>
-                            {{ $item['lokasi'] }}
-                        </p>
-                        <p class="landing-job-tag">{{ $item['tipe'] }} · {{ $item['sistem'] }}</p>
-                    </div>
-                    <button type="button" aria-labelledby="landing-job-title-{{ $item['id'] }}" aria-haspopup="dialog"
-                            onclick="openJobDetailModal(@js($item), this)"
-                            class="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-none"></button>
-                </article>
-            @endforeach
-        </div>
+                        <a href="{{ $item['url'] }}" aria-labelledby="landing-job-title-{{ $item['id'] }}"
+                           class="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-none"></a>
+                    </article>
+                @endforeach
+            </div>
+        @endif
 
         <div id="no-jobs-found" class="mt-5 hidden rounded-xl border border-blue-100 bg-white px-4 py-8 text-center">
             <h3 class="text-lg font-bold text-[#0B1022]">Lowongan tidak ditemukan</h3>

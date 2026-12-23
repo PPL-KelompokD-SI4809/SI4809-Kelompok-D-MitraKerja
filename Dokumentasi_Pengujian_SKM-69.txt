@@ -1,0 +1,96 @@
+DOKUMENTASI HASIL PENGUJIAN SKM-69
+Uji Pencarian, Filter, dan Hasil Kecocokan
+
+1. Judul dan Tujuan Task
+Judul  : SKM-69 - Uji Pencarian, Filter, dan Hasil Kecocokan
+Tujuan : Memastikan fitur pencarian, filter lokasi/tipe kerja/sistem kerja, serta pencocokan
+         profil dan lowongan (SKM-67) menghasilkan lowongan yang tepat serta mengecualikan
+         lowongan belum disetujui, ditolak, dan nonaktif.
+
+2. Data Lowongan dan Profil Pencari Kerja yang Digunakan
+- Lowongan Aktif & Disetujui:
+  1) "Analis Data Senior" - Bandung, Penuh waktu, Hybrid (deskripsi menyebut Python dan SQL)
+  2) "Staf Administrasi" - Jakarta Selatan, Paruh waktu, On-site (deskripsi: pengarsipan)
+  3) "Analis Data" - Bandung; required_skills: SQL, Excel, Python; preferred_skills: Power BI, SQL;
+     experience_requirements: Analis Data (12 bulan); education: S1 Sistem Informasi
+- Lowongan yang Harus Dikecualikan:
+  4) "Draft Lowongan Rahasia" (status: draft)
+  5) "Pending Lowongan Rahasia" (status: pending_verification)
+  6) "Ditolak Lowongan Rahasia" (status: rejected)
+  7) "Nonaktif Approved Rahasia" (status: approved tanpa verified_at & published_at)
+- Profil Pencari Kerja:
+  1) Profil Lengkap (sesuai contoh manual SKM-67): skills Excel, SQL, Power BI; experience
+     Analis Data; education S1 Sistem Informasi.
+  2) Profil Sebagian Kosong: skills hanya MySQL; experience dan education kosong.
+
+3. Skenario dan Hasil Pengujian
+
+No : 1
+Skenario : Pencarian input kosong
+Harapan  : Menampilkan seluruh lowongan aktif & disetujui; mengecualikan draft/pending/ditolak/nonaktif.
+Aktual   : Analis Data Senior & Staf Administrasi tampil; 4 lowongan non-aktif/belum disetujui tidak tampil.
+Status   : PASS (VacancySearchFilterMatchVerificationTest)
+
+No : 2
+Skenario : Pencarian judul dengan variasi huruf besar/kecil dan spasi ("  analis DATA  ")
+Harapan  : Tetap menemukan "Analis Data Senior" dan menyembunyikan "Staf Administrasi".
+Aktual   : Hanya "Analis Data Senior" yang tampil.
+Status   : PASS (VacancySearchFilterMatchVerificationTest)
+
+No : 3
+Skenario : Pencarian kata kunci pada deskripsi ("pengarsipan")
+Harapan  : Menemukan "Staf Administrasi" dari isi deskripsi.
+Aktual   : Hanya "Staf Administrasi" yang tampil.
+Status   : PASS (VacancySearchFilterMatchVerificationTest)
+
+No : 4
+Skenario : Pencarian kata kunci tidak ditemukan ("kata-kunci-tidak-ada-999")
+Harapan  : Menampilkan "0 lowongan".
+Aktual   : Menampilkan "0 lowongan".
+Status   : PASS (VacancySearchFilterMatchVerificationTest)
+
+No : 5
+Skenario : Filter tunggal lokasi (location=Bandung) dan kombinasi filter (q + location + employment_type + work_arrangement)
+Harapan  : Hanya "Analis Data Senior" yang tampil sesuai kombinasi filter.
+Aktual   : Hanya "Analis Data Senior" yang tampil.
+Status   : PASS (VacancySearchFilterMatchVerificationTest)
+
+No : 6
+Skenario : Kombinasi filter tanpa hasil (location=Bandung & employment_type=Paruh waktu) + tautan reset ("Hapus filter")
+Harapan  : Menampilkan "0 lowongan" beserta tautan reset "Hapus filter".
+Aktual   : Menampilkan "0 lowongan" dan tautan "Hapus filter".
+Status   : PASS (VacancySearchFilterMatchVerificationTest)
+
+No : 7
+Skenario : Aturan pencocokan SKM-67 pada profil lengkap, profil sebagian kosong, dan lowongan belum aktif
+Harapan  :
+  - Profil lengkap: required_skills 2 dari 3 (SQL, Excel), preferred_skills 1 dari 1 (Power BI),
+    experience_fields 1 dari 1 (Analis Data), education_field 1 dari 1 (Sistem Informasi).
+  - Profil sebagian kosong: required_skills matched=[], experience_fields & education_field matched=null.
+  - Lowongan ditolak/nonaktif: hasil keseluruhan null.
+Aktual   : Seluruh hasil perhitungan VacancyMatcher::compare sesuai persis dengan aturan SKM-67.
+Status   : PASS (VacancySearchFilterMatchVerificationTest, VacancyMatcherTest, VacancyMatchingTest)
+
+No : 8
+Skenario : Uji UI Browser Interaktif (Screenshot)
+Harapan  : Verifikasi visual langsung di browser.
+Aktual   : Pengujian dijalankan melalui PHPUnit Feature & Unit Test (bukan sesi browser interaktif).
+Status   : NOT TESTED
+
+4. Temuan Bug dan Langkah Reproduksi
+Ditemukan ketidaksinkronan pada 4 file test lama hasil merge main sebelumnya (VacancySearchTest,
+VacancyFilterTest, VacancyMatchDisplayTest, dan JobApplicationSubmissionTest) yang gagal saat
+dijalankan pada baseline:
+- Gejala : Test lama tersebut menampilkan "0 lowongan" pada halaman /cari-lowongan.
+- Penyebab : Pada commit 1771e35 (SKM-63), VacancySearchController diubah memakai scope
+             published() (mewajibkan status=approved + verification_decision=approved +
+             verified_at + published_at), sedangkan test lama membuat fixture hanya dengan
+             status='approved' tanpa kolom verifikasi/publikasi.
+- Langkah Reproduksi : Jalankan `php artisan test tests/Feature/VacancySearchTest.php`.
+- Catatan : Aturan published() pada kode aplikasi sudah benar sesuai SKM-58/SKM-63 sehingga tidak
+            diubah; perbaikan fixture test lama di luar ruang lingkup SKM-69 dilaporkan ke tim.
+
+5. Kesimpulan
+Seluruh skenario pengujian baru SKM-69 (VacancySearchFilterMatchVerificationTest) bersama
+VacancyMatcherTest (16 tests) dan VacancyMatchingTest (1 test) lulus 100%. Pencarian, filter,
+pengecualian lowongan tidak disetujui/nonaktif, dan aturan pencocokan SKM-67 berjalan akurat.

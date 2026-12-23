@@ -22,7 +22,10 @@
                 </section>
                 <section class="rounded-2xl border border-[#D9E5F7] bg-white p-6 sm:p-8">
                     <h2 class="text-xl font-bold">Kandidat</h2>
-                    <p class="mt-3 text-sm leading-relaxed text-slate-600">Daftar kandidat dan status lamaran sedang dipersiapkan.</p>
+                    <p class="mt-3 text-sm leading-relaxed text-slate-600">Tinjau daftar kandidat yang melamar beserta status seleksinya melalui halaman daftar lowongan perusahaan Anda.</p>
+                    <div class="mt-5">
+                        <a href="{{ route('kelola-lowongan.index') }}" class="inline-flex rounded-lg border border-blue-200 bg-white px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Lihat kandidat per lowongan</a>
+                    </div>
                 </section>
             </div>
             <aside class="rounded-2xl border border-[#D9E5F7] bg-white p-6 sm:p-8">

@@ -1,0 +1,94 @@
+DOKUMENTASI HASIL PENGUJIAN SKM-76
+Uji Alur Lamaran dan Seleksi
+
+1. Judul dan Tujuan Task
+Judul  : SKM-76 - Uji Alur Lamaran dan Seleksi
+Tujuan : Memastikan alur pengiriman lamaran, pencegahan duplikasi, pembatasan akses daftar
+         kandidat perusahaan, pembaruan tahap seleksi, dan tampilan status pada pencari kerja
+         berjalan sesuai aturan hak akses dan konsistensi data.
+
+2. Akun Pengujian (Tanpa Password) dan Data Lowongan
+- Pencari Kerja 1 : Pelamar Satu (role: job_seeker)
+- Pencari Kerja 2 : Pelamar Dua (role: job_seeker)
+- Perusahaan 1    : PT Pemilik (role: employer, pemilik lowongan)
+- Perusahaan 2    : PT Lain (role: employer, non-pemilik)
+- Lowongan Aktif  : "QA Engineer SKM76" & "Product Analyst SKM76" (approved + published)
+- Lowongan Draft  : "Draft QA" (status: draft)
+
+3. Skenario dan Hasil Pengujian
+
+No : 1
+Skenario : Pencari kerja mengirim lamaran ke lowongan aktif & disetujui
+Harapan  : HTTP redirect dengan status sukses; record tersimpan di job_applications dengan
+           job_seeker_id, job_vacancy_id, status='submitted', dan submitted_at terisi.
+Aktual   : Lamaran tersimpan dengan relasi dan status awal 'submitted'.
+Status   : PASS (ApplicationSelectionFlowTest & JobApplicationStorageTest)
+
+No : 2
+Skenario : Pencegahan duplikasi lamaran oleh pencari kerja yang sama pada lowongan yang sama
+Harapan  : Pengajuan kedua ditolak dengan error pada job_vacancy_id dan hanya ada 1 record di DB.
+Aktual   : Pengajuan kedua ditolak dan database tetap berisi 1 record.
+Status   : PASS (ApplicationSelectionFlowTest & JobApplicationStorageTest)
+
+No : 3
+Skenario : Melamar ke lowongan draft / belum disetujui / nonaktif lewat request langsung
+Harapan  : Ditolak backend dengan HTTP 422 Unprocessable Entity dan tidak ada record tersimpan.
+Aktual   : Request ke Draft QA ditolak HTTP 422 dan tidak ada lamaran tersimpan.
+Status   : PASS (ApplicationSelectionFlowTest)
+
+No : 4
+Skenario : Perusahaan pemilik mengakses daftar kandidat dan detail lamaran pada lowongannya
+Harapan  : HTTP 200 OK menampilkan pelamar pada lowongan miliknya.
+Aktual   : PT Pemilik melihat 2 pelamar di GET /kelola-lowongan/{vacancy}/kandidat dan detail di
+           GET /lamaran/{application}.
+Status   : PASS (ApplicationSelectionFlowTest)
+
+No : 5
+Skenario : Perusahaan lain mencoba mengakses daftar kandidat atau detail lamaran bukan miliknya
+Harapan  : Ditolak dengan HTTP 403 Forbidden.
+Aktual   : PT Lain mendapat HTTP 403 Forbidden pada kedua endpoint tersebut.
+Status   : PASS (ApplicationSelectionFlowTest & JobApplicationStorageTest)
+
+No : 6
+Skenario : Pembaruan tahap seleksi oleh perusahaan pemilik melalui HTTP endpoint aplikasi
+Harapan  : Perusahaan dapat mengubah status seleksi kandidat via endpoint/UI aplikasi.
+Aktual   : Endpoint HTTP / UI khusus perusahaan untuk memperbarui tahap seleksi kandidat (SKM-74)
+           belum tersedia pada codebase saat ini (belum ada route PATCH/PUT untuk pembaruan
+           status lamaran oleh employer).
+Status   : NOT TESTED (Fitur endpoint update seleksi perusahaan belum tersedia di codebase)
+
+No : 7
+Skenario : Verifikasi tampilan status lamaran terbaru pada pencari kerja & isolasi antar-pelamar
+Harapan  : Ketika status Pelamar Satu diperbarui ke "interview" beserta candidate_note, Pelamar
+           Satu melihat status "Wawancara" dan catatan kandidat tanpa internal_notes; Pelamar
+           Dua tetap "Dikirim" dan tidak dapat mengakses detail lamaran Pelamar Satu (403).
+Aktual   : Pelamar Satu melihat status "Wawancara" dan catatan kandidat (internal_notes tidak
+           terekspos), Pelamar Dua tetap "Dikirim" dan mendapat 403 saat akses detail Pelamar Satu.
+Status   : PASS (ApplicationSelectionFlowTest & JobSeekerApplicationStatusTest)
+
+No : 8
+Skenario : Tampilan ketika belum ada lamaran / daftar lamaran kosong & UI browser interaktif
+Harapan  : Tampilan aman saat daftar lamaran kosong.
+Aktual   : Kondisi daftar kosong teruji pada JobSeekerApplicationSummaryTest &
+           JobApplicationStorageTest (PASS); uji browser interaktif tidak dijalankan.
+Status   : PASS (automated test kondisi kosong) / NOT TESTED (screenshot browser)
+
+4. Temuan Bug dan Kendala
+1) Fitur di Luar Ruang Lingkup / Belum Tersedia:
+   Endpoint dan antarmuka perusahaan untuk mengubah tahap seleksi kandidat (status: processed,
+   interview, accepted, rejected) serta halaman HTML daftar kandidat untuk perusahaan belum
+   tersedia di routes/web.php dan controller saat ini (baru tersedia JSON endpoint daftar
+   kandidat GET /kelola-lowongan/{vacancy}/kandidat dan tampilan status sisi pencari kerja
+   SKM-75).
+2) Catatan Test Baseline Terkait:
+   JobApplicationSubmissionTest (test lama sebelum SKM-63) gagal pada sebagian skenario karena
+   fixture lowongan tidak mengisi kolom published_at/verified_at yang diwajibkan oleh scope
+   published() pada SKM-63.
+
+5. Kesimpulan
+Alur pengajuan lamaran, pencegahan duplikasi, penolakan lamaran ke lowongan tidak aktif,
+isolasi akses daftar kandidat antarperusahaan, isolasi status antar-pelamar, serta penyembunyian
+internal_notes lulus 100% pada automated test (ApplicationSelectionFlowTest,
+JobApplicationStorageTest, JobSeekerApplicationStatusTest). Pengujian endpoint HTTP pembaruan
+tahap seleksi oleh perusahaan berstatus NOT TESTED karena fitur tersebut belum diimplementasikan
+di codebase.
