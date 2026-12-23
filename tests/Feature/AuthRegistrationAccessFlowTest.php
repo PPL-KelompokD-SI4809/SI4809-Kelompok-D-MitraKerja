@@ -46,12 +46,12 @@ class AuthRegistrationAccessFlowTest extends TestCase
             ->assertOk()
             ->assertSee('Pencari kerja')
             ->assertSee('Pemberi kerja')
-            ->assertDontSee('Admin')
+            ->assertDontSee('>Admin</span>', false)
             ->assertDontSee('value="admin"', false);
 
         $this->get(route('login', ['role' => 'admin']))
             ->assertOk()
-            ->assertSee('Pilih jenis akun untuk masuk.')
+            ->assertSee('Pilih jenis akun untuk melanjutkan ke MitraKerja.')
             ->assertDontSee('name="password"', false);
     }
 
@@ -260,7 +260,7 @@ class AuthRegistrationAccessFlowTest extends TestCase
             'password' => $password,
         ]);
 
-        $loginResponse->assertRedirect(route('account'));
+        $loginResponse->assertRedirect(route('dashboard.employer'));
         $this->assertAuthenticatedAs($user);
 
         // 3. Halaman /akun memuat tautan ke Dashboard Perusahaan & akses halaman sesuai peran

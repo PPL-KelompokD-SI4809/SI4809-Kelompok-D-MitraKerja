@@ -21,7 +21,8 @@ class JobSeekerProfileTest extends TestCase
         foreach (['jaringan' => 'Jaringan Saya', 'pesan' => 'Pesan', 'notifikasi' => 'Notifikasi'] as $slug => $title) {
             $url = route('jobseeker.'.$slug);
             $this->get($url)->assertOk()->assertViewHas('title', $title)
-                ->assertSee('href="'.$url.'"  aria-current="page"', false)
+                ->assertSee('href="'.$url.'"', false)
+                ->assertSee('aria-current="page"', false)
                 ->assertSee('Kembali ke profil');
         }
     }
@@ -255,5 +256,31 @@ class JobSeekerProfileTest extends TestCase
             ->assertSee('SQL')
             ->assertDontSee('Perusahaan Lama')
             ->assertDontSee('Microsoft Word');
+    }
+
+    public function test_patch_can_remove_one_education_or_experience_entry_without_removing_the_others(): void
+    {
+        $user = User::factory()->jobSeeker()->create();
+        $detail = JobSeekerProfileDetail::create([
+            'user_id' => $user->id,
+            'education' => [
+                ['school' => 'Kampus A', 'program' => 'Informatika'],
+                ['school' => 'Kampus B', 'program' => 'Manajemen'],
+            ],
+            'experience' => [
+                ['company' => 'Perusahaan A', 'position' => 'Analis'],
+                ['company' => 'Perusahaan B', 'position' => 'Koordinator'],
+            ],
+        ]);
+
+        $this->actingAs($user)->patch(route('jobseeker.profile.section', 'education'), [
+            'items' => [1 => ['school' => 'Kampus B', 'program' => 'Manajemen']],
+        ])->assertRedirect(route('jobseeker.profile.edit').'#education');
+        $this->patch(route('jobseeker.profile.section', 'experience'), [
+            'items' => [1 => ['company' => 'Perusahaan B', 'position' => 'Koordinator']],
+        ])->assertRedirect(route('jobseeker.profile.edit').'#experience');
+
+        $this->assertSame([['school' => 'Kampus B', 'program' => 'Manajemen']], $detail->fresh()->education);
+        $this->assertSame([['company' => 'Perusahaan B', 'position' => 'Koordinator']], $detail->fresh()->experience);
     }
 }

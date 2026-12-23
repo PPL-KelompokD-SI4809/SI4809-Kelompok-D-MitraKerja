@@ -84,7 +84,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-xl font-semibold text-[#0B1A30]">{{ $hasFilters || $keyword !== '' ? 'Hasil pencarian' : 'Lowongan tersedia' }}</h2>
                     @if ($hasFilters || $keyword !== '')
-                        <a href="{{ route('vacancies.search') }}" class="text-sm font-semibold text-[#0055DF] hover:underline">Hapus filter</a>
+                        <a href="{{ route('vacancies.search', $keyword !== '' ? ['q' => $keyword] : []) }}" class="text-sm font-semibold text-[#0055DF] hover:underline">Hapus filter</a>
                     @endif
                 </div>
                 <p class="mt-1 text-sm text-[#40547A]">{{ $vacancies->total() }} lowongan{{ $keyword !== '' ? ' untuk “'.$keyword.'”' : '' }}</p>

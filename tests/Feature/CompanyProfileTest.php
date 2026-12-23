@@ -187,4 +187,23 @@ class CompanyProfileTest extends TestCase
         $this->patch($update)->assertForbidden();
         $this->assertDatabaseCount('company_profiles', 0);
     }
+
+    public function test_employer_dashboard_shows_the_latest_profile_for_the_logged_in_company(): void
+    {
+        $employer = User::factory()->employer()->create();
+        $otherEmployer = User::factory()->employer()->create();
+        $this->actingAs($employer)->patch(route('employer.profile.update'), [
+            'company_name' => 'PT Profil Terbaru',
+            'industry' => 'Teknologi',
+            'address' => 'Jalan Uji 10, Bandung',
+        ])->assertRedirect();
+        $this->actingAs($otherEmployer)->patch(route('employer.profile.update'), [
+            'company_name' => 'PT Milik Akun Lain',
+            'industry' => 'Logistik',
+            'address' => 'Jalan Lain 20, Jakarta',
+        ])->assertRedirect();
+
+        $this->actingAs($employer)->get(route('dashboard.employer'))
+            ->assertOk()->assertSee('PT Profil Terbaru')->assertDontSee('PT Milik Akun Lain');
+    }
 }

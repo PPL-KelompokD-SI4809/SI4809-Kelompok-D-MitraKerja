@@ -291,6 +291,12 @@ class EmployerVacancyTest extends TestCase
         $vacancy->employer_id = $employer->id;
         $vacancy->status = $status;
         $vacancy->decision_note = $decisionNote;
+        if ($status === JobVacancy::STATUS_APPROVED) {
+            $vacancy->location = 'Bandung';
+            $vacancy->verification_decision = JobVacancy::DECISION_APPROVED;
+            $vacancy->verified_at = now();
+            $vacancy->published_at = now();
+        }
         $vacancy->save();
 
         return $vacancy;
