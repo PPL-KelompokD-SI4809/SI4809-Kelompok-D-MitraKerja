@@ -225,5 +225,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/kelola-lowongan/{vacancy}/kandidat', [JobApplicationController::class, 'employerVacancyApplications'])
             ->whereNumber('vacancy')
             ->name('employer.vacancies.applications');
+        Route::patch('/kelola-lowongan/{vacancy}/kandidat/{application}/status', [JobApplicationController::class, 'updateStatus'])
+            ->whereNumber('vacancy')
+            ->whereNumber('application')
+            ->name('employer.vacancies.applications.update-status');
     });
 });

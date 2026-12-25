@@ -181,6 +181,8 @@ class JobApplication extends Model
             'job_seeker_id' => $this->job_seeker_id,
             'status' => $meta['value'],
             'status_label' => $meta['label'],
+            'status_updated_at' => $this->status_updated_at?->toIso8601String(),
+            'candidate_note' => $this->candidate_note,
             'cover_letter' => $this->cover_letter,
             'submitted_at' => $this->submitted_at?->toIso8601String(),
             'vacancy' => $this->relationLoaded('jobVacancy') && $this->jobVacancy ? [

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ApplicationStatus;
 use App\Http\Requests\StoreJobApplicationRequest;
+use App\Http\Requests\UpdateApplicationStatusRequest;
 use App\Models\JobApplication;
 use App\Models\JobVacancy;
 use Illuminate\Database\QueryException;
@@ -163,6 +164,76 @@ class JobApplicationController extends Controller
             'statusCounts' => $this->buildStatusCounts($applications),
             'loadError' => null,
         ]);
+    }
+
+    /**
+     * Update the selection status of a candidate application for a vacancy owned by the employer.
+     */
+    public function updateStatus(
+        UpdateApplicationStatusRequest $request,
+        int $vacancy,
+        int $application,
+    ): JsonResponse|RedirectResponse {
+        $validated = $request->validated();
+
+        try {
+            $jobVacancy = JobVacancy::query()->findOrFail($vacancy);
+
+            if ($jobVacancy->employer_id !== $request->user()->id) {
+                if ($request->wantsJson()) {
+                    return response()->json(['message' => 'Anda tidak berwenang memperbarui tahap seleksi kandidat lowongan ini.'], 403);
+                }
+
+                abort(403, 'Anda tidak berwenang memperbarui tahap seleksi kandidat lowongan ini.');
+            }
+
+            $record = JobApplication::query()
+                ->where('job_vacancy_id', $jobVacancy->id)
+                ->findOrFail($application);
+
+            DB::transaction(function () use ($record, $validated): void {
+                $record->status = $validated['status'];
+                $record->status_updated_at = now();
+
+                if (array_key_exists('candidate_note', $validated)) {
+                    $note = is_string($validated['candidate_note']) ? trim($validated['candidate_note']) : null;
+                    $record->candidate_note = $note !== '' ? $note : null;
+                }
+
+                $record->save();
+            });
+
+            $record->load(['jobVacancy.employer.companyProfile', 'jobSeeker']);
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'message' => 'Tahap seleksi kandidat berhasil diperbarui.',
+                    'data' => $record->toSummaryArray(),
+                ]);
+            }
+
+            return redirect()
+                ->route('employer.vacancies.applications', $jobVacancy->id)
+                ->with('status', 'Tahap seleksi kandidat berhasil diperbarui.');
+        } catch (QueryException $exception) {
+            Log::error('Gagal memperbarui tahap seleksi kandidat.', [
+                'employer_id' => $request->user()?->id,
+                'job_vacancy_id' => $vacancy,
+                'job_application_id' => $application,
+                'exception' => $exception->getMessage(),
+            ]);
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'message' => 'Tahap seleksi kandidat gagal diperbarui. Silakan coba lagi.',
+                ], 503);
+            }
+
+            return redirect()
+                ->back()
+                ->withInput($request->only('status', 'candidate_note'))
+                ->withErrors(['status' => 'Tahap seleksi kandidat gagal diperbarui. Silakan coba lagi.']);
+        }
     }
 
     /**
