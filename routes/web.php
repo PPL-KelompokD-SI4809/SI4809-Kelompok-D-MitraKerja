@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\AdminDashboardController;
@@ -9,9 +8,11 @@ use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CompanyRegistrationController;
 use App\Http\Controllers\EmployerVacancyController;
+use App\Http\Controllers\IndonesianRegionController;
 use App\Http\Controllers\JobApplicationController;
 use App\Http\Controllers\JobSeekerApplicationController;
 use App\Http\Controllers\JobSeekerProfileDetailController;
+use App\Http\Controllers\JobSeekerProfilePhotoController;
 use App\Http\Controllers\JobSeekerRegistrationController;
 use App\Http\Controllers\JobVacancyDraftController;
 use App\Http\Controllers\PasswordRecoveryController;
@@ -166,6 +167,24 @@ Route::middleware(['auth'])->group(function () {
             ->name('jobseeker.profile.edit');
         Route::patch('/dashboard/pencari-kerja/profil', [ProfileController::class, 'updateJobSeeker'])
             ->name('jobseeker.profile.update');
+        Route::get('/dashboard/pencari-kerja/profil/wilayah/{parent?}', IndonesianRegionController::class)
+            ->where('parent', '[0-9]{2}(?:\.[0-9]{2})?')->name('jobseeker.profile.regions');
+        Route::patch('/dashboard/pencari-kerja/profil/tentang', [JobSeekerProfileDetailController::class, 'updateAbout'])
+            ->name('jobseeker.profile.about');
+        Route::patch('/dashboard/pencari-kerja/profil/kontak', [JobSeekerProfileDetailController::class, 'updateContact'])
+            ->name('jobseeker.profile.contact');
+        Route::patch('/dashboard/pencari-kerja/profil/preferensi', [JobSeekerProfileDetailController::class, 'updatePreferences'])
+            ->name('jobseeker.profile.preferences');
+        Route::get('/dashboard/pencari-kerja/profil/foto', [JobSeekerProfilePhotoController::class, 'show'])
+            ->name('jobseeker.profile.photo.show');
+        Route::post('/dashboard/pencari-kerja/profil/foto', [JobSeekerProfilePhotoController::class, 'store'])
+            ->name('jobseeker.profile.photo.store');
+        Route::get('/dashboard/pencari-kerja/profil/banner', [JobSeekerProfilePhotoController::class, 'showBanner'])
+            ->name('jobseeker.profile.banner.show');
+        Route::post('/dashboard/pencari-kerja/profil/banner', [JobSeekerProfilePhotoController::class, 'storeBanner'])
+            ->name('jobseeker.profile.banner.store');
+        Route::delete('/dashboard/pencari-kerja/profil/banner', [JobSeekerProfilePhotoController::class, 'deleteBanner'])
+            ->name('jobseeker.profile.banner.delete');
         Route::patch('/dashboard/pencari-kerja/profil/bagian/{section}', [JobSeekerProfileDetailController::class, 'update'])
             ->whereIn('section', array_keys(JobSeekerProfileDetailController::SECTIONS))->name('jobseeker.profile.section');
         Route::post('/dashboard/pencari-kerja/profil/cv', [JobSeekerProfileDetailController::class, 'uploadCv'])

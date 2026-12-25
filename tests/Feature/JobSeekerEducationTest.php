@@ -25,8 +25,8 @@ class JobSeekerEducationTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Riwayat Pendidikan');
-        $response->assertSee('Belum ada data tersimpan.');
-        $response->assertSee('Tambah entri');
+        $response->assertSee('Belum ada riwayat pendidikan yang ditambahkan.');
+        $response->assertSee('Tambah Pendidikan');
         $response->assertSee('Simpan Riwayat Pendidikan');
     }
 
@@ -91,7 +91,7 @@ class JobSeekerEducationTest extends TestCase
         $this->assertSame([], $detail->fresh()->education);
         $this->get($editUrl)
             ->assertOk()
-            ->assertSee('Belum ada data tersimpan.');
+            ->assertSee('Belum ada riwayat pendidikan yang ditambahkan.');
     }
 
     /**

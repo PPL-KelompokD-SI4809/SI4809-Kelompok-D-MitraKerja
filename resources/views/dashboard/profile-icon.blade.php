@@ -17,5 +17,36 @@
         @case('add')
             <path d="M12 5v14M5 12h14"/>
             @break
+        @case('skills')
+            <path d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.9L12 3Z"/>
+            @break
+        @case('preferences')
+            <path d="M4 7h7m4 0h5M4 17h4m4 0h8"/><circle cx="13" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>
+            @break
+        @case('person')
+            <circle cx="12" cy="8" r="3.5"/>
+            <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+            @break
+        @case('about')
+            <rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8m-8 3h8m-8 3h5"/>
+            @break
+        @case('certifications')
+            <circle cx="12" cy="9" r="5"/><path d="m9 13-2 8 5-3 5 3-2-8"/>
+            @break
+        @case('projects')
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M8 13h8m-8 3h5"/>
+            @break
+        @case('languages')
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18m-9-9a15 15 0 0 1 0 18m0-18a15 15 0 0 0 0 18"/>
+            @break
+        @case('activities')
+            <circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2"/>
+            @break
+        @case('chevron-down')
+            <path d="m6 9 6 6 6-6"/>
+            @break
+        @case('chevron-up')
+            <path d="m6 15 6-6 6 6"/>
+            @break
     @endswitch
 </svg>
