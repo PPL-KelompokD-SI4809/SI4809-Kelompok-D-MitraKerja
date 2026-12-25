@@ -68,6 +68,9 @@
                         <a href="{{ route('home') }}" class="mb-6 inline-flex items-center gap-2 self-start rounded-lg py-1 text-sm font-medium text-slate-600 transition hover:text-[#0062E3] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>Kembali ke beranda</a>
                     @endif
                     <h1 id="login-title" class="text-center text-2xl font-semibold tracking-tight {{ $role !== null ? 'jobseeker-login-title' : 'sm:text-3xl' }}">@if ($role !== null) Masuk sebagai<br class="hidden lg:block"> {{ $role === 'employer' ? 'Pemberi Kerja' : 'Pencari Kerja' }} @else Masuk sebagai siapa? @endif</h1>
+                    @if (session('password_reset_status'))
+                        <p class="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-[#0B1A30]" role="status">{{ session('password_reset_status') }}</p>
+                    @endif
                     @if ($role === null)
                         <p class="mt-3 text-center text-base text-slate-600">Pilih jenis akun untuk melanjutkan ke MitraKerja.</p>
                         <div class="mt-10 grid gap-4 sm:grid-cols-2 sm:gap-6">
@@ -90,6 +93,7 @@
                               </div>
                             @endforeach
                         </div>
+                        <a href="{{ route('password.request') }}" class="mt-5 self-center rounded-lg px-3 py-1 text-sm font-medium text-[#0062E3] hover:underline">Lupa kata sandi?</a>
                     @else
                         <p class="mt-2 text-center text-sm text-slate-600">
                             Selamat datang di MitraKerja.
@@ -116,7 +120,9 @@
                                     </button>
                                 </div>
                                 @error('password')<p id="password-error" class="mt-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
-                                <p class="mt-2 text-right text-xs font-medium text-[#0062E3]">Lupa kata sandi?</p>
+                                <div class="mt-2 text-right">
+                                    <a href="{{ route('password.request') }}" class="text-sm font-medium text-[#0062E3] hover:underline">Lupa kata sandi?</a>
+                                </div>
                             </div>
                             <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl bg-[#0062E3] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Masuk</button>
                         </form>
