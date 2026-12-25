@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Http\Controllers\JobSeekerProfileDetailController;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateJobSeekerProfileSectionRequest extends FormRequest
 {
@@ -47,12 +48,37 @@ class UpdateJobSeekerProfileSectionRequest extends FormRequest
         $fields = JobSeekerProfileDetailController::SECTIONS[$section][1];
 
         $rules = [
-            'items' => ['sometimes', 'array', 'max:30'],
+            'items' => $this->input('profile_editor') === 'dashboard-sections'
+                ? ['required', 'array', 'size:1']
+                : ['sometimes', 'array', 'max:30'],
             'items.*' => ['array:'.implode(',', array_keys($fields))],
         ];
 
-        foreach (array_keys($fields) as $field) {
-            $rules['items.*.'.$field] = ['required', 'string', 'max:160'];
+        foreach ($fields as $field => $definition) {
+            $path = 'items.*.'.$field;
+            $type = $definition[1] ?? 'text';
+            $valueRules = match ($type) {
+                'select' => ['string', Rule::in(array_keys($definition['options']))],
+                'year' => ['integer', 'min:1900', 'max:'.now()->year],
+                'month' => ['date_format:Y-m', 'after_or_equal:1900-01', 'before_or_equal:'.now()->format('Y-m')],
+                'url' => ['string', 'max:255', 'url:http,https'],
+                'textarea' => ['string', 'max:500'],
+                'skills' => ['array', 'list', 'max:30'],
+                default => ['string', 'max:160'],
+            };
+            $rules[$path] = [($definition['optional'] ?? false) ? 'nullable' : 'required', ...$valueRules];
+            if ($type === 'skills') {
+                $detail = $this->user()->jobSeekerProfileDetail;
+                $availableSkills = collect($detail?->skills ?? [])->pluck('name')
+                    ->merge(collect($detail?->projects ?? [])->pluck('skills')->flatten())
+                    ->filter()->unique()->values()->all();
+                $rules[$path.'.*'] = ['required', 'string', 'max:160', Rule::in($availableSkills)];
+            }
+        }
+
+        if (isset($fields['started_month'], $fields['ended_month'])) {
+            $rules['items.*.started_month'][] = 'required_with:items.*.ended_month';
+            $rules['items.*.ended_month'][] = 'after_or_equal:items.*.started_month';
         }
 
         return $rules;
@@ -69,7 +95,7 @@ class UpdateJobSeekerProfileSectionRequest extends FormRequest
         $fields = JobSeekerProfileDetailController::SECTIONS[$section][1];
 
         $attributes = [];
-        foreach ($fields as $field => $label) {
+        foreach ($fields as $field => [$label]) {
             $attributes['items.*.'.$field] = strtolower($label);
         }
 
@@ -84,12 +110,18 @@ class UpdateJobSeekerProfileSectionRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'items.required' => 'Isi satu entri untuk ditambahkan.',
+            'items.size' => 'Tambahkan satu entri dalam satu kali simpan.',
             'items.max' => 'Maksimal 30 entri per bagian.',
             'items.array' => 'Format daftar entri tidak valid.',
             'items.*.array' => 'Format entri tidak valid.',
             'items.*.*.required' => 'Kolom :attribute wajib diisi.',
             'items.*.*.string' => 'Kolom :attribute harus berupa teks.',
-            'items.*.*.max' => 'Kolom :attribute maksimal 160 karakter.',
+            'items.*.*.in' => 'Pilih :attribute yang tersedia.',
+            'items.*.skills.*.in' => 'Pilih keterampilan yang sudah ada di profil.',
+            'items.*.*.url' => 'Tautan harus diawali https:// atau http://.',
+            'items.*.started_month.required_with' => 'Isi bulan mulai jika bulan selesai diisi.',
+            'items.*.ended_month.after_or_equal' => 'Bulan selesai harus sama atau setelah bulan mulai.',
         ];
     }
 }
