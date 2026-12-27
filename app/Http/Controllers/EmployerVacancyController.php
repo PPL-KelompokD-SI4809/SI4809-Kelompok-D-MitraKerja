@@ -12,6 +12,35 @@ use Illuminate\View\View;
 
 class EmployerVacancyController extends Controller
 {
+    public function dashboard(Request $request): View
+    {
+        $user = $request->user();
+        $company = $user->companyProfile;
+        $name = $company?->company_name ?: $user->name;
+        $initials = str($name)->squish()->explode(' ')->take(2)
+            ->map(fn (string $word) => mb_substr($word, 0, 1))->implode('');
+
+        $recent = $this->ownedVacancies($request)->latest('updated_at')->latest('id');
+
+        return view('dashboard.employer', [
+            'user' => $user,
+            'company' => $company,
+            'name' => $name,
+            'initials' => mb_strtoupper($initials),
+            'active' => (clone $recent)->published()
+                ->select(['id', 'position', 'location', 'work_arrangement'])
+                ->withCount('applications')->limit(3)->get(),
+            'drafts' => (clone $recent)->where('status', JobVacancy::STATUS_DRAFT)
+                ->limit(2)->get(['id', 'position']),
+            'submissions' => (clone $recent)->whereIn('status', [
+                JobVacancy::STATUS_PENDING_VERIFICATION,
+                JobVacancy::STATUS_NEEDS_REVISION,
+                JobVacancy::STATUS_REJECTED,
+            ])
+                ->limit(3)->get(['id', 'position', 'status']),
+        ]);
+    }
+
     public function index(Request $request): View|Response
     {
         try {

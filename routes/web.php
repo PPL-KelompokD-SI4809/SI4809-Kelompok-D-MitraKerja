@@ -240,9 +240,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/lowongan/draft/{id}', [JobVacancyDraftController::class, 'show'])->whereNumber('id')->name('vacancy.drafts.show');
         Route::patch('/lowongan/draft/{id}', [JobVacancyDraftController::class, 'update'])->whereNumber('id')->name('vacancy.drafts.update');
 
-        Route::get('/dashboard/perusahaan', function () {
-            return view('dashboard.employer');
-        })->name('dashboard.employer');
+        Route::get('/dashboard/perusahaan', [EmployerVacancyController::class, 'dashboard'])
+            ->name('dashboard.employer');
 
         Route::get('/dashboard/perusahaan/profil', [CompanyProfileController::class, 'edit'])
             ->name('employer.profile.edit');
