@@ -32,7 +32,11 @@ class EmployerVacancyController extends Controller
                 ->withCount('applications')->limit(3)->get(),
             'drafts' => (clone $recent)->where('status', JobVacancy::STATUS_DRAFT)
                 ->limit(2)->get(['id', 'position']),
-            'submissions' => (clone $recent)->where('status', '!=', JobVacancy::STATUS_DRAFT)
+            'submissions' => (clone $recent)->whereIn('status', [
+                JobVacancy::STATUS_PENDING_VERIFICATION,
+                JobVacancy::STATUS_NEEDS_REVISION,
+                JobVacancy::STATUS_REJECTED,
+            ])
                 ->limit(3)->get(['id', 'position', 'status']),
         ]);
     }
