@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Models\User;
+use App\Support\PublicRegistrationConfig;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,38 +14,16 @@ use Illuminate\View\View;
 abstract class PublicRoleRegistrationController extends Controller
 {
     /**
-     * Return the Blade view name for this public registration form.
-     */
-    abstract protected function registrationView(): string;
-
-    /**
-     * Return allowed role aliases if a role field is sent in the request.
-     *
-     * @return list<string>
-     */
-    abstract protected function allowedRoleAliases(): array;
-
-    /**
      * Return role-specific registration configuration.
-     *
-     * @return array{
-     *     role: UserRole,
-     *     redirectRoute: string,
-     *     nameRequiredMessage: string,
-     *     invalidRoleMessage: string,
-     *     successMessage: string,
-     *     unavailableMessage: string,
-     *     requireMissingRole?: bool,
-     * }
      */
-    abstract protected function registrationConfig(): array;
+    abstract protected function registrationConfig(): PublicRegistrationConfig;
 
     /**
      * Display the public registration form.
      */
     public function create(): View
     {
-        return view($this->registrationView());
+        return view($this->registrationConfig()->view);
     }
 
     /**
@@ -56,48 +34,77 @@ abstract class PublicRoleRegistrationController extends Controller
     {
         $config = $this->registrationConfig();
 
-        if ($request->has('role')) {
-            $normalizedRole = strtolower(trim((string) $request->input('role')));
-
-            if (in_array($normalizedRole, ['admin', 'administrator', 'superadmin'], true)) {
-                return back()
-                    ->withInput($request->except('password', 'password_confirmation'))
-                    ->withErrors(['role' => 'Pendaftaran peran Admin tidak diizinkan melalui form publik.']);
-            }
-
-            if (! in_array($normalizedRole, $this->allowedRoleAliases(), true)) {
-                return back()
-                    ->withInput($request->except('password', 'password_confirmation'))
-                    ->withErrors(['role' => $config['invalidRoleMessage']]);
-            }
+        if ($rejection = $this->rejectInvalidRoleInput($request, $config)) {
+            return $rejection;
         }
 
+        $validated = $this->validateRegistrationInput($request, $config);
+
+        if ($failure = $this->persistAccount($request, $validated, $config)) {
+            return $failure;
+        }
+
+        return redirect()
+            ->route($config->redirectRoute)
+            ->with('status', $config->successMessage);
+    }
+
+    private function rejectInvalidRoleInput(Request $request, PublicRegistrationConfig $config): ?RedirectResponse
+    {
+        if (! $request->has('role')) {
+            return null;
+        }
+
+        $normalizedRole = strtolower(trim((string) $request->input('role')));
+
+        if (in_array($normalizedRole, ['admin', 'administrator', 'superadmin'], true)) {
+            return back()
+                ->withInput($request->except('password', 'password_confirmation'))
+                ->withErrors(['role' => 'Pendaftaran peran Admin tidak diizinkan melalui form publik.']);
+        }
+
+        if (! in_array($normalizedRole, $config->allowedRoleAliases, true)) {
+            return back()
+                ->withInput($request->except('password', 'password_confirmation'))
+                ->withErrors(['role' => $config->invalidRoleMessage]);
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{name: string, email: string, password: string}
+     */
+    private function validateRegistrationInput(Request $request, PublicRegistrationConfig $config): array
+    {
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
 
-        if ($config['requireMissingRole'] ?? false) {
+        if ($config->requireMissingRole) {
             $rules['role'] = ['missing'];
         }
 
-        $validated = $request->validate($rules, [
-            'name.required' => $config['nameRequiredMessage'],
+        return $request->validate($rules, [
+            'name.required' => $config->nameRequiredMessage,
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Masukkan alamat email yang valid.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal terdiri dari :min karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi belum sama.',
         ]);
+    }
 
+    /**
+     * @param  array{name: string, email: string, password: string}  $validated
+     */
+    private function persistAccount(Request $request, array $validated, PublicRegistrationConfig $config): ?RedirectResponse
+    {
         try {
-            if (! Schema::hasTable('users') || ! Schema::hasColumn('users', 'role')) {
-                return $this->registrationDependencyUnavailable($request, $config['unavailableMessage']);
-            }
-
-            if (! in_array('role', (new User)->getFillable(), true)) {
-                return $this->registrationDependencyUnavailable($request, $config['unavailableMessage']);
+            if (! $this->registrationStorageReady()) {
+                return $this->registrationDependencyUnavailable($request, $config->unavailableMessage);
             }
 
             validator(
@@ -110,15 +117,20 @@ abstract class PublicRoleRegistrationController extends Controller
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => $validated['password'],
-                'role' => $config['role']->value,
+                'role' => $config->role->value,
             ]);
         } catch (QueryException) {
-            return $this->registrationDependencyUnavailable($request, $config['unavailableMessage']);
+            return $this->registrationDependencyUnavailable($request, $config->unavailableMessage);
         }
 
-        return redirect()
-            ->route($config['redirectRoute'])
-            ->with('status', $config['successMessage']);
+        return null;
+    }
+
+    private function registrationStorageReady(): bool
+    {
+        return Schema::hasTable('users')
+            && Schema::hasColumn('users', 'role')
+            && in_array('role', (new User)->getFillable(), true);
     }
 
     protected function registrationDependencyUnavailable(Request $request, string $message): RedirectResponse

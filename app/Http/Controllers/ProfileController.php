@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateJobSeekerProfileRequest;
 use App\Models\JobApplication;
 use App\Models\JobSeekerProfileDetail;
+use App\Models\User;
 use App\Support\JobSeekerProfileView;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -24,29 +25,15 @@ class ProfileController extends Controller
 
     public function dashboardJobSeeker(Request $request): View
     {
-        $profile = JobSeekerProfileView::data($request->user());
+        $user = $request->user();
+        $profile = JobSeekerProfileView::data($user);
         $applicationsAvailable = Schema::hasColumns('job_applications', JobApplication::CANDIDATE_COLUMNS);
-        $applications = $applicationsAvailable
-            ? JobApplication::query()
-                ->select(JobApplication::CANDIDATE_COLUMNS)
-                ->where('job_seeker_id', $request->user()->id)
-                ->with([
-                    'jobVacancy:id,employer_id,position,location',
-                    'jobVacancy.employer:id,name',
-                    'jobVacancy.employer.companyProfile:id,user_id,company_name',
-                ])
-                ->orderByRaw('status_updated_at IS NULL ASC')
-                ->latest('status_updated_at')
-                ->latest('id')
-                ->take(3)
-                ->get()
-            : collect();
 
         return view('dashboard.job-seeker', $profile + [
             'profilePanel' => $request->query('edit'),
             'bannerAvailable' => Schema::hasColumn('users', 'profile_banner_path'),
             'applicationsAvailable' => $applicationsAvailable,
-            'applications' => $applications,
+            'applications' => $this->recentApplicationsFor($user->id, $applicationsAvailable),
         ]);
     }
 
@@ -61,65 +48,18 @@ class ProfileController extends Controller
     public function updateJobSeeker(UpdateJobSeekerProfileRequest $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validated();
-        $introduction = Arr::only($validated, ['headline', 'about', 'residence', 'pronouns', 'residence_details']);
-
-        if (array_key_exists('residence_details', $introduction)) {
-            $location = array_filter($introduction['residence_details'] ?? [], fn ($value) => filled($value));
-            $introduction['residence_details'] = $location ?: null;
-            if ($location !== []) {
-                $introduction['residence'] = null;
-            }
-        } elseif (array_key_exists('residence', $introduction)
-            && Schema::hasColumn('job_seeker_profile_details', 'residence_details')) {
-            $introduction['residence_details'] = null;
-        }
+        $introduction = $this->extractIntroductionData($validated);
 
         if ($introduction !== [] && ! Schema::hasColumns('job_seeker_profile_details', array_keys($introduction))) {
             throw ValidationException::withMessages(['name' => 'Sebagian data profil belum dapat disimpan. Silakan coba lagi.']);
         }
 
         try {
-            DB::transaction(function () use ($request, $validated, $introduction) {
-                if ($introduction !== []) {
-                    JobSeekerProfileDetail::saveFor($request->user(), $introduction);
-                }
+            $this->persistJobSeekerProfile($request->user(), $validated['name'], $introduction);
 
-                $request->user()->updateProfile(['name' => $validated['name']]);
-            }, 3);
-
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'message' => self::PROFILE_UPDATED_MESSAGE,
-                    'user' => [
-                        'id' => $request->user()->id,
-                        'name' => $request->user()->name,
-                        'email' => $request->user()->email,
-                        'role' => $request->user()->role,
-                    ],
-                ]);
-            }
-
-            $destination = $request->input('profile_origin') === 'home'
-                ? JobSeekerProfileView::homeUrl()
-                : route('dashboard.job_seeker');
-
-            return redirect($destination)
-                ->with('status', self::PROFILE_UPDATED_MESSAGE);
+            return $this->jobSeekerUpdateSuccessResponse($request);
         } catch (Throwable $e) {
-            Log::error('Gagal memperbarui data diri pencari kerja: '.$e->getMessage(), [
-                'user_id' => $request->user()?->id,
-                'exception' => $e,
-            ]);
-
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'message' => 'Terjadi kesalahan saat menyimpan data diri.',
-                ], 500);
-            }
-
-            return back()
-                ->withInput()
-                ->withErrors(['name' => 'Terjadi kesalahan saat menyimpan data diri. Silakan coba lagi.']);
+            return $this->jobSeekerUpdateErrorResponse($request, $e);
         }
     }
 
@@ -128,17 +68,12 @@ class ProfileController extends Controller
      */
     public function show(Request $request): JsonResponse
     {
-        $user = $request->user() ?? Auth::user();
-
+        $user = $this->authenticatedUser($request);
         if (! $user) {
-            return response()->json(['message' => 'Unauthenticated.'], 401);
+            return $this->unauthenticatedResponse();
         }
 
-        return response()->json([
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'role' => $user->role,
+        return response()->json($this->userPayload($user) + [
             'role_label' => $user->roleEnum()?->label() ?? $user->role,
         ]);
     }
@@ -150,10 +85,9 @@ class ProfileController extends Controller
      */
     public function update(Request $request): JsonResponse
     {
-        $user = $request->user() ?? Auth::user();
-
+        $user = $this->authenticatedUser($request);
         if (! $user) {
-            return response()->json(['message' => 'Unauthenticated.'], 401);
+            return $this->unauthenticatedResponse();
         }
 
         // Reject any attempt to tamper with role via profile update
@@ -171,12 +105,121 @@ class ProfileController extends Controller
 
         return response()->json([
             'message' => self::PROFILE_UPDATED_MESSAGE,
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-            ],
+            'user' => $this->userPayload($user),
         ]);
+    }
+
+    private function recentApplicationsFor(int $userId, bool $applicationsAvailable)
+    {
+        if (! $applicationsAvailable) {
+            return collect();
+        }
+
+        return JobApplication::query()
+            ->select(JobApplication::CANDIDATE_COLUMNS)
+            ->where('job_seeker_id', $userId)
+            ->with([
+                'jobVacancy:id,employer_id,position,location',
+                'jobVacancy.employer:id,name',
+                'jobVacancy.employer.companyProfile:id,user_id,company_name',
+            ])
+            ->orderByRaw('status_updated_at IS NULL ASC')
+            ->latest('status_updated_at')
+            ->latest('id')
+            ->take(3)
+            ->get();
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function extractIntroductionData(array $validated): array
+    {
+        $introduction = Arr::only($validated, ['headline', 'about', 'residence', 'pronouns', 'residence_details']);
+
+        if (array_key_exists('residence_details', $introduction)) {
+            $location = array_filter($introduction['residence_details'] ?? [], fn ($value) => filled($value));
+            $introduction['residence_details'] = $location ?: null;
+            if ($location !== []) {
+                $introduction['residence'] = null;
+            }
+        } elseif (array_key_exists('residence', $introduction)
+            && Schema::hasColumn('job_seeker_profile_details', 'residence_details')) {
+            $introduction['residence_details'] = null;
+        }
+
+        return $introduction;
+    }
+
+    /**
+     * @param  array<string, mixed>  $introduction
+     */
+    private function persistJobSeekerProfile(User $user, string $name, array $introduction): void
+    {
+        DB::transaction(function () use ($user, $name, $introduction) {
+            if ($introduction !== []) {
+                JobSeekerProfileDetail::saveFor($user, $introduction);
+            }
+
+            $user->updateProfile(['name' => $name]);
+        }, 3);
+    }
+
+    private function jobSeekerUpdateSuccessResponse(Request $request): RedirectResponse|JsonResponse
+    {
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => self::PROFILE_UPDATED_MESSAGE,
+                'user' => $this->userPayload($request->user()),
+            ]);
+        }
+
+        $destination = $request->input('profile_origin') === 'home'
+            ? JobSeekerProfileView::homeUrl()
+            : route('dashboard.job_seeker');
+
+        return redirect($destination)->with('status', self::PROFILE_UPDATED_MESSAGE);
+    }
+
+    private function jobSeekerUpdateErrorResponse(Request $request, Throwable $e): RedirectResponse|JsonResponse
+    {
+        Log::error('Gagal memperbarui data diri pencari kerja: '.$e->getMessage(), [
+            'user_id' => $request->user()?->id,
+            'exception' => $e,
+        ]);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => 'Terjadi kesalahan saat menyimpan data diri.',
+            ], 500);
+        }
+
+        return back()
+            ->withInput()
+            ->withErrors(['name' => 'Terjadi kesalahan saat menyimpan data diri. Silakan coba lagi.']);
+    }
+
+    private function authenticatedUser(Request $request): ?User
+    {
+        return $request->user() ?? Auth::user();
+    }
+
+    private function unauthenticatedResponse(): JsonResponse
+    {
+        return response()->json(['message' => 'Unauthenticated.'], 401);
+    }
+
+    /**
+     * @return array{id: int, name: string, email: string, role: ?string}
+     */
+    private function userPayload(User $user): array
+    {
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+        ];
     }
 }

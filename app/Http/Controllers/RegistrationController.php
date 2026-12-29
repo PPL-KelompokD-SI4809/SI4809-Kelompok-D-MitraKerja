@@ -7,7 +7,6 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class RegistrationController extends Controller
@@ -20,24 +19,35 @@ class RegistrationController extends Controller
      */
     public function store(Request $request): JsonResponse|RedirectResponse
     {
-        // Require role / registration type
+        $resolvedRole = $this->resolvePublicRole($request);
+        $validated = $this->validateRegistrationFields($request);
+
+        $user = User::register([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => $validated['password'],
+            'role' => $resolvedRole->value,
+        ]);
+
+        return $this->registrationSuccessResponse($request, $user, $resolvedRole);
+    }
+
+    private function resolvePublicRole(Request $request): UserRole
+    {
         $request->validate([
             'role' => ['required', 'string'],
         ], [
             'role.required' => 'Pilihan peran / tipe registrasi wajib diisi.',
         ]);
 
-        $rawRole = (string) $request->input('role');
-        $normalizedRole = strtolower(trim($rawRole));
+        $normalizedRole = strtolower(trim((string) $request->input('role')));
 
-        // Explicit rejection of Admin variations
         if (in_array($normalizedRole, ['admin', 'administrator', 'superadmin'], true)) {
             throw ValidationException::withMessages([
                 'role' => ['Pendaftaran peran Admin tidak diizinkan melalui form publik.'],
             ]);
         }
 
-        // Whitelist validation
         $resolvedRole = UserRole::fromRegistrationType($normalizedRole);
         if ($resolvedRole === null) {
             throw ValidationException::withMessages([
@@ -45,7 +55,15 @@ class RegistrationController extends Controller
             ]);
         }
 
-        $validated = $request->validate([
+        return $resolvedRole;
+    }
+
+    /**
+     * @return array{name: string, email: string, password: string}
+     */
+    private function validateRegistrationFields(Request $request): array
+    {
+        return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -58,14 +76,10 @@ class RegistrationController extends Controller
             'password.min' => 'Kata sandi minimal terdiri dari :min karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi belum sama.',
         ]);
+    }
 
-        $user = User::register([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-            'role' => $resolvedRole->value,
-        ]);
-
+    private function registrationSuccessResponse(Request $request, User $user, UserRole $role): JsonResponse|RedirectResponse
+    {
         if ($request->wantsJson()) {
             return response()->json([
                 'message' => 'Akun berhasil dibuat.',
@@ -78,10 +92,10 @@ class RegistrationController extends Controller
             ], 201);
         }
 
-        $redirectRoute = $resolvedRole === UserRole::JOB_SEEKER ? 'jobseeker.register' : 'employer.register';
+        $redirectRoute = $role === UserRole::JOB_SEEKER ? 'jobseeker.register' : 'employer.register';
 
         return redirect()
             ->route($redirectRoute)
-            ->with('status', "Akun {$resolvedRole->label()} berhasil dibuat. Silakan masuk saat fitur autentikasi tersedia.");
+            ->with('status', "Akun {$role->label()} berhasil dibuat. Silakan masuk saat fitur autentikasi tersedia.");
     }
 }
