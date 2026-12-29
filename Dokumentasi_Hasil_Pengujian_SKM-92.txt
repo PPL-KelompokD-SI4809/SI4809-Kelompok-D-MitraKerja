@@ -1,0 +1,47 @@
+DOKUMENTASI HASIL PENGUJIAN
+Task: SKM-92 - Perbaikan Code Smell pada Login, Lamaran, dan Notifikasi
+Tanggal: 29 Desember 2026
+Branch: Branch_Zidan (basis main 13913ac)
+
+1. TUJUAN
+Memastikan seluruh perbaikan code smell pada modul Login, Lamaran, dan Notifikasi tidak mengubah perilaku fitur, output JSON/HTML, validasi, otorisasi, maupun integrasi antar-modul.
+
+2. RUANG LINGKUP
+- Autentikasi user (job_seeker, employer) & admin, rate limit, dan logout
+- Daftar & detail status lamaran pencari kerja serta proteksi kepemilikan dan catatan internal
+- Notifikasi rekrutmen (RecruitmentNotification & VerificationDecision) dan inbox notifikasi
+- Middleware pembatasan role (EnsureUserHasRole) dan dashboard admin (AdminDashboardController)
+
+3. LINGKUNGAN PENGUJIAN
+- OS: Windows
+- PHP: 8.2.31
+- Test Runner: PHPUnit 11.5.57 (SQLite in-memory sesuai phpunit.xml)
+- Frontend Build: Vite v7.3.7 (npm.cmd run build)
+- Code Smell Analyzer: Python 3.12.10 (python code-smell-explorer/analyzer/build.py)
+
+4. DATA DAN AKUN UJI (TANPA PASSWORD)
+Dibuat otomatis melalui User::factory() pada automated test suite:
+- Pencari Kerja A & B (role: job_seeker)
+- Pemberi Kerja / Perusahaan (role: employer)
+- Admin (role: admin)
+- Pengunjung belum login (guest)
+
+5. SKENARIO DAN HASIL PENGUJIAN
+No	Skenario	Langkah	Hasil Diharapkan	Hasil Aktual	Status	Bukti
+1	Login user berhasil dan gagal, pesan error & redirect	Jalankan AuthenticationTest & AuthRegistrationAccessFlowTest	Login valid redirect ke dashboard role; login gagal menampilkan pesan validasi Indonesia; error DB ditangani	Seluruh assertion pada AuthenticationTest & AuthRegistrationAccessFlowTest lulus	Pass	php vendor/bin/phpunit (300/300 Pass)
+2	Login admin berhasil, gagal, & non-admin ditolak	Jalankan AdminLoginTest	Admin valid masuk admin.dashboard; non-admin & kredensial salah ditolak dengan pesan sesuai	Seluruh assertion pada AdminLoginTest lulus	Pass	php vendor/bin/phpunit (300/300 Pass)
+3	Rate limit login dan logout	Jalankan AuthenticationTest & AdminLoginTest (throttle:5,1 & destroy)	Rate limit aktif setelah 5 percobaan; logout menginvalidasi session dan redirect	Seluruh assertion throttle & logout lulus	Pass	php vendor/bin/phpunit (300/300 Pass)
+4	Daftar & detail lamaran pencari kerja sama seperti baseline	Jalankan JobSeekerApplicationStatusTest, JobApplicationSubmissionTest, JobApplicationStorageTest, JobSeekerApplicationSummaryTest	Output HTML & JSON (key, status_label, tanggal, pagination, filter) identik dengan baseline	Seluruh 22+ test lamaran lulus tanpa perubahan perilaku	Pass	php vendor/bin/phpunit (300/300 Pass)
+5	Pengguna lain tidak dapat melihat lamaran bukan miliknya	Jalankan JobSeekerApplicationStatusTest	Pencari kerja lain mendapat 403 Forbidden pada HTML & JSON	Mengembalikan 403 Forbidden	Pass	php vendor/bin/phpunit (300/300 Pass)
+6	Status update lamaran belum dilihat tetap ditandai	Jalankan NotificationInboxTest & JobSeekerApplicationStatusTest	Unseen stage updates ditandai dengan benar dan di-reset saat daftar lamaran dibuka (GET)	Seluruh assertion unseen stage updates lulus	Pass	php vendor/bin/phpunit (300/300 Pass)
+7	Setiap jenis notifikasi menghasilkan isi yang sama	Jalankan NotificationInboxTest, AdminVacancyDecisionTest, VerificationDecisionHistoryTest	applicationSent, newCandidate, selectionUpdated, vacancySubmitted, verification menghasilkan payload identik	Seluruh test notifikasi & verifikasi lulus	Pass	php vendor/bin/phpunit (300/300 Pass)
+8	Inbox: daftar, pagination, tandai terbaca, buka notifikasi	Jalankan NotificationInboxTest	Daftar terpaginasi, jumlah unread/unseen akurat, read-all & open redirect ke target yang tepat	Seluruh assertion NotificationInboxTest lulus	Pass	php vendor/bin/phpunit (300/300 Pass)
+9	Middleware role dan dashboard admin sesuai hak akses	Jalankan RoleAccessTest & AdminDashboardTest/AdminVacancyQueueTest	Non-role ditolak 403; dashboard admin menampilkan ringkasan dan antrean sesuai hak akses	Seluruh assertion RoleAccessTest & admin tests lulus	Pass	php vendor/bin/phpunit (300/300 Pass)
+10	Full test suite dibandingkan baseline	Jalankan php vendor/bin/phpunit sebelum & sesudah refactor	Baseline 300 tests (3582 assertions) tetap 100% lulus	OK (300 tests, 3582 assertions)	Pass	Output PHPUnit (0 error, 0 failure)
+11	Build asset frontend	Jalankan npm.cmd run build	Build sukses tanpa error	73 modules transformed, built in 2.30s	Pass	public/build/manifest.json
+
+6. BUG / KENDALA
+Tidak ada bug atau regresi yang ditemukan. Seluruh 300 tests (3582 assertions) lulus setelah refactoring.
+
+7. KESIMPULAN
+Seluruh skenario pengujian fungsional dan regresi berstatus Pass (300/300 tests, 3582 assertions) serta build Vite berhasil tanpa error. Perilaku fitur login, lamaran, notifikasi, middleware role, dan dashboard admin terjaga 100% sama dengan baseline.

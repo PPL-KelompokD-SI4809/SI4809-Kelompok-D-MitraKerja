@@ -43,9 +43,7 @@ class VerificationDecision extends Model
     {
         static::created(function (self $decision): void {
             $vacancy = $decision->jobVacancy;
-            $vacancy?->employer?->notifyNow(RecruitmentNotification::verification(
-                $vacancy->position, $vacancy->id, $decision->decision, $decision->note,
-            ));
+            $vacancy?->employer?->notifyNow(RecruitmentNotification::verification($decision));
         });
 
         static::updating(function (): never {
