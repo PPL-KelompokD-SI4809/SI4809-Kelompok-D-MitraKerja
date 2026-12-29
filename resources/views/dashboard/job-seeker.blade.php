@@ -4,128 +4,124 @@
 
 @section('content')
 @php
-    $editProfile = route('jobseeker.profile.edit');
     $jobs = route('vacancies.search');
-    $profileSections = ['experience', 'education', 'skills'];
-    $initials = Illuminate\Support\Str::of($user->name)->squish()->explode(' ')
-        ->take(2)->map(fn ($part) => Illuminate\Support\Str::substr($part, 0, 1))->implode('');
-    $needsDetails = $detailsAvailable && (! $details?->experience || ! $details?->education || ! $details?->skills);
-    $missingCv = $detailsAvailable && ! $hasCv;
-    $profileAction = $needsDetails || $missingCv ? 'Lengkapi Profil' : 'Edit Profil';
+    $residenceLabel = $details?->residenceLabel();
+    $preferences = $details?->job_preferences ?? [];
     $panel = 'min-w-0 rounded-2xl border border-[#D9E5F7] bg-white';
-    $action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors';
+    $action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2';
 @endphp
 
-<div class="h-full bg-[#E8F0FC] text-[#0B1A30]">
+<div class="min-h-full bg-[#E8F0FC] text-[#0B1A30]">
     <div class="mx-auto grid max-w-7xl gap-5 px-4 py-6 sm:px-6 sm:py-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] lg:gap-6 lg:px-8 lg:pb-12">
         <div class="min-w-0 space-y-4 sm:space-y-5">
             <section class="{{ $panel }} overflow-hidden" aria-labelledby="profile-name">
-                <div class="relative h-29 overflow-hidden bg-linear-to-r from-[#0756D6] to-[#2878EA] sm:h-38" aria-hidden="true">
-                    <span class="absolute -top-72 -left-30 size-110 rounded-full bg-[#246EFF]/50"></span>
-                    <span class="absolute -top-57 right-[9%] size-96 rounded-full bg-[#9CCAFF]/20"></span>
-                    <span class="absolute -right-16 -bottom-40 size-72 rounded-full bg-[#0B419A]/35"></span>
-                </div>
+                @include('profile.banner-editor')
 
-                <div class="relative px-5 pb-6 sm:px-7 sm:pb-7">
-                    <div class="-mt-11 grid size-22 place-items-center rounded-full border-4 border-white bg-[#DBEAFE] text-3xl font-bold uppercase text-[#0059D4] sm:-mt-13 sm:size-26"
-                         aria-hidden="true">{{ $initials }}</div>
-                    <h1 id="profile-name" class="mt-3 text-3xl leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:text-4xl">{{ $user->name }}</h1>
-                    <p class="mt-1 text-base font-medium sm:text-lg">Pencari Kerja</p>
-                    <p class="mt-1 text-sm text-slate-600 [overflow-wrap:anywhere] sm:text-base">{{ $user->email }}</p>
-                    <div class="mt-5 flex flex-wrap gap-2.5">
-                        <a href="{{ $editProfile }}" class="{{ $action }} bg-[#0059D4] text-white hover:bg-[#0049B5]">{{ $profileAction }}</a>
-                        <a href="{{ route('jobseeker.applications.index') }}" class="{{ $action }} border border-[#0062E3] text-[#0055C8] hover:bg-blue-50">Lamaran Saya</a>
-                        <a href="{{ $jobs }}" class="{{ $action }} border border-[#0062E3] text-[#0055C8] hover:bg-blue-50">Lihat Lowongan</a>
+                <div class="relative -mt-10 px-5 pb-6 sm:-mt-12 sm:px-7 sm:pb-7">
+                    <div class="flex items-start justify-between gap-4">
+                        @include('profile.avatar-editor', ['photoFrom' => 'dashboard'])
+                        <a href="{{ route('dashboard.job_seeker', ['edit' => 'intro']) }}" data-intro-target="intro" aria-haspopup="dialog" aria-controls="profile-intro-dialog" aria-label="Edit data profil" title="Edit data profil"
+                           class="mt-13 inline-grid size-11 shrink-0 place-items-center rounded-xl text-[#0059D4] hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0059D4] sm:mt-15">
+                            @include('dashboard.profile-icon', ['icon' => 'edit'])
+                        </a>
                     </div>
+                    <div class="mt-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 [overflow-wrap:anywhere]">
+                        <h1 id="profile-name" class="min-w-0 text-3xl leading-tight font-bold tracking-tight sm:text-4xl">{{ $user->name }}</h1>
+                        @if (filled($details?->pronouns))
+                            <span class="min-w-0 text-sm font-medium text-slate-600">({{ $details->pronouns }})</span>
+                        @endif
+                    </div>
+                    <p class="mt-1 text-base font-medium [overflow-wrap:anywhere] sm:text-lg">{{ $details?->headline ?? 'Pencari Kerja' }}</p>
+                    @if (filled($details?->about))
+                        <p class="mt-3 max-w-2xl text-sm leading-relaxed whitespace-pre-line text-slate-700 [overflow-wrap:anywhere] sm:text-base">{{ $details->about }}</p>
+                    @endif
+                    @if (filled($residenceLabel))
+                        <p class="mt-2 text-sm text-slate-600 [overflow-wrap:anywhere]">{{ $residenceLabel }}</p>
+                    @endif
+                    @if ($contactAvailable)
+                        <button type="button" data-intro-target="contact" aria-haspopup="dialog" aria-controls="profile-intro-dialog"
+                                class="mt-2 inline-flex min-h-10 cursor-pointer items-center rounded-lg text-sm font-semibold text-[#0059D4] link-hover focus-visible:outline-2 focus-visible:outline-offset-4">
+                            Info Kontak
+                            @include('partials.chevron-right')
+                        </button>
+                    @endif
                 </div>
             </section>
 
-            @if ($missingCv)
-                <section class="{{ $panel }} p-5 sm:p-7" aria-labelledby="next-step">
-                    <h2 id="next-step" class="text-xl font-bold tracking-tight">Disarankan untuk Anda</h2>
-                    <div class="mt-4 flex gap-3 rounded-xl border border-[#D9E5F7] bg-[#FAFCFF] p-4 sm:gap-4 sm:p-5">
-                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-800">
-                            @include('dashboard.profile-icon', ['icon' => 'cv'])
-                        </span>
-                        <div>
-                            <h3 class="font-bold">Lengkapi profil dengan CV terbaru</h3>
-                            <p class="mt-1 text-sm leading-relaxed text-slate-600">Simpan CV dalam format PDF agar mudah diperbarui saat dibutuhkan.</p>
-                            <a href="{{ $editProfile }}#cv" class="{{ $action }} mt-3 bg-[#FFC629] text-[#302300] hover:bg-amber-300">Unggah CV</a>
-                        </div>
+            @if ($profileSections !== [])
+                @include('profile.career-match')
+                <section class="{{ $panel }} flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6" aria-labelledby="complete-profile-title">
+                    <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-[#E5EFFF] text-[#0059D4]">
+                        @include('dashboard.profile-icon', ['icon' => 'person'])
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <h2 id="complete-profile-title" class="text-lg font-bold tracking-tight">Lengkapi profil karier Anda</h2>
+                        <p class="mt-1 text-sm leading-relaxed text-slate-600">Tambahkan keterampilan, riwayat, dan preferensi pekerjaan yang Anda cari.</p>
                     </div>
+                    <a href="{{ route('dashboard.job_seeker', ['edit' => 'choose']) }}" data-section-open="choose" aria-haspopup="dialog" aria-controls="profile-sections-dialog"
+                       class="{{ $action }} shrink-0 bg-[#0059D4] text-white hover:bg-[#0049B5]">Lengkapi Profil</a>
                 </section>
             @endif
 
-            @foreach ($profileSections as $key)
-                @php
-                    [$title, $fields] = $sections[$key];
-                    $entries = $details?->{$key} ?? [];
-                    $entryFields = array_keys($fields);
-                @endphp
-                <section class="{{ $panel }} p-5 sm:p-7" aria-labelledby="summary-{{ $key }}">
-                    <div class="flex items-center justify-between gap-2">
-                        <h2 id="summary-{{ $key }}" class="text-xl font-bold tracking-tight">{{ $title }}</h2>
-                        @if ($detailsAvailable)
-                            <a href="{{ $editProfile }}#{{ $key }}" aria-label="{{ $entries ? 'Edit' : 'Tambah' }} {{ $title }}"
-                               class="grid size-11 shrink-0 place-items-center rounded-lg text-[#0055C8] hover:bg-blue-50">
-                                @include('dashboard.profile-icon', ['icon' => $entries ? 'edit' : 'add'])
+            @foreach ($profileSections as $key => [$title, $description, $icon, $filled])
+                @if ($filled)
+                    <section id="profile-{{ $key }}" data-profile-saved-section class="{{ $panel }} scroll-mt-24 p-5 sm:p-6" aria-labelledby="profile-{{ $key }}-title">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex min-w-0 items-center gap-3">
+                                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E5EFFF] text-[#0059D4]">@include('dashboard.profile-icon', ['icon' => $icon])</span>
+                                <h2 id="profile-{{ $key }}-title" class="text-xl font-bold tracking-tight">{{ $title }}</h2>
+                            </div>
+                            <a href="{{ route('dashboard.job_seeker', ['edit' => $key]) }}" aria-label="Ubah {{ $title }}" title="Ubah {{ $title }}"
+                               aria-haspopup="dialog"
+                               @if (isset($sections[$key])) data-open-editor="edit" aria-controls="{{ $key }}-editor"
+                               @else data-section-open="{{ $key }}" aria-controls="profile-sections-dialog" @endif
+                               class="inline-grid size-11 shrink-0 place-items-center rounded-xl text-[#0059D4] transition-colors hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0059D4]">
+                                @include('dashboard.profile-icon', ['icon' => 'edit'])
                             </a>
-                        @endif
-                    </div>
-                    @if (! $detailsAvailable)
-                        <p class="mt-3 text-sm text-slate-600">Bagian ini belum tersedia.</p>
-                    @elseif (! $entries)
-                        <p class="mt-3 text-sm text-slate-600">Belum ada {{ strtolower($title) }} yang ditambahkan.</p>
-                    @elseif ($key === 'skills')
-                        <ul class="mt-3 flex flex-wrap gap-2" aria-label="Daftar keterampilan">
-                            @foreach ($entries as $entry)
-                                <li class="max-w-full rounded-full border border-[#CFDFF8] bg-[#F5F9FF] px-3.5 py-1.5 text-sm font-semibold text-[#164B91] [overflow-wrap:anywhere]">{{ $entry['name'] }}</li>
-                            @endforeach
-                        </ul>
-                    @else
-                        <ul class="mt-1 divide-y divide-[#E4EDF9]">
-                            @foreach ($entries as $entry)
-                                <li class="flex items-start gap-3 py-4 last:pb-0">
-                                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-[#E5EFFF] text-[#0062E3]">
-                                        @include('dashboard.profile-icon', ['icon' => $key])
-                                    </span>
-                                    <div class="min-w-0 [overflow-wrap:anywhere]">
-                                        <p class="font-bold">{{ $entry[$key === 'experience' ? $entryFields[1] : $entryFields[0]] }}</p>
-                                        <p class="mt-0.5 text-sm text-slate-600">{{ $entry[$key === 'experience' ? $entryFields[0] : $entryFields[1]] }}</p>
+                        </div>
+                        <div class="mt-4 border-t border-[#E4EDF9] pt-4">
+                            @if ($key === 'preferences')
+                                @include('profile.preference-summary')
+                            @elseif ($key === 'cv')
+                                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E1EBF9] bg-[#F8FBFF] px-4 py-3">
+                                    <p class="text-sm font-semibold">CV tersimpan <span class="ml-1 text-xs font-medium text-slate-600">PDF</span></p>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <a href="{{ route('jobseeker.profile.cv.preview') }}" target="_blank" rel="noopener"
+                                           class="inline-flex min-h-9 items-center rounded-lg bg-[#0059D4] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#0049B5] focus-visible:outline-2 focus-visible:outline-offset-2">
+                                            Lihat CV <span class="sr-only">(buka di tab baru)</span>
+                                        </a>
+                                        <a href="{{ route('jobseeker.profile.cv.download') }}" download class="inline-flex min-h-9 items-center rounded-lg border border-blue-100 bg-white px-3 text-sm font-semibold text-[#0059D4] transition-colors hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2">Unduh CV</a>
                                     </div>
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
-                </section>
+                                </div>
+                            @else
+                                @include('profile.saved-entries', ['savedItems' => $details->{$key}])
+                            @endif
+                        </div>
+                    </section>
+                @endif
             @endforeach
         </div>
 
-        <aside class="min-w-0 space-y-4 sm:space-y-5" aria-label="Akses cepat profil">
-            <section class="{{ $panel }} p-5 sm:p-6" aria-labelledby="document-title">
-                <div class="flex items-center gap-3">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E5EFFF] text-[#0062E3]">
-                        @include('dashboard.profile-icon', ['icon' => 'cv'])
-                    </span>
-                    <h2 id="document-title" class="text-lg font-bold tracking-tight">Dokumen CV</h2>
-                </div>
-                <p class="mt-3 text-sm text-slate-600">{{ ! $detailsAvailable ? 'Fitur CV belum tersedia.' : ($hasCv ? 'CV PDF sudah tersimpan.' : 'CV belum diunggah.') }}</p>
-                @if ($detailsAvailable)
-                    <div class="mt-2 flex flex-wrap items-center gap-x-4">
-                        @if ($hasCv)
-                            <a href="{{ route('jobseeker.profile.cv.download') }}" class="py-2.5 text-sm font-semibold text-[#0055C8] hover:underline">Unduh CV</a>
-                        @endif
-                        <a href="{{ $editProfile }}#cv" class="py-2.5 text-sm font-semibold text-[#0055C8] hover:underline">{{ $hasCv ? 'Kelola CV' : 'Unggah CV' }}</a>
-                    </div>
-                @endif
-            </section>
+        <aside class="flex min-w-0 flex-col gap-4 self-start sm:gap-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)]" aria-label="Lamaran dan lowongan">
+            @if ($applicationsAvailable)
+                @include('dashboard.application-status')
+            @endif
 
-            <section class="rounded-2xl bg-[#0056D4] p-5 text-white sm:p-6" aria-labelledby="jobs-title">
-                <h2 id="jobs-title" class="text-2xl leading-tight font-bold tracking-tight">Temukan peluang <span class="text-[#FFCF43]">kerja</span></h2>
-                <p class="mt-2 text-sm leading-relaxed text-blue-50">Jelajahi lowongan aktif yang tersedia dan kirim lamaran Anda.</p>
+            <section class="shrink-0 rounded-2xl bg-[#0056D4] p-5 text-white sm:p-6" aria-labelledby="jobs-title">
+                <h2 id="jobs-title" class="text-xl leading-tight font-bold tracking-tight">Temukan peluang kerja</h2>
+                <p class="mt-2 text-sm leading-relaxed text-blue-50">Jelajahi lowongan aktif yang sesuai dengan minat Anda.</p>
                 <a href="{{ $jobs }}" class="{{ $action }} mt-4 bg-white text-[#0055C8] hover:bg-blue-50">Cari Lowongan</a>
             </section>
         </aside>
     </div>
 </div>
+@include('profile.intro-dialog')
+@if ($profileSections !== [])
+    @include('profile.sections-dialog')
+@endif
+@foreach ($sections as $key => [$title, $fields])
+    @if (filled($details?->{$key}) || ($profilePanel ?? null) === $key || $errors->getBag($key)->any())
+        @include('profile.detail-editor')
+    @endif
+@endforeach
 @endsection

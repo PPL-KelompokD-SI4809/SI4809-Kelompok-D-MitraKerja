@@ -1,0 +1,94 @@
+DOKUMENTASI SKM-64
+Tampilkan Detail Lowongan kepada Pencari Kerja
+
+1. Judul dan Tujuan Task
+Judul  : SKM-64 - Tampilkan Detail Lowongan kepada Pencari Kerja
+Tujuan : Membantu pencari kerja memahami seluruh isi dan kondisi lowongan yang sudah disetujui
+         dan aktif sebelum mengirimkan lamaran.
+
+2. Ringkasan Implementasi Halaman Detail Lowongan
+Halaman detail lowongan (resources/views/vacancies/show.blade.php) dihubungkan dari tautan
+daftar lowongan SKM-63 (vacancies.search) melalui route GET /cari-lowongan/{vacancy}
+(vacancies.show). Halaman menampilkan identitas lowongan, informasi perusahaan, tipe & sistem
+kerja, deskripsi, persyaratan, kualifikasi, pendidikan minimal, pengalaman, kemampuan bahasa,
+keterampilan wajib/tambahan, rincian kecocokan profil (jika login sebagai pencari kerja), serta
+bagian pengiriman lamaran. Field yang kosong atau bernilai null ditangani dengan menampilkan
+keterangan "Belum tersedia".
+
+3. Daftar File yang Ditambahkan atau Diubah
+- Diubah : resources/views/vacancies/show.blade.php
+  Menampilkan seluruh informasi record lowongan (termasuk tipe kerja, sistem kerja, pendidikan,
+  pengalaman, bahasa, keterampilan tambahan, dan tanggal tayang) serta menampilkan keterangan
+  "Belum tersedia" untuk field kosong/null.
+- Ditambahkan : tests/Feature/JobVacancyDetailTest.php
+  3 feature test untuk verifikasi tampilan record lengkap, field kosong ("Belum tersedia"), serta
+  penolakan akses URL langsung untuk ID tidak dikenal, belum disetujui, ditolak, dan nonaktif.
+- Diubah : public/build/manifest.json & aset CSS hasil vite build (npm.cmd run build).
+
+4. Penjelasan Route dan Identifikasi Lowongan
+- Route   : GET /cari-lowongan/{vacancy} (name: vacancies.show), parameter {vacancy} dibatasi
+            angka dengan ->whereNumber('vacancy').
+- Handler : VacancySearchController@show(Request $request, int $vacancy, VacancyMatcher $matcher).
+
+5. Penjelasan Validasi Status Persetujuan dan Status Aktif
+Pada VacancySearchController@show, query mengambil record menggunakan:
+JobVacancy::query()->published()->with('employer.companyProfile')->findOrFail($vacancy)
+Scope published() memastikan hanya lowongan dengan:
+- status = 'approved'
+- verification_decision = 'approved'
+- verified_at IS NOT NULL dan published_at IS NOT NULL
+- position dan location tidak kosong
+Jika diakses langsung lewat URL untuk ID tidak dikenal, draft, pending_verification,
+needs_revision, rejected, atau approved tanpa published_at/verified_at (nonaktif), backend
+mengembalikan HTTP 404 Not Found.
+
+6. Penanganan Data Kosong
+Setiap field yang null atau string/array kosong pada resources/views/vacancies/show.blade.php
+menampilkan label "Belum tersedia" (dan "Bidang usaha belum tersedia" jika profil industri
+perusahaan kosong), tanpa mengganti data dengan nilai dummy.
+
+7. Hasil Pengujian (tests/Feature/JobVacancyDetailTest.php)
+1) ID lowongan valid (aktif & disetujui)
+   - Diharapkan : HTTP 200 OK; seluruh data posisi, perusahaan, lokasi, tipe kerja, deskripsi,
+                  persyaratan, kualifikasi, keterampilan, pendidikan, pengalaman, dan bahasa tampil
+                  sesuai database.
+   - Aktual     : HTTP 200 OK dan seluruh field tampil sesuai record database.
+   - Status     : PASS
+
+2) ID lowongan tidak dikenal (/cari-lowongan/999999)
+   - Diharapkan : HTTP 404 Not Found.
+   - Aktual     : HTTP 404 Not Found.
+   - Status     : PASS
+
+3) Lowongan belum disetujui (draft, pending_verification, needs_revision) via URL langsung
+   - Diharapkan : HTTP 404 Not Found.
+   - Aktual     : HTTP 404 Not Found untuk seluruh status belum disetujui.
+   - Status     : PASS
+
+4) Lowongan ditolak (rejected) via URL langsung
+   - Diharapkan : HTTP 404 Not Found.
+   - Aktual     : HTTP 404 Not Found.
+   - Status     : PASS
+
+5) Lowongan nonaktif (status approved tanpa verified_at / published_at) via URL langsung
+   - Diharapkan : HTTP 404 Not Found.
+   - Aktual     : HTTP 404 Not Found.
+   - Status     : PASS
+
+6) Kondisi informasi lowongan kosong
+   - Diharapkan : HTTP 200 OK dan field kosong menampilkan "Belum tersedia".
+   - Aktual     : HTTP 200 OK dan label "Belum tersedia" tampil pada field yang kosong.
+   - Status     : PASS
+
+8. Status Pengujian Keseluruhan
+- Automated Test (JobVacancyDetailTest): 3 PASS, 0 FAIL
+- Uji UI Browser Interaktif (Screenshot) : NOT TESTED
+
+9. Temuan Bug dan Langkah Reproduksi
+Tidak ditemukan bug baru pada alur detail SKM-64 setelah pembaruan tampilan data kosong di
+resources/views/vacancies/show.blade.php.
+
+10. Kesimpulan
+SKM-64 telah berjalan sesuai seluruh kriteria selesai: detail hanya terbuka untuk lowongan
+aktif dan disetujui, seluruh informasi record tampil akurat, data kosong ditangani dengan
+"Belum tersedia", dan desain konsisten dengan halaman MitraKerja lainnya.

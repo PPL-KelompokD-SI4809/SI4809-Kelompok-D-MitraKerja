@@ -46,7 +46,8 @@ class JobVacancyDraftTest extends TestCase
     public function test_employer_can_use_the_draft_pages_and_other_employers_cannot_access_them(): void
     {
         $owner = User::factory()->create(['role' => User::ROLE_EMPLOYER]);
-        $this->actingAs($owner)->get(route('dashboard.employer'))->assertOk()->assertSee('Kelola draft lowongan');
+        $this->actingAs($owner)->get(route('dashboard.employer'))->assertOk()
+            ->assertSee('Kelola Draft')->assertSee(route('employer.drafts.index'), false);
         $this->get(route('employer.drafts.create'))->assertOk()->assertSee('Simpan draft');
         $response = $this->post(route('employer.drafts.store'), $this->completeDraft());
         $draft = \App\Models\JobVacancy::where('employer_id', $owner->id)->firstOrFail();
@@ -74,7 +75,7 @@ class JobVacancyDraftTest extends TestCase
 
         $this->actingAs($owner)->get(route('employer.drafts.index'))
             ->assertOk()->assertSee('Edit draft')->assertSee('Hapus')
-            ->assertSee('Hapus draft lowongan ini?', false)->assertSee('name="_token"', false)
+            ->assertSee('data-confirm-title="Hapus draft lowongan?"', false)->assertSee('name="_token"', false)
             ->assertSee('name="_method" value="DELETE"', false);
 
         $other = User::factory()->create(['role' => User::ROLE_EMPLOYER]);

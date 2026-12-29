@@ -62,7 +62,12 @@ class AdminVacancyApprovalTest extends TestCase
             ->assertSee('Setujui');
 
         $this->actingAs($admin)
-            ->post(route('admin.vacancies.approve', $targetVacancy->id))
+            ->postJson(route('admin.vacancies.approve', $targetVacancy->id), ['approval_note' => str_repeat('a', 2001)])
+            ->assertUnprocessable()->assertJsonValidationErrors('approval_note');
+        $this->assertSame(JobVacancy::STATUS_PENDING_VERIFICATION, $targetVacancy->fresh()->status);
+
+        $note = 'Mohon perbarui informasi kontak jika ada perubahan.';
+        $this->post(route('admin.vacancies.approve', $targetVacancy->id), ['approval_note' => $note])
             ->assertRedirect(route('admin.vacancies.queue'))
             ->assertSessionHas('success');
 
@@ -76,6 +81,7 @@ class AdminVacancyApprovalTest extends TestCase
         $this->assertNotNull($targetVacancy->published_at);
         $this->assertTrue($targetVacancy->verified_at->equalTo(Carbon::parse('2026-12-10 10:30:00')));
         $this->assertTrue($targetVacancy->isPublished());
+        $this->assertSame($note, $targetVacancy->verificationDecisions()->sole()->note);
 
         // Other pending submission must remain untouched
         $this->assertSame(JobVacancy::STATUS_PENDING_VERIFICATION, $otherVacancy->status);
@@ -95,7 +101,8 @@ class AdminVacancyApprovalTest extends TestCase
         $this->actingAs($employer)
             ->get(route('kelola-lowongan.show', $targetVacancy->id))
             ->assertOk()
-            ->assertSeeText('Disetujui');
+            ->assertSeeText('Disetujui')
+            ->assertSeeText($note);
 
         Carbon::setTestNow();
     }

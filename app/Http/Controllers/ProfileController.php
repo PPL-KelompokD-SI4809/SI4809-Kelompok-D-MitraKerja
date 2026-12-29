@@ -3,61 +3,93 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateJobSeekerProfileRequest;
+use App\Models\JobApplication;
 use App\Models\JobSeekerProfileDetail;
+use App\Support\JobSeekerProfileView;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
 class ProfileController extends Controller
 {
+    private const PROFILE_UPDATED_MESSAGE = 'Profil berhasil diperbarui.';
+
     public function dashboardJobSeeker(Request $request): View
     {
-        $profile = $this->jobSeekerProfile($request);
-        $cvPath = $profile['details']?->cv_path;
+        $profile = JobSeekerProfileView::data($request->user());
+        $applicationsAvailable = Schema::hasColumns('job_applications', JobApplication::CANDIDATE_COLUMNS);
+        $applications = $applicationsAvailable
+            ? JobApplication::query()
+                ->select(JobApplication::CANDIDATE_COLUMNS)
+                ->where('job_seeker_id', $request->user()->id)
+                ->with([
+                    'jobVacancy:id,employer_id,position,location',
+                    'jobVacancy.employer:id,name',
+                    'jobVacancy.employer.companyProfile:id,user_id,company_name',
+                ])
+                ->orderByRaw('status_updated_at IS NULL ASC')
+                ->latest('status_updated_at')
+                ->latest('id')
+                ->take(3)
+                ->get()
+            : collect();
 
         return view('dashboard.job-seeker', $profile + [
-            'hasCv' => $cvPath && Storage::disk('local')->exists($cvPath),
+            'profilePanel' => $request->query('edit'),
+            'bannerAvailable' => Schema::hasColumn('users', 'profile_banner_path'),
+            'applicationsAvailable' => $applicationsAvailable,
+            'applications' => $applications,
         ]);
     }
 
-    public function editJobSeeker(Request $request): View
+    public function editJobSeeker(Request $request): RedirectResponse
     {
-        return view('profile.job-seeker', $this->jobSeekerProfile($request));
-    }
+        $request->session()->reflash();
+        $panel = $request->query('edit');
 
-    private function jobSeekerProfile(Request $request): array
-    {
-        $user = $request->user();
-        $detailsAvailable = Schema::hasTable('job_seeker_profile_details');
-
-        return [
-            'user' => $user,
-            'detailsAvailable' => $detailsAvailable,
-            'details' => $detailsAvailable ? JobSeekerProfileDetail::where('user_id', $user->id)->first() : null,
-            'sections' => JobSeekerProfileDetailController::SECTIONS,
-        ];
+        return redirect()->route('dashboard.job_seeker', ['edit' => is_string($panel) ? $panel : 'choose']);
     }
 
     public function updateJobSeeker(UpdateJobSeekerProfileRequest $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validated();
+        $introduction = Arr::only($validated, ['headline', 'about', 'residence', 'pronouns', 'residence_details']);
+
+        if (array_key_exists('residence_details', $introduction)) {
+            $location = array_filter($introduction['residence_details'] ?? [], fn ($value) => filled($value));
+            $introduction['residence_details'] = $location ?: null;
+            if ($location !== []) {
+                $introduction['residence'] = null;
+            }
+        } elseif (array_key_exists('residence', $introduction)
+            && Schema::hasColumn('job_seeker_profile_details', 'residence_details')) {
+            $introduction['residence_details'] = null;
+        }
+
+        if ($introduction !== [] && ! Schema::hasColumns('job_seeker_profile_details', array_keys($introduction))) {
+            throw ValidationException::withMessages(['name' => 'Sebagian data profil belum dapat disimpan. Silakan coba lagi.']);
+        }
 
         try {
-            DB::transaction(function () use ($request, $validated) {
-                $request->user()->updateProfile($validated);
-            });
+            DB::transaction(function () use ($request, $validated, $introduction) {
+                if ($introduction !== []) {
+                    JobSeekerProfileDetail::saveFor($request->user(), $introduction);
+                }
+
+                $request->user()->updateProfile(['name' => $validated['name']]);
+            }, 3);
 
             if ($request->wantsJson()) {
                 return response()->json([
-                    'message' => 'Profil berhasil diperbarui.',
+                    'message' => self::PROFILE_UPDATED_MESSAGE,
                     'user' => [
                         'id' => $request->user()->id,
                         'name' => $request->user()->name,
@@ -67,8 +99,12 @@ class ProfileController extends Controller
                 ]);
             }
 
-            return redirect()->route('jobseeker.profile.edit')
-                ->with('status', 'Profil berhasil diperbarui.');
+            $destination = $request->input('profile_origin') === 'home'
+                ? JobSeekerProfileView::homeUrl()
+                : route('dashboard.job_seeker');
+
+            return redirect($destination)
+                ->with('status', self::PROFILE_UPDATED_MESSAGE);
         } catch (Throwable $e) {
             Log::error('Gagal memperbarui data diri pencari kerja: '.$e->getMessage(), [
                 'user_id' => $request->user()?->id,
@@ -134,7 +170,7 @@ class ProfileController extends Controller
         $user->update($validated);
 
         return response()->json([
-            'message' => 'Profil berhasil diperbarui.',
+            'message' => self::PROFILE_UPDATED_MESSAGE,
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,

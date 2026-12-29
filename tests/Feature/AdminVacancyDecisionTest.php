@@ -31,6 +31,11 @@ class AdminVacancyDecisionTest extends TestCase
 
         $vacancy->employer_id = $employer->id;
         $vacancy->status = $status;
+        if ($status === JobVacancy::STATUS_APPROVED) {
+            $vacancy->verification_decision = JobVacancy::DECISION_APPROVED;
+            $vacancy->verified_at = now();
+            $vacancy->published_at = now();
+        }
         $vacancy->save();
 
         return $vacancy;
@@ -69,7 +74,7 @@ class AdminVacancyDecisionTest extends TestCase
         $this->actingAs($admin)->get($showUrl)
             ->assertOk()
             ->assertSee('Analis Data')
-            ->assertSee('Keputusan verifikasi admin');
+            ->assertSee('data-verification-actions', false);
     }
 
     public function test_admin_can_reject_pending_vacancy_and_owner_sees_reason_while_inactive(): void

@@ -76,6 +76,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->route($request->input('return_to') === 'admin-login' ? 'admin.login' : 'login')
+            ->with('status', 'Anda berhasil keluar.');
     }
 }

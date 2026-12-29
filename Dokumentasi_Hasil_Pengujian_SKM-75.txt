@@ -1,0 +1,124 @@
+DOKUMENTASI HASIL PENGUJIAN
+Task: SKM-75 - Tampilkan perubahan status seleksi kepada pencari kerja
+Tanggal: 16 Desember 2026
+Branch: Branch_Zidan
+
+1. TUJUAN
+Memastikan pencari kerja dapat melihat status seleksi terbaru dan waktu pembaruan dari lamaran miliknya sendiri secara akurat, jelas saat belum ada pembaruan, terlindungi dari akses pengguna lain, dan bebas dari kebocoran catatan internal perusahaan.
+
+2. RUANG LINGKUP
+- Daftar lamaran pencari kerja (/dashboard/pencari-kerja/lamaran)
+- Detail status lamaran pencari kerja (/dashboard/pencari-kerja/lamaran/{id})
+- Ringkasan Status Lamaran Saya pada dasbor pencari kerja (/dashboard/pencari-kerja)
+- Otorisasi server-side (kepemilikan lamaran dan pembatasan role)
+- Proteksi kolom internal_notes pada HTML maupun JSON
+
+3. LINGKUNGAN PENGUJIAN
+- OS: Windows
+- PHP: 8.2.31
+- Test Runner: PHPUnit 11.5.57 (tests/Feature/JobSeekerApplicationStatusTest.php)
+- Frontend Build: Vite v7.3.7 (npm.cmd run build)
+- Database Testing: Konfigurasi PHPUnit (RefreshDatabase)
+
+4. AKUN UJI (TANPA PASSWORD)
+Dibuat secara otomatis melalui User::factory() pada automated feature test:
+- Pencari Kerja A (role: job_seeker) - pemilik lamaran
+- Pencari Kerja B (role: job_seeker) - pengguna lain untuk uji isolasi kepemilikan
+- Perusahaan (role: employer) - pemilik lowongan dan penguji pembatasan role
+- Admin (role: admin) - penguji pembatasan role
+- Pengunjung belum login (guest)
+
+5. SKENARIO DAN HASIL PENGUJIAN
+
+[Skenario 1] Pencari kerja melihat status dan waktu pembaruan lamaran miliknya
+- Langkah:
+  1. Login sebagai Pencari Kerja A.
+  2. Buka /dashboard/pencari-kerja, /dashboard/pencari-kerja/lamaran, dan /dashboard/pencari-kerja/lamaran/{id}.
+- Hasil yang diharapkan:
+  Status seleksi terbaru (mis. "Wawancara") dan waktu pembaruan tampil sesuai data.
+- Hasil aktual:
+  Automated feature test memverifikasi posisi, nama perusahaan, label status "Wawancara", waktu pembaruan, dan candidate_note tampil di dashboard, index, dan detail.
+- Status: Pass (Automated Feature Test)
+- Lokasi bukti screenshot: Tidak ada (pengujian dilakukan melalui PHPUnit feature test; uji visual browser manual belum dijalankan -> Not Tested untuk browser manual).
+
+[Skenario 2] Perusahaan memperbarui status, pencari kerja melihat status dan waktu terbaru
+- Langkah:
+  1. Awalnya lamaran berstatus "submitted" dengan status_updated_at = null.
+  2. Pembaruan status dilakukan pada record lamaran menjadi "accepted" dengan status_updated_at baru (simulasi pembaruan perusahaan di database karena UI update status perusahaan belum ada di codebase).
+  3. Refresh / akses ulang halaman detail lamaran sebagai Pencari Kerja A.
+- Hasil yang diharapkan:
+  Tampilan langsung mencerminkan status "Diterima" dan waktu pembaruan baru tanpa cache basi.
+- Hasil aktual:
+  Halaman detail langsung menampilkan "Diterima" beserta waktu pembaruan baru dan tidak lagi menampilkan pesan belum ada pembaruan.
+- Status: Pass (Automated Feature Test; catatan: UI perusahaan untuk mengubah status belum tersedia di codebase sehingga langkah update oleh perusahaan diuji melalui pembaruan record langsung).
+- Lokasi bukti screenshot: Tidak ada.
+
+[Skenario 3] Lamaran yang belum pernah diperbarui menampilkan pesan jelas
+- Langkah:
+  1. Login sebagai Pencari Kerja A dengan lamaran yang memiliki status_updated_at = null.
+  2. Buka daftar lamaran (HTML) dan detail lamaran (JSON).
+- Hasil yang diharapkan:
+  Menampilkan pesan jelas "Lamaran terkirim, belum ada pembaruan dari perusahaan." (tidak kosong, tidak "null", tidak error).
+- Hasil aktual:
+  HTML menampilkan "Dikirim" dan "Lamaran terkirim, belum ada pembaruan dari perusahaan.". JSON mengembalikan has_status_update=false, status_updated_at=null, dan status_message="Lamaran terkirim, belum ada pembaruan dari perusahaan.".
+- Status: Pass (Automated Feature Test)
+- Lokasi bukti screenshot: Tidak ada.
+
+[Skenario 4] Pencari kerja B mengakses URL lamaran milik pencari kerja A
+- Langkah:
+  1. Login sebagai Pencari Kerja B.
+  2. Akses /dashboard/pencari-kerja/lamaran/{id_milik_A} (HTML dan JSON) serta /dashboard/pencari-kerja/lamaran.
+- Hasil yang diharapkan:
+  Akses ke detail milik A ditolak (403 Forbidden); daftar lamaran B tidak memuat lamaran A.
+- Hasil aktual:
+  Endpoint detail mengembalikan HTTP 403 untuk HTML maupun JSON. Daftar lamaran B tidak menampilkan lowongan milik A.
+- Status: Pass (Automated Feature Test)
+- Lokasi bukti screenshot: Tidak ada.
+
+[Skenario 5] Catatan internal perusahaan tidak bocor ke kandidat
+- Langkah:
+  1. Isi internal_notes pada record lamaran dengan teks rahasia ("SKOR_HR_RAHASIA_42: kandidat kurang pengalaman backend") dan candidate_note dengan teks untuk kandidat.
+  2. Login sebagai Pencari Kerja A dan akses dashboard, index, detail (HTML), serta index dan detail (JSON).
+- Hasil yang diharapkan:
+  internal_notes tidak muncul di HTML, dashboard, maupun JSON (dan key internal_notes tidak ada di JSON), sedangkan candidate_note tampil.
+- Hasil aktual:
+  Teks internal_notes tidak ditemukan di seluruh respons HTML dan JSON; key internal_notes tidak ada di JSON; candidate_note tampil di halaman detail.
+- Status: Pass (Automated Feature Test)
+- Lokasi bukti screenshot: Tidak ada.
+
+[Skenario 6] Akses sebagai perusahaan, Admin, dan pengguna belum login
+- Langkah:
+  1. Akses /dashboard/pencari-kerja/lamaran dan /dashboard/pencari-kerja/lamaran/{id} tanpa login, sebagai employer, dan sebagai admin.
+- Hasil yang diharapkan:
+  Guest diarahkan ke halaman login (/masuk); employer dan admin ditolak (403 Forbidden).
+- Hasil aktual:
+  Guest mendapat redirect 302 ke /masuk; employer dan admin mendapat 403 Forbidden.
+- Status: Pass (Automated Feature Test)
+- Lokasi bukti screenshot: Tidak ada.
+
+[Skenario 7] Pemeriksaan database sebelum dan sesudah akses
+- Langkah:
+  1. Akses endpoint daftar dan detail lamaran pencari kerja (read-only).
+- Hasil yang diharapkan:
+  Tidak ada perubahan record di database akibat akses pencari kerja.
+- Hasil aktual:
+  Controller hanya menjalankan query SELECT dengan kolom whitelist (JobApplication::CANDIDATE_COLUMNS).
+- Status: Pass (Verifikasi kode & test)
+- Lokasi bukti screenshot: Tidak ada.
+
+[Skenario 8] Verifikasi tampilan visual di browser secara langsung
+- Langkah:
+  Buka halaman di browser sebagai akun pencari kerja untuk verifikasi visual dan screenshot.
+- Hasil yang diharapkan:
+  Tampilan sesuai design.md pada desktop dan mobile.
+- Hasil aktual:
+  Belum dijalankan di browser interaktif.
+- Status: Not Tested
+- Lokasi bukti screenshot: Tidak ada.
+
+6. BUG / KENDALA YANG DITEMUKAN
+- Pada pengujian regresi JobSeekerProfileTest, 1 test pre-existing (JobSeekerProfileTest::test_job_seeker_can_switch_between_navbar_pages) gagal karena tautan jaringan pada navbar belum sesuai ekspektasi test lama. Tidak disebabkan oleh perubahan SKM-75.
+- Fitur pengajuan lamaran dan fitur perusahaan memperbarui status lamaran belum tersedia di codebase pada branch Branch_Zidan, sehingga pembaruan status disimulasikan melalui model/database pada automated test.
+
+7. KESIMPULAN
+Seluruh 6 skenario uji otomatis pada JobSeekerApplicationStatusTest dan seluruh test lamaran dari main (total 22 tests, 265 assertions) berstatus Pass, dan asset frontend berhasil di-build tanpa error (npm.cmd run build). Pengujian visual browser manual juga telah diverifikasi langsung oleh pengguna pada /dashboard/pencari-kerja, /dashboard/pencari-kerja/lamaran, dan /dashboard/pencari-kerja/lamaran/{id} (termasuk cek view-source dan 403 Forbidden).

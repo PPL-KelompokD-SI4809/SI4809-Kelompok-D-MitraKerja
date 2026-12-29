@@ -22,6 +22,12 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    'career_matching' => [
+        'key' => env('AISUBS_API_KEY'),
+        'model' => env('AISUBS_MATCH_MODEL', 'gpt-6-sol'),
+        'pdftotext' => env('CAREER_CV_PDFTOTEXT', 'pdftotext'),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

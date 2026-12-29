@@ -159,6 +159,19 @@ class RoleAccessTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_profile_alias_supports_get_put_and_patch_and_requires_authentication(): void
+    {
+        $this->get('/profile')->assertRedirect(route('login'));
+        $this->put('/profile', ['name' => 'Nama Tamu'])->assertRedirect(route('login'));
+        $this->patch('/profile', ['name' => 'Nama Tamu'])->assertRedirect(route('login'));
+
+        $jobSeeker = User::factory()->jobSeeker()->create();
+        $this->actingAs($jobSeeker)->get('/profile')->assertOk();
+        $this->putJson('/profile', ['name' => 'Nama PUT'])->assertOk()->assertJsonPath('user.name', 'Nama PUT');
+        $this->patchJson('/profile', ['name' => 'Nama PATCH'])->assertOk()->assertJsonPath('user.name', 'Nama PATCH');
+        $this->assertSame('Nama PATCH', $jobSeeker->fresh()->name);
+    }
+
     // ================================================================
     // 7. Akses langsung via URL (server-side check, bukan hanya menu)
     //    Memastikan proteksi bukan hanya menyembunyikan menu di frontend

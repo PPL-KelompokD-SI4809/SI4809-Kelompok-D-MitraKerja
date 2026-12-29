@@ -1,1 +1,12 @@
 import './bootstrap';
+import './action-confirmation';
+import './vacancy-experiences';
+import './toast';
+import './employer-dashboard';
+import './job-seeker-profile';
+import './profile-sections';
+import './residence-regions';
+import './verification-actions';
+import './notification-badge';
+import './career-match';
+import './page-loading';

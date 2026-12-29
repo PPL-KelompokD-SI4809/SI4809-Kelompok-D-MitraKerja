@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
+    @include('partials.favicon')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Masuk - MitraKerja</title>
     <meta name="description" content="Masuk untuk melanjutkan perjalanan karier Anda bersama MitraKerja.">
@@ -17,7 +18,7 @@
             <section class="jobseeker-showcase relative hidden min-h-screen flex-col overflow-hidden bg-[#E8F0FC] lg:flex" aria-label="MitraKerja">
                 <div class="relative z-10 flex flex-col items-start gap-3">
                     @include('partials.auth-brand')
-                    <a href="{{ route('home') }}" class="inline-flex items-center gap-2 rounded-lg py-1 text-sm font-medium text-slate-600 transition hover:text-[#0062E3] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>Kembali ke beranda</a>
+                    <a href="{{ route('home') }}" class="inline-flex items-center gap-2 rounded-lg py-1 text-sm font-medium text-slate-600 transition hover:text-[#0062E3] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]">@include('partials.chevron-left') Kembali ke beranda</a>
 
                 </div>
                 <div class="jobseeker-showcase-content relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col justify-center">
@@ -65,7 +66,7 @@
                 <div class="relative {{ $role !== null ? 'lg:hidden' : '' }}">@include('partials.auth-brand')</div>
                 <div class="relative mx-auto flex w-full {{ $role !== null ? 'login-form-entrance max-w-[420px] lg:flex-none' : 'max-w-3xl' }} flex-1 flex-col justify-center py-12 lg:py-0">
                     @if ($role === null)<div class="flex flex-col rounded-2xl bg-white p-6 shadow-[0_20px_60px_rgba(16,54,114,0.14)] sm:p-10">
-                        <a href="{{ route('home') }}" class="mb-6 inline-flex items-center gap-2 self-start rounded-lg py-1 text-sm font-medium text-slate-600 transition hover:text-[#0062E3] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>Kembali ke beranda</a>
+                        <a href="{{ route('home') }}" class="mb-6 inline-flex items-center gap-2 self-start rounded-lg py-1 text-sm font-medium text-slate-600 transition hover:text-[#0062E3] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]">@include('partials.chevron-left') Kembali ke beranda</a>
                     @endif
                     <h1 id="login-title" class="text-center text-2xl font-semibold tracking-tight {{ $role !== null ? 'jobseeker-login-title' : 'sm:text-3xl' }}">@if ($role !== null) Masuk sebagai<br class="hidden lg:block"> {{ $role === 'employer' ? 'Pemberi Kerja' : 'Pencari Kerja' }} @else Masuk sebagai siapa? @endif</h1>
                     @if ($role === null)
@@ -73,7 +74,7 @@
                         <div class="mt-10 grid gap-4 sm:grid-cols-2 sm:gap-6">
                             @foreach ($roles as $value => $label)
                               <div class="login-role-entrance">
-                                <a href="{{ route('login', ['role' => $value]) }}" class="role-choice group flex h-full min-h-[280px] flex-col items-start rounded-2xl border border-[#D9E5F7] bg-white p-7 hover:border-[#A8C8F5] hover:bg-[#F4F8FF] hover:shadow-[0_10px_24px_rgba(0,85,223,0.08)] motion-safe:hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]">
+                                <a href="{{ route('login', ['role' => $value]) }}" class="role-choice group flex h-full min-h-[280px] flex-col items-start rounded-2xl border border-[#D9E5F7] bg-white p-7 hover:border-[#BDD5F4] hover:bg-[#F8FAFF] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]">
                                     <span class="role-choice-icon grid size-16 shrink-0 place-items-center rounded-xl bg-[#DFECFF] text-[#0055DF]" aria-hidden="true">
                                         @if ($value === 'job_seeker')
                                             <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="7" r="3.5"/><path d="M3.5 20v-1.5a6.5 6.5 0 0 1 11.6-4M17 15v6m-3-3h6"/></svg>
@@ -85,11 +86,12 @@
                                         <span class="block text-xl font-semibold text-[#0B1A30]">{{ $label }}</span>
                                         <span class="mt-2 block text-sm leading-relaxed text-slate-600">{{ $value === 'job_seeker' ? 'Temukan lowongan yang sesuai dengan keahlian Anda dan lengkapi profil untuk memulai perjalanan karier.' : 'Kelola lowongan perusahaan dan temukan kandidat yang sesuai untuk kebutuhan rekrutmen Anda.' }}</span>
                                     </span>
-                                    <span class="mt-6 inline-flex items-center gap-2 self-end rounded-lg bg-[#E8F0FC] px-4 py-2 text-sm font-semibold text-[#0062E3] transition-colors group-hover:bg-[#D9E9FF]">Lanjutkan <svg class="h-4 w-4 transition-transform duration-200 motion-safe:group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
+                                    <span class="mt-6 inline-flex items-center gap-2 self-end rounded-lg bg-[#E8F0FC] px-4 py-2 text-sm font-semibold text-[#0062E3] transition-colors group-hover:text-[#00449F]">Lanjutkan @include('partials.chevron-right')</span>
                                 </a>
                               </div>
                             @endforeach
                         </div>
+                        <a href="{{ route('password.request') }}" class="mt-5 self-center rounded-lg px-3 py-1 text-sm font-medium text-[#0062E3] link-hover">Lupa kata sandi?</a>
                     @else
                         <p class="mt-2 text-center text-sm text-slate-600">
                             Selamat datang di MitraKerja.
@@ -116,19 +118,21 @@
                                     </button>
                                 </div>
                                 @error('password')<p id="password-error" class="mt-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
-                                <p class="mt-2 text-right text-xs font-medium text-[#0062E3]">Lupa kata sandi?</p>
+                                <div class="mt-2 text-right">
+                                    <a href="{{ route('password.request') }}" class="text-sm font-medium text-[#0062E3] link-hover">Lupa kata sandi?</a>
+                                </div>
                             </div>
                             <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl bg-[#0062E3] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Masuk</button>
                         </form>
-                        <a href="{{ route('login') }}" class="mt-5 self-center rounded-lg px-3 py-1 text-sm font-medium text-[#0062E3] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0062E3]">Ganti jenis akun</a>
+                        <a href="{{ route('login') }}" class="mt-5 self-center rounded-lg px-3 py-1 text-sm font-medium text-[#0062E3] link-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0062E3]">Ganti jenis akun</a>
                     @endif
                     @if ($role === 'employer')
-                        <p class="mt-6 border-t border-slate-200 pt-6 text-center text-xs leading-relaxed text-slate-500 sm:text-sm">Belum punya akun? <a href="{{ route('employer.register') }}" class="font-semibold text-[#0062E3] hover:underline">Daftar sebagai pemberi kerja</a></p>
+                        <p class="mt-6 border-t border-slate-200 pt-6 text-center text-xs leading-relaxed text-slate-500 sm:text-sm">Belum punya akun? <a href="{{ route('employer.register') }}" class="font-semibold text-[#0062E3] link-hover">Daftar sebagai pemberi kerja</a></p>
                     @elseif ($role === 'job_seeker')
-                        <p class="mt-6 text-center text-xs leading-relaxed text-slate-500 {{ $role === 'job_seeker' ? 'border-t border-slate-200 pt-6 sm:text-sm' : '' }}">Belum punya akun? <a href="{{ route('jobseeker.register') }}" class="font-semibold text-[#0062E3] hover:underline">{{ $role === 'job_seeker' ? 'Daftar sekarang' : 'Daftar sebagai pencari kerja' }}</a></p>
+                        <p class="mt-6 text-center text-xs leading-relaxed text-slate-500 {{ $role === 'job_seeker' ? 'border-t border-slate-200 pt-6 sm:text-sm' : '' }}">Belum punya akun? <a href="{{ route('jobseeker.register') }}" class="font-semibold text-[#0062E3] link-hover">{{ $role === 'job_seeker' ? 'Daftar sekarang' : 'Daftar sebagai pencari kerja' }}</a></p>
                     @endif
                     @if ($role !== null)<a href="{{ route('home') }}" class="mt-5 inline-flex items-center gap-2 self-center rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-[#0062E3] lg:hidden">
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>
+                        @include('partials.chevron-left')
                         Kembali ke beranda
                     </a>@endif
                     @if ($role === null)</div>@endif
@@ -136,6 +140,7 @@
             </section>
         </div>
     </main>
+    @include('partials.footer')
     <script>
         document.querySelectorAll('.role-choice').forEach((card) => {
             card.addEventListener('click', (event) => {
@@ -156,5 +161,6 @@
             this.setAttribute('title', this.getAttribute('aria-label'));
         });
     </script>
+    @include('partials.toast')
 </body>
 </html>

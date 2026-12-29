@@ -1,0 +1,73 @@
+LAPORAN PERUBAHAN
+Task: SKM-75 - Tampilkan perubahan status seleksi kepada pencari kerja
+Tanggal: 16 Desember 2026
+Branch: Branch_Zidan
+
+1. RINGKASAN
+Mengimplementasikan tampilan status seleksi terbaru dan waktu pembaruan untuk pencari kerja pada daftar lamaran, detail lamaran, dan ringkasan di dasbor pencari kerja. Karena tabel dan model lamaran belum tersedia di branch Branch_Zidan, ditambahkan migration dan model minimal JobApplication dengan proteksi kolom catatan internal (internal_notes) serta otorisasi kepemilikan di sisi server.
+
+2. DAFTAR FILE YANG BERUBAH (AKTUAL SKM-75)
+- database/migrations/2026_12_16_000001_add_selection_status_fields_to_job_applications_table.php [Added]
+  Menambahkan kolom status_updated_at, internal_notes, dan candidate_note pada tabel job_applications milik main (menggunakan kolom job_seeker_id yang sudah ada di main).
+- app/Models/JobApplication.php [Added]
+  Model lamaran kerja dengan daftar status sesuai design.md (Dikirim, Diproses, Wawancara, Diterima, Ditolak), $hidden = ['internal_notes'], konstanta CANDIDATE_COLUMNS (whitelist kolom aman), relasi ke JobVacancy dan User, serta helper statusMeta() dan hasStatusUpdate().
+- app/Http/Controllers/JobSeekerApplicationController.php [Added]
+  Controller read-only untuk daftar (index) dan detail (show) status lamaran pencari kerja (HTML dan JSON), menggunakan select(JobApplication::CANDIDATE_COLUMNS), filter user_id pemilik, pemeriksaan kepemilikan (abort 403), dan serialisasi whitelist.
+- routes/web.php [Modified]
+  Menambahkan route GET /dashboard/pencari-kerja/lamaran (jobseeker.applications.status.index) dan GET /dashboard/pencari-kerja/lamaran/{id} (jobseeker.applications.status.show) di dalam middleware auth dan role:job_seeker.
+- app/Http/Controllers/ProfileController.php [Modified]
+  Memuat maksimal 5 lamaran terbaru milik pencari kerja (menggunakan JobApplication::CANDIDATE_COLUMNS) untuk ditampilkan pada dasbor pencari kerja.
+- resources/views/dashboard/job-seeker.blade.php [Modified]
+  Menambahkan kartu "Status Lamaran Saya" dengan badge status, waktu pembaruan, dan pesan belum ada pembaruan.
+- resources/views/jobseeker/applications/index.blade.php [Added]
+  Halaman daftar status lamaran pencari kerja mengikuti panduan visual design.md.
+- resources/views/jobseeker/applications/show.blade.php [Added]
+  Halaman detail status lamaran pencari kerja termasuk informasi untuk kandidat (candidate_note) jika tersedia.
+- tests/Feature/JobSeekerApplicationStatusTest.php [Added]
+  Feature test otomatis untuk kepemilikan lamaran, kesegaran status, kondisi belum ada pembaruan, pencegahan kebocoran internal_notes, serta kontrol akses role/guest.
+- public/build/manifest.json, public/build/assets/app-QYXhROj6.css [Modified/Added via Vite build], public/build/assets/app-BxM-xYup.css [Deleted via Vite build]
+  Hasil build asset frontend melalui npm.cmd run build.
+- Dokumentasi_Hasil_Pengujian_SKM-75.txt [Added]
+  Dokumentasi hasil pengujian SKM-75.
+- Laporan_Perubahan_SKM-75.txt [Added]
+  Laporan perubahan SKM-75.
+
+3. DETAIL IMPLEMENTASI
+- Alur data:
+  Controller mengambil data dari tabel job_applications hanya untuk user_id yang sedang login, melakukan eager loading relasi lowongan dan profil perusahaan dengan kolom terbatas, lalu mengirimkannya ke view Blade atau response JSON tanpa cache.
+- Otorisasi pemilik:
+  Route dilindungi middleware ['auth', 'role:job_seeker']. Pada method show(), server memeriksa (int) $application->user_id !== (int) $request->user()->id dan mengembalikan HTTP 403 jika tidak cocok.
+- Pencegahan kebocoran catatan internal:
+  1) Query selalu memakai select(JobApplication::CANDIDATE_COLUMNS) yang tidak menyertakan internal_notes.
+  2) Properti $hidden pada model JobApplication menyembunyikan internal_notes dari serialisasi.
+  3) Serialisasi JSON dan view Blade hanya merender field whitelist (tidak pernah mengakses internal_notes); hanya candidate_note yang ditampilkan bila ada.
+- Kondisi belum ada pembaruan:
+  Saat status_updated_at bernilai null, aplikasi menampilkan "Lamaran terkirim, belum ada pembaruan dari perusahaan." pada HTML maupun status_message pada JSON.
+
+4. DETAIL PENGUJIAN
+- php vendor/bin/phpunit tests/Feature/JobApplicationStorageTest.php tests/Feature/JobApplicationSubmissionTest.php tests/Feature/JobSeekerApplicationStatusTest.php tests/Feature/JobSeekerApplicationSummaryTest.php:
+  OK (22 tests, 265 assertions) - seluruh skenario SKM-75 dan test lamaran main lulus.
+- php vendor/bin/phpunit tests/Feature/RoleAccessTest.php:
+  OK (17 tests, 22 assertions).
+- php vendor/bin/phpunit tests/Feature/JobSeekerProfileTest.php:
+  1 failure pre-existing pada test_job_seeker_can_switch_between_navbar_pages (tautan jaringan pada navbar).
+- npm.cmd run build:
+  Berhasil tanpa error (built in 8.51s).
+
+5. PERUBAHAN DATABASE
+Menambahkan 1 migration baru:
+- database/migrations/2026_12_16_000001_add_selection_status_fields_to_job_applications_table.php
+  (Menambahkan kolom status_updated_at, internal_notes, candidate_note pada tabel job_applications yang sudah ada di main).
+
+6. KONFIRMASI .ENV DAN KONFIGURASI
+- File .env, kredensial, dan konfigurasi environment tidak diubah, tidak dihapus, dan tidak ditimpa (diverifikasi dengan git diff -- .env).
+
+7. DAFTAR DOKUMENTASI
+- Dokumentasi_Hasil_Pengujian_SKM-75.txt
+- Laporan_Perubahan_SKM-75.txt
+
+8. KESIMPULAN DAN TINDAK LANJUT
+- Fitur tampilan status seleksi pencari kerja (SKM-75) telah selesai diimplementasikan dan terverifikasi melalui automated feature test dan Vite build.
+- Tindak lanjut:
+  1) Jalankan php artisan migrate pada database lokal/staging sebelum pengujian browser manual.
+  2) Saat modul pengajuan lamaran dan pembaruan status oleh perusahaan diintegrasikan, pastikan pembaruan status oleh perusahaan mengisi status_updated_at = now() dan menyimpan catatan internal hanya ke kolom internal_notes.

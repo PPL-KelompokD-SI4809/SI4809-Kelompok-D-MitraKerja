@@ -24,14 +24,14 @@ class JobSeekerProfileDataDiriTest extends TestCase
             'email' => 'dimas.pratama@example.test',
         ]);
 
-        $response = $this->actingAs($user)->get(route('jobseeker.profile.edit'));
+        $response = $this->actingAs($user)->get(route('dashboard.job_seeker'));
 
         $response->assertOk();
-        $response->assertSee('Data Diri');
+        $response->assertSee('Edit Profil');
         $response->assertSee('value="Dimas Pratama"', false);
         $response->assertSee('dimas.pratama@example.test');
-        $response->assertSee('Email akun tidak dapat diubah dari halaman ini.');
-        $response->assertSee('Simpan Data Diri');
+        $response->assertSee('Email akun');
+        $response->assertSee('Simpan Profil');
     }
 
     /**
@@ -73,12 +73,12 @@ class JobSeekerProfileDataDiriTest extends TestCase
     {
         $user = User::factory()->jobSeeker()->create(['name' => 'Nama Asli']);
 
-        $response = $this->actingAs($user)->from(route('jobseeker.profile.edit'))
+        $response = $this->actingAs($user)->from(route('dashboard.job_seeker'))
             ->patch(route('jobseeker.profile.update'), [
                 'name' => '',
             ]);
 
-        $response->assertRedirect(route('jobseeker.profile.edit'));
+        $response->assertRedirect(route('dashboard.job_seeker'));
         $response->assertSessionHasErrors(['name']);
 
         $user->refresh();
@@ -93,14 +93,14 @@ class JobSeekerProfileDataDiriTest extends TestCase
         $user = User::factory()->jobSeeker()->create(['name' => 'Nama Asli']);
 
         // Whitespace only
-        $resWhitespace = $this->actingAs($user)->from(route('jobseeker.profile.edit'))
+        $resWhitespace = $this->actingAs($user)->from(route('dashboard.job_seeker'))
             ->patch(route('jobseeker.profile.update'), [
                 'name' => '    ',
             ]);
         $resWhitespace->assertSessionHasErrors(['name']);
 
         // Exceeds 255 chars
-        $resLong = $this->actingAs($user)->from(route('jobseeker.profile.edit'))
+        $resLong = $this->actingAs($user)->from(route('dashboard.job_seeker'))
             ->patch(route('jobseeker.profile.update'), [
                 'name' => str_repeat('A', 256),
             ]);
@@ -137,7 +137,7 @@ class JobSeekerProfileDataDiriTest extends TestCase
      */
     public function test_guest_cannot_access_or_update_personal_data(): void
     {
-        $this->get(route('jobseeker.profile.edit'))
+        $this->get(route('dashboard.job_seeker'))
             ->assertRedirect(route('login'));
 
         $this->patch(route('jobseeker.profile.update'), ['name' => 'Hacker'])
@@ -152,7 +152,7 @@ class JobSeekerProfileDataDiriTest extends TestCase
         $employer = User::factory()->employer()->create(['name' => 'Perusahaan X']);
 
         $this->actingAs($employer)
-            ->get(route('jobseeker.profile.edit'))
+            ->get(route('dashboard.job_seeker'))
             ->assertForbidden();
 
         $this->actingAs($employer)
@@ -229,12 +229,12 @@ class JobSeekerProfileDataDiriTest extends TestCase
             ->andThrow(new Exception('Koneksi database terputus.'));
 
         $response = $this->actingAs($user)
-            ->from(route('jobseeker.profile.edit'))
+            ->from(route('dashboard.job_seeker'))
             ->patch(route('jobseeker.profile.update'), [
                 'name' => 'Nama Gagal Simpan',
             ]);
 
-        $response->assertRedirect(route('jobseeker.profile.edit'));
+        $response->assertRedirect(route('dashboard.job_seeker'));
         $response->assertSessionHasErrors(['name' => 'Terjadi kesalahan saat menyimpan data diri. Silakan coba lagi.']);
         $response->assertSessionHasInput('name', 'Nama Gagal Simpan');
     }

@@ -8,17 +8,55 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class EmployerVacancyController extends Controller
 {
+    public function dashboard(Request $request): View
+    {
+        $user = $request->user();
+        $company = $user->companyProfile;
+        $name = $company?->company_name ?: $user->name;
+        $initials = str($name)->squish()->explode(' ')->take(2)
+            ->map(fn (string $word) => mb_substr($word, 0, 1))->implode('');
+
+        $recent = $this->ownedVacancies($request)->latest('updated_at')->latest('id');
+
+        return view('dashboard.employer', [
+            'user' => $user,
+            'company' => $company,
+            'name' => $name,
+            'initials' => mb_strtoupper($initials),
+            'photoAvailable' => Schema::hasColumn('users', 'profile_photo_path'),
+            'bannerAvailable' => Schema::hasColumn('users', 'profile_banner_path'),
+            'active' => (clone $recent)->published()
+                ->select(['id', 'position', 'location', 'work_arrangement'])
+                ->withCount('applications')->limit(3)->get(),
+            'drafts' => (clone $recent)->where('status', JobVacancy::STATUS_DRAFT)
+                ->limit(2)->get(['id', 'position', 'updated_at']),
+            'submissions' => (clone $recent)->whereIn('status', [
+                JobVacancy::STATUS_PENDING_VERIFICATION,
+                JobVacancy::STATUS_NEEDS_REVISION,
+                JobVacancy::STATUS_REJECTED,
+            ])
+                ->reorder()
+                ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [JobVacancy::STATUS_NEEDS_REVISION])
+                ->latest('updated_at')->latest('id')
+                ->limit(3)->get(['id', 'position', 'status']),
+        ]);
+    }
+
     public function index(Request $request): View|Response
     {
         try {
             $vacancies = $this->ownedVacancies($request)
                 ->latest('updated_at')
                 ->latest('id')
-                ->paginate(10, ['id', 'position', 'location', 'status', 'decision_note', 'reviewed_at', 'updated_at']);
+                ->paginate(10, [
+                    'id', 'position', 'location', 'status', 'decision_note', 'reviewed_at', 'updated_at',
+                    'verification_decision', 'verified_at', 'published_at',
+                ]);
         } catch (QueryException $exception) {
             report($exception);
 

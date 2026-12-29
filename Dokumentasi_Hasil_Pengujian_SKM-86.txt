@@ -1,0 +1,29 @@
+DOKUMENTASI HASIL PENGUJIAN SKM-86
+Tanggal: 22 Desember 2026
+Branch: Branch_Zidan
+
+PERSIAPAN
+- Branch aktif: Branch_Zidan.
+- git pull origin main berhasil fast-forward ke 63cde97. Pengecekan langsung ke GitHub
+  mengonfirmasi origin/main masih di commit 63cde97.
+- Laravel Dusk menggunakan .env.dusk.local dan database/dusk.sqlite.
+- phpunit.xml menggunakan SQLite in-memory untuk pengujian Feature.
+- .env dicadangkan sebelum Dusk dan dipulihkan setelah pengujian.
+- Tidak ada commit atau push.
+
+HASIL VERIFIKASI FINAL
+1. php artisan dusk
+   PASS: 6 test, 64 assertion, durasi 99.15 detik.
+   Cakupan: lamaran dan pencegahan duplikasi; pengelolaan data profil dan CV; pembuatan,
+   pengeditan, penghapusan, validasi dan pembatalan hapus draft; login tiga role; pengajuan,
+   persetujuan, permintaan revisi dan catatan verifikasi.
+
+2. php artisan test --testsuite=Feature
+   PASS: 224 test, 2.456 assertion, durasi 28.59 detik.
+   Ketiga skenario Feature SKM-86 lulus bersama seluruh test Feature yang ada.
+
+3. npm.cmd run build
+   PASS: Vite 7.3.7; 61 modul ditransformasi; build selesai dalam 2.07 detik.
+
+KESIMPULAN
+Seluruh pengujian browser Dusk dan Feature serta build asset lulus pada versi kode saat ini.

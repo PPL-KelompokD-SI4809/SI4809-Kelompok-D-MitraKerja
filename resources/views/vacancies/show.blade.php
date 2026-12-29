@@ -7,17 +7,36 @@
     $companyName = $vacancy->employer?->companyProfile?->company_name ?? $vacancy->employer?->name ?? 'Perusahaan';
     $industry = $vacancy->employer?->companyProfile?->industry;
     $statusMeta = $existingApplication?->statusMeta();
+    $languagesList = collect($vacancy->languages ?? [])->map(function ($lang, $idx) use ($vacancy) {
+        $level = $vacancy->language_levels[$idx] ?? null;
+
+        return $level ? $lang.' ('.$level.')' : $lang;
+    })->filter()->values()->all();
+    $experienceList = collect($vacancy->experience_requirements ?? [])->map(function ($item) {
+        if (! is_array($item)) {
+            return null;
+        }
+        $field = $item['field'] ?? null;
+        $months = $item['months'] ?? null;
+        if ($field && $months !== null && $months !== '') {
+            return $field.' ('.$months.' bulan)';
+        }
+
+        return $field ?: ($months !== null && $months !== '' ? $months.' bulan' : null);
+    })->filter()->values()->all();
+    if ($experienceList === [] && ($vacancy->experience_field || $vacancy->experience_months !== null)) {
+        $experienceList = [trim(($vacancy->experience_field ?? '').($vacancy->experience_months !== null ? ' ('.$vacancy->experience_months.' bulan)' : ''))];
+    }
 @endphp
 
 <div class="bg-[#E8F0FC] py-10 sm:py-14">
     <div class="mx-auto max-w-4xl px-5 sm:px-8">
-        <a href="{{ route('vacancies.search') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-[#0055DF] hover:underline">
-            <span aria-hidden="true">&larr;</span> Kembali ke daftar lowongan
+        <a href="{{ route('vacancies.search') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-[#0055DF] link-hover">
+            @include('partials.chevron-left') Kembali ke daftar lowongan
         </a>
 
         @if (session('status'))
-            <div role="status" class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
-                <p class="font-semibold">{{ session('status') }}</p>
+            <div class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
                 <p class="mt-1 text-emerald-800">Status awal lamaran: Dikirim. Lamaran Anda telah tercatat di sistem.</p>
             </div>
         @endif
@@ -36,49 +55,88 @@
         <article class="mt-6 rounded-2xl border border-[#D9E5F7] bg-white p-6 sm:p-8">
             <header class="border-b border-[#E6EEF9] pb-6">
                 <p class="text-sm font-medium text-[#40547A]">
-                    {{ $companyName }}@if ($industry) &middot; {{ $industry }}@endif
+                    {{ $companyName }} &middot; {{ $industry ?: 'Bidang usaha belum tersedia' }}
                 </p>
-                <h1 class="mt-2 text-2xl font-bold tracking-tight text-[#0B1A30] sm:text-3xl">{{ $vacancy->position }}</h1>
+                <h1 class="mt-2 text-2xl font-bold tracking-tight text-[#0B1A30] sm:text-3xl">{{ $vacancy->position ?: 'Belum tersedia' }}</h1>
                 <p class="mt-2 text-sm text-[#40547A]">
-                    {{ $vacancy->location ?: 'Lokasi tidak dicantumkan' }}
-                    @if ($vacancy->employment_type) &middot; {{ $vacancy->employment_type }}@endif
-                    @if ($vacancy->work_arrangement) &middot; {{ $vacancy->work_arrangement }}@endif
+                    {{ $vacancy->location ?: 'Belum tersedia' }}
+                    &middot; {{ $vacancy->employment_type ?: 'Belum tersedia' }}
+                    &middot; {{ $vacancy->work_arrangement ?: 'Belum tersedia' }}
+                    @if ($vacancy->published_at)
+                        &middot; Ditayangkan {{ $vacancy->published_at->translatedFormat('d M Y') }}
+                    @endif
                 </p>
             </header>
 
             <div class="mt-6 space-y-6 text-sm leading-relaxed text-[#253654]">
-                @if ($vacancy->description)
-                    <section aria-labelledby="vacancy-description-heading">
-                        <h2 id="vacancy-description-heading" class="text-base font-bold text-[#0B1A30]">Deskripsi Pekerjaan</h2>
-                        <p class="mt-2 whitespace-pre-wrap">{{ $vacancy->description }}</p>
-                    </section>
-                @endif
+                <section aria-labelledby="vacancy-description-heading">
+                    <h2 id="vacancy-description-heading" class="text-base font-bold text-[#0B1A30]">Deskripsi Pekerjaan</h2>
+                    <p class="mt-2 whitespace-pre-wrap">{{ is_string($vacancy->description) && trim($vacancy->description) !== '' ? $vacancy->description : 'Belum tersedia' }}</p>
+                </section>
 
-                @if ($vacancy->requirements)
-                    <section aria-labelledby="vacancy-requirements-heading">
-                        <h2 id="vacancy-requirements-heading" class="text-base font-bold text-[#0B1A30]">Persyaratan</h2>
-                        <p class="mt-2 whitespace-pre-wrap">{{ $vacancy->requirements }}</p>
-                    </section>
-                @endif
+                <section aria-labelledby="vacancy-requirements-heading">
+                    <h2 id="vacancy-requirements-heading" class="text-base font-bold text-[#0B1A30]">Persyaratan</h2>
+                    <p class="mt-2 whitespace-pre-wrap">{{ is_string($vacancy->requirements) && trim($vacancy->requirements) !== '' ? $vacancy->requirements : 'Belum tersedia' }}</p>
+                </section>
 
-                @if ($vacancy->qualifications)
-                    <section aria-labelledby="vacancy-qualifications-heading">
-                        <h2 id="vacancy-qualifications-heading" class="text-base font-bold text-[#0B1A30]">Kualifikasi</h2>
-                        <p class="mt-2 whitespace-pre-wrap">{{ $vacancy->qualifications }}</p>
-                    </section>
-                @endif
+                <section aria-labelledby="vacancy-qualifications-heading">
+                    <h2 id="vacancy-qualifications-heading" class="text-base font-bold text-[#0B1A30]">Kualifikasi</h2>
+                    <p class="mt-2 whitespace-pre-wrap">{{ is_string($vacancy->qualifications) && trim($vacancy->qualifications) !== '' ? $vacancy->qualifications : 'Belum tersedia' }}</p>
+                </section>
 
-                @if (is_array($vacancy->required_skills) && count($vacancy->required_skills) > 0)
-                    <section aria-labelledby="vacancy-skills-heading">
-                        <h2 id="vacancy-skills-heading" class="text-base font-bold text-[#0B1A30]">Keterampilan yang Dibutuhkan</h2>
+                <section aria-labelledby="vacancy-meta-heading">
+                    <h2 id="vacancy-meta-heading" class="text-base font-bold text-[#0B1A30]">Informasi Pekerjaan &amp; Kualifikasi Tambahan</h2>
+                    <dl class="mt-3 grid gap-4 rounded-xl border border-[#E6EEF9] bg-[#FAFCFF] p-4 sm:grid-cols-2">
+                        <div>
+                            <dt class="font-semibold text-[#0B1A30]">Tipe pekerjaan</dt>
+                            <dd class="mt-1 text-[#40547A]">{{ $vacancy->employment_type ?: 'Belum tersedia' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-[#0B1A30]">Sistem kerja</dt>
+                            <dd class="mt-1 text-[#40547A]">{{ $vacancy->work_arrangement ?: 'Belum tersedia' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-[#0B1A30]">Pendidikan minimal</dt>
+                            <dd class="mt-1 text-[#40547A]">
+                                @if ($vacancy->education_level)
+                                    {{ $vacancy->education_level }}@if ($vacancy->education_field) ({{ $vacancy->education_field }})@endif
+                                @else
+                                    Belum tersedia
+                                @endif
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-[#0B1A30]">Pengalaman kerja</dt>
+                            <dd class="mt-1 text-[#40547A]">{{ $experienceList !== [] ? implode(', ', $experienceList) : 'Belum tersedia' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-[#0B1A30]">Kemampuan bahasa</dt>
+                            <dd class="mt-1 text-[#40547A]">{{ $languagesList !== [] ? implode(', ', $languagesList) : 'Belum tersedia' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold text-[#0B1A30]">Keterampilan nilai tambah</dt>
+                            <dd class="mt-1 text-[#40547A]">{{ is_array($vacancy->preferred_skills) && count($vacancy->preferred_skills) > 0 ? implode(', ', $vacancy->preferred_skills) : 'Belum tersedia' }}</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section aria-labelledby="vacancy-skills-heading">
+                    <h2 id="vacancy-skills-heading" class="text-base font-bold text-[#0B1A30]">Keterampilan yang Dibutuhkan</h2>
+                    @if (is_array($vacancy->required_skills) && count($vacancy->required_skills) > 0)
                         <ul class="mt-2 flex flex-wrap gap-2">
                             @foreach ($vacancy->required_skills as $skill)
                                 <li class="rounded-full border border-[#CFDFF8] bg-[#F5F9FF] px-3 py-1 text-xs font-semibold text-[#164B91]">{{ $skill }}</li>
                             @endforeach
                         </ul>
-                    </section>
-                @endif
+                    @else
+                        <p class="mt-2 text-[#40547A]">Belum tersedia</p>
+                    @endif
+                </section>
             </div>
+
+            @if ($vacancyMatch !== null)
+                @include('vacancies.match-details', ['match' => $vacancyMatch])
+            @endif
 
             <section class="mt-8 border-t border-[#E6EEF9] pt-6" aria-labelledby="apply-section-heading">
                 <h2 id="apply-section-heading" class="text-lg font-bold text-[#0B1A30]">Pengiriman Lamaran</h2>
@@ -96,8 +154,8 @@
                                     @endif
                                 </div>
                                 <p class="mt-2 text-[#253654]">Anda sudah mengirimkan lamaran untuk lowongan ini.</p>
-                                <a href="{{ route('jobseeker.applications.index') }}" class="mt-2 inline-block text-xs font-semibold text-[#0055DF] hover:underline">
-                                    Lihat Ringkasan Lamaran &rarr;
+                                <a href="{{ route('jobseeker.applications.index') }}" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#0055DF] link-hover">
+                                    Lihat Ringkasan Lamaran @include('partials.chevron-right')
                                 </a>
                             </div>
                         @else

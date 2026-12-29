@@ -17,9 +17,14 @@ class VacancySearchTest extends TestCase
         $employer->companyProfile()->forceCreate(['company_name' => 'PT Pelangi Digital', 'industry' => 'Teknologi', 'address' => 'Bandung']);
 
         foreach ([['Analis Data', 'Mengelola laporan', 'approved'], ['IT Support', 'Menangani jaringan', 'approved'], ['Draft Data', 'Rahasia', 'draft'], ['Data Menunggu', 'Rahasia', 'pending_verification'], ['Data Ditolak', 'Rahasia', 'rejected']] as [$position, $description, $status]) {
-            $vacancy = new JobVacancy(compact('position', 'description'));
+            $vacancy = new JobVacancy(compact('position', 'description') + ['location' => 'Bandung']);
             $vacancy->employer_id = $employer->id;
             $vacancy->status = $status;
+            if ($status === JobVacancy::STATUS_APPROVED) {
+                $vacancy->verification_decision = JobVacancy::DECISION_APPROVED;
+                $vacancy->verified_at = now();
+                $vacancy->published_at = now();
+            }
             $vacancy->save();
         }
 

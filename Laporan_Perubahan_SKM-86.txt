@@ -1,0 +1,30 @@
+LAPORAN PERUBAHAN SKM-86
+Tanggal: 22 Desember 2026
+Branch kerja: Branch_Zidan
+
+PERUBAHAN
+- Menambahkan Laravel Dusk sebagai dependency development dan konfigurasi browser test.
+- Menambahkan 5 skenario browser test untuk profil pencari kerja, draft lowongan, verifikasi,
+  lamaran, serta login/logout dan pembatasan akses tiga role; login memakai LoginTest.php sesuai
+  nama yang diminta.
+- Menambahkan Feature test untuk penghapusan entri profil melalui PATCH, alias /profile, dan
+  data perusahaan terbaru pada dashboard.
+- Memperbaiki route API draft agar memakai JobVacancyDraftController yang tersedia.
+- Memulihkan aksi hapus filter agar tetap membawa kata kunci pencarian.
+- Menampilkan tautan Jaringan Saya pada navigasi pencari kerja.
+- Menyesuaikan fixture test lama agar lowongan yang dimaksud sebagai terbit memiliki metadata
+  publikasi yang diperlukan; memperbarui pemeriksaan untuk status publikasi dan teks saat ini.
+- Menambahkan .env.dusk.local ke .gitignore. File lokal tersebut memakai database SQLite khusus
+  Dusk; phpunit.xml memakai SQLite in-memory.
+- Memperbarui asset hasil build Vite.
+- Menambahkan Dokumentasi_Hasil_Pengujian_SKM-86.txt.
+
+VERIFIKASI
+- php artisan dusk: 6 test lulus, 64 assertion (run final setelah melengkapi pemeriksaan status lamaran,
+  status persetujuan di akun perusahaan, dan larangan akses dashboard lintas-role).
+- php artisan test --testsuite=Feature: 224 test lulus, 2.456 assertion.
+- npm.cmd run build: lulus; Vite mentransformasi 61 modul.
+- git pull origin main berhasil fast-forward ke 63cde97; cek langsung GitHub memastikan origin/main
+  tetap di commit tersebut.
+- .env dipulihkan setelah pengujian Dusk.
+- Tidak ada commit atau push.

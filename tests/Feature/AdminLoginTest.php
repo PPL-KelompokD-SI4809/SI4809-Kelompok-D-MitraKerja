@@ -17,10 +17,26 @@ class AdminLoginTest extends TestCase
         $this->post(route('admin.login.store'), ['email' => $admin->email, 'password' => 'Rahasia123!'])
             ->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($admin);
+        $this->get(route('admin.login'))->assertRedirect(route('admin.dashboard'));
         $this->get(route('admin.vacancies.queue'))->assertOk()->assertSee('Antrean pengajuan lowongan');
         $this->post(route('logout'))->assertRedirect(route('login'));
         $this->assertGuest();
         $this->get(route('admin.vacancies.queue'))->assertRedirect(route('login'));
+    }
+
+    public function test_employer_can_switch_to_admin_login_without_being_logged_out_on_page_load(): void
+    {
+        $employer = User::factory()->employer()->create();
+        $this->actingAs($employer)->get(route('admin.login'))->assertOk()
+            ->assertSeeText('Anda masih masuk dengan akun Pemberi Kerja.')
+            ->assertSeeText('Keluar dan masuk sebagai admin')
+            ->assertDontSee('name="password"', false);
+        $this->assertAuthenticatedAs($employer);
+        $this->get(route('admin.dashboard'))->assertForbidden();
+
+        $this->post(route('logout'), ['return_to' => 'admin-login'])->assertRedirect(route('admin.login'));
+        $this->assertGuest();
+        $this->get(route('admin.login'))->assertOk()->assertSee('name="password"', false);
     }
 
     public function test_wrong_password_and_non_admin_accounts_are_rejected(): void

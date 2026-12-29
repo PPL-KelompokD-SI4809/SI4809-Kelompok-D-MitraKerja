@@ -3,11 +3,17 @@
 @section('title', 'Detail Pengajuan Lowongan - MitraKerja')
 
 @section('content')
-@php($queueUrl = route('admin.vacancies.queue', array_filter(['page' => $queuePage ?? null])))
+@php
+    $fromSubmissions = request()->query('from') === 'submissions';
+    $listUrl = route($fromSubmissions ? 'admin.vacancies.submissions' : 'admin.vacancies.queue', array_filter([
+        'page' => $queuePage ?? null,
+        ...($filters ?? []),
+    ]));
+@endphp
 <div class="min-h-screen bg-[#E8F0FC] px-4 py-10 text-[#0B1A30] sm:px-6 sm:py-14">
     <div class="mx-auto max-w-5xl">
-        <a href="{{ $queueUrl }}" class="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-[#0055DF] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0055DF]">
-            <span aria-hidden="true">&larr;</span> Kembali ke antrean lowongan
+        <a href="{{ $listUrl }}" class="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-[#0055DF] link-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0055DF]">
+            @include('partials.chevron-left') {{ $fromSubmissions ? 'Kembali ke daftar pengajuan' : 'Kembali ke antrean lowongan' }}
         </a>
 
         @if ($vacancy === null)
@@ -53,14 +59,9 @@
                 </p>
             </header>
 
-            @if ($errors->any())
+            @if ($errors->has('decision'))
                 <div role="alert" class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
-                    <p class="font-semibold">Keputusan gagal disimpan:</p>
-                    <ul class="mt-2 list-inside list-disc space-y-1">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
+                    {{ $errors->first('decision') }}
                 </div>
             @endif
 
@@ -159,69 +160,7 @@
                 </section>
 
                 @if ($vacancy->status === \App\Models\JobVacancy::STATUS_PENDING_VERIFICATION)
-                    <section class="rounded-2xl border border-[#D9E5F7] bg-white p-6 sm:p-8" aria-labelledby="decision-heading">
-                        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4ECF8] pb-5">
-                            <div>
-                                <h2 id="decision-heading" class="text-xl font-semibold">Keputusan verifikasi admin</h2>
-                                <p class="mt-1 text-sm text-slate-600">Setujui pengajuan untuk dipublikasikan, atau berikan penolakan / permintaan perbaikan beserta catatan.</p>
-                            </div>
-                            @if (Route::has('admin.vacancies.approve'))
-                                <form method="POST" action="{{ route('admin.vacancies.approve', $vacancy->id) }}">
-                                    @csrf
-                                    <button type="submit" class="inline-flex cursor-pointer items-center rounded-lg bg-[#0055DF] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0055DF]">
-                                        Setujui &amp; Publikasikan
-                                    </button>
-                                </form>
-                            @endif
-                        </div>
-
-                        <form method="POST" action="{{ route('admin.vacancies.decide', $vacancy->id) }}" class="mt-6 space-y-6">
-                            @csrf
-                            @method('PATCH')
-
-                            <fieldset>
-                                <legend class="text-sm font-semibold text-[#0B1A30]">Pilihan keputusan <span class="text-red-600" aria-hidden="true">*</span></legend>
-                                <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 hover:border-amber-400 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50/50">
-                                        <input type="radio" name="decision" value="{{ \App\Models\JobVacancy::STATUS_NEEDS_REVISION }}" @checked(old('decision') === \App\Models\JobVacancy::STATUS_NEEDS_REVISION) required class="mt-1 size-4 accent-amber-600">
-                                        <span>
-                                            <span class="block text-sm font-semibold text-[#0B1A30]">Minta perbaikan</span>
-                                            <span class="mt-1 block text-xs leading-relaxed text-slate-600">Perusahaan diminta memperbaiki isi pengajuan dan dapat mengajukan ulang.</span>
-                                        </span>
-                                    </label>
-                                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 hover:border-red-400 has-[:checked]:border-red-500 has-[:checked]:bg-red-50/50">
-                                        <input type="radio" name="decision" value="{{ \App\Models\JobVacancy::STATUS_REJECTED }}" @checked(old('decision') === \App\Models\JobVacancy::STATUS_REJECTED) required class="mt-1 size-4 accent-red-600">
-                                        <span>
-                                            <span class="block text-sm font-semibold text-[#0B1A30]">Tolak pengajuan</span>
-                                            <span class="mt-1 block text-xs leading-relaxed text-slate-600">Pengajuan tidak memenuhi ketentuan dan tidak akan tampil sebagai lowongan aktif.</span>
-                                        </span>
-                                    </label>
-                                </div>
-                            </fieldset>
-
-                            <div>
-                                <label for="decision_note" class="block text-sm font-semibold text-[#0B1A30]">
-                                    Alasan / catatan untuk perusahaan <span class="text-red-600" aria-hidden="true">*</span>
-                                </label>
-                                <textarea
-                                    id="decision_note"
-                                    name="decision_note"
-                                    rows="4"
-                                    minlength="10"
-                                    maxlength="2000"
-                                    required
-                                    placeholder="Tuliskan alasan penolakan atau bagian yang perlu diperbaiki oleh perusahaan (minimal 10 karakter)..."
-                                    class="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 focus:border-[#0055DF] focus:outline-none focus:ring-2 focus:ring-blue-200"
-                                >{{ old('decision_note') }}</textarea>
-                                <p class="mt-2 text-xs text-slate-500">Catatan ini akan tersimpan dan ditampilkan kepada perusahaan pemilik lowongan.</p>
-                            </div>
-
-                            <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
-                                <a href="{{ $queueUrl }}" class="inline-flex rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</a>
-                                <button type="submit" class="inline-flex cursor-pointer rounded-lg bg-[#0055DF] px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0055DF]">Simpan keputusan</button>
-                            </div>
-                        </form>
-                    </section>
+                    @include('admin.vacancies.verification-actions')
                 @else
                     <section class="rounded-2xl border border-[#D9E5F7] bg-white p-6 sm:p-8" aria-labelledby="decision-summary-heading">
                         <h2 id="decision-summary-heading" class="text-xl font-semibold">Status keputusan</h2>
