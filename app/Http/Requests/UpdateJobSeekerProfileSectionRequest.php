@@ -44,8 +44,7 @@ class UpdateJobSeekerProfileSectionRequest extends FormRequest
      */
     public function rules(): array
     {
-        $section = (string) $this->route('section');
-        $fields = JobSeekerProfileDetailController::SECTIONS[$section][1];
+        $fields = JobSeekerProfileDetailController::SECTIONS[(string) $this->route('section')][1];
 
         $rules = [
             'items' => $this->input('profile_editor') === 'dashboard-sections'
@@ -57,31 +56,64 @@ class UpdateJobSeekerProfileSectionRequest extends FormRequest
         foreach ($fields as $field => $definition) {
             $path = 'items.*.'.$field;
             $type = $definition[1] ?? 'text';
-            $valueRules = match ($type) {
-                'select' => ['string', Rule::in(array_keys($definition['options']))],
-                'year' => ['integer', 'min:1900', 'max:'.now()->year],
-                'month' => ['date_format:Y-m', 'after_or_equal:1900-01', 'before_or_equal:'.now()->format('Y-m')],
-                'url' => ['string', 'max:255', 'url:http,https'],
-                'textarea' => ['string', 'max:500'],
-                'skills' => ['array', 'list', 'max:30'],
-                default => ['string', 'max:160'],
-            };
-            $rules[$path] = [($definition['optional'] ?? false) ? 'nullable' : 'required', ...$valueRules];
+            $rules[$path] = [
+                ($definition['optional'] ?? false) ? 'nullable' : 'required',
+                ...$this->fieldValueRules($type, $definition),
+            ];
+
             if ($type === 'skills') {
-                $detail = $this->user()->jobSeekerProfileDetail;
-                $availableSkills = collect($detail?->skills ?? [])->pluck('name')
-                    ->merge(collect($detail?->projects ?? [])->pluck('skills')->flatten())
-                    ->filter()->unique()->values()->all();
-                $rules[$path.'.*'] = ['required', 'string', 'max:160', Rule::in($availableSkills)];
+                $rules[$path.'.*'] = ['required', 'string', 'max:160', Rule::in($this->availableProfileSkillNames())];
             }
         }
 
+        $this->applyPeriodRules($rules, $fields);
+
+        return $rules;
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $definition
+     * @return list<mixed>
+     */
+    private function fieldValueRules(string $type, array $definition): array
+    {
+        return match ($type) {
+            'select' => ['string', Rule::in(array_keys($definition['options']))],
+            'year' => ['integer', 'min:1900', 'max:'.now()->year],
+            'month' => ['date_format:Y-m', 'after_or_equal:1900-01', 'before_or_equal:'.now()->format('Y-m')],
+            'url' => ['string', 'max:255', 'url:http,https'],
+            'textarea' => ['string', 'max:500'],
+            'skills' => ['array', 'list', 'max:30'],
+            default => ['string', 'max:160'],
+        };
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function availableProfileSkillNames(): array
+    {
+        $detail = $this->user()->jobSeekerProfileDetail;
+
+        return collect($detail?->skills ?? [])
+            ->pluck('name')
+            ->merge(collect($detail?->projects ?? [])->pluck('skills')->flatten())
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $rules
+     * @param  array<string, array<int|string, mixed>>  $fields
+     */
+    private function applyPeriodRules(array &$rules, array $fields): void
+    {
         if (isset($fields['started_month'], $fields['ended_month'])) {
             $rules['items.*.started_month'][] = 'required_with:items.*.ended_month';
             $rules['items.*.ended_month'][] = 'after_or_equal:items.*.started_month';
         }
-
-        return $rules;
     }
 
     /**
