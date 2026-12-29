@@ -1,0 +1,74 @@
+LAPORAN PERUBAHAN
+Task: SKM-92 - Perbaikan Code Smell pada Login, Lamaran, dan Notifikasi
+Tanggal: 29 Desember 2026
+Branch: Branch_Zidan (basis main 13913ac)
+
+1. RINGKASAN PERUBAHAN
+Merapikan kode pada modul Login, Lamaran, dan Notifikasi untuk mengatasi temuan Code Smell Explorer (duplicated-code, long-method, long-parameter-list, message-chains) tanpa mengubah route, struktur output, validasi, otorisasi, maupun perilaku fitur.
+
+2. DAFTAR FILE YANG BERUBAH (SKM-92)
+- app/Http/Controllers/Concerns/AuthenticatesSession.php [Added]
+  Menyediakan trait validateLoginCredentials() dan attemptSessionLogin() untuk menyatukan logika validasi, Auth::attempt, penanganan QueryException, dan regenerasi session.
+- app/Http/Controllers/AuthenticatedSessionController.php [Modified]
+  Menggunakan trait AuthenticatesSession pada store() sehingga duplikasi dan panjang method berkurang.
+- app/Http/Controllers/AdminSessionController.php [Modified]
+  Menggunakan trait AuthenticatesSession pada store() sehingga duplikasi dengan AuthenticatedSessionController hilang.
+- app/Models/JobApplication.php [Modified]
+  Menambahkan vacancyCompanyName() untuk menyederhanakan rantai akses nama perusahaan serta mengekstrak vacancySummary() dan jobSeekerSummary() dari toSummaryArray().
+- app/Http/Controllers/JobSeekerApplicationController.php [Modified]
+  Mengekstrak helper emptyIndexResponse(), baseApplicationQuery(), applyListFilters(), markStageUpdatesSeen(), findCandidateApplication(), buildListContext(), dan vacancyPayload(), serta memakai JobApplication::vacancyCompanyName('Perusahaan').
+- app/Notifications/RecruitmentNotification.php [Modified]
+  Menyederhanakan make(array $payload) (dari 8 parameter menjadi 1) dan verification(VerificationDecision $decision) (dari 4 parameter menjadi 1).
+- app/Models/VerificationDecision.php [Modified]
+  Memperbarui pemanggil RecruitmentNotification::verification($decision) agar sesuai signature baru (perubahan lintas file yang dikoordinasikan).
+- public/build/manifest.json [Modified], public/build/assets/app-pa1jQv9F.css [Removed], public/build/assets/app-DnDpGM54.css [Added via npm.cmd run build]
+  Output build Vite terbaru.
+- Dokumentasi_Hasil_Pengujian_SKM-92.txt [Added]
+  Dokumentasi hasil pengujian SKM-92.
+- Laporan_Perubahan_SKM-92.txt [Added]
+  Laporan perubahan SKM-92.
+(Catatan: tests/Browser/JobSeekerProfileBrowserTest.php adalah perubahan lokal sebelumnya di luar SKM-92 dan tidak disentuh pada task ini.)
+
+3. KEPUTUSAN UNTUK KE-17 TEMUAN
+1) RecruitmentNotification: P2 long-parameter-list (make, verification) -> DIPERBAIKI (menjadi 1 parameter array $payload dan VerificationDecision $decision).
+2) RecruitmentNotification: P5 speculative-generality (__construct, via, toArray) -> DIPERTAHANKAN (kontrak wajib Laravel Notification & payload database).
+3) RecruitmentNotification: P4 feature-envy (newCandidate) -> DIPERTAHANKAN (hanya menyusun isi pesan notifikasi dari relasi lamaran).
+4) JobSeekerApplicationController: P4 long-method (index, show, serializeForCandidate) -> DIPERBAIKI (extract method pada ketiga method).
+5) JobSeekerApplicationController: P3 feature-envy (serializeForCandidate) -> DIPERBAIKI SEBAGIAN (pendelegasian vacancyCompanyName ke JobApplication + extract vacancyPayload; output JSON dipertahankan identik tanpa API Resource baru agar tetap minimal).
+6) JobSeekerApplicationController: P4 message-chains (baris 30, 44, 62, 127) -> DIPERBAIKI SEBAGIAN (baris 127 disatukan ke JobApplication::vacancyCompanyName(); rantai query builder/Eloquent dipertahankan).
+7) JobApplication: P4 long-method (toSummaryArray) -> DIPERBAIKI (extract vacancySummary() & jobSeekerSummary()).
+8) JobApplication: P3 feature-envy (canBeViewedBy, booted) -> DIPERTAHANKAN (otorisasi domain & lifecycle hook Eloquent milik model).
+9) JobApplication: P4 message-chains (baris 194) -> DIPERBAIKI (memakai vacancyCompanyName()).
+10) JobApplication: P4 inappropriate-intimacy -> DIPERTAHANKAN (relasi dua arah Eloquent BelongsTo/HasMany yang standar).
+11) AuthenticatedSessionController: P3 duplicated-code -> DIPERBAIKI (disatukan via trait AuthenticatesSession).
+12) AuthenticatedSessionController: P5 long-method (store) -> DIPERBAIKI (method store diringkas menjadi 3 baris inti).
+13) AdminSessionController: P3 duplicated-code -> DIPERBAIKI (disatukan via trait AuthenticatesSession).
+14) NotificationInboxController: P4 message-chains (baris 17, 31, 57) -> DIPERTAHANKAN (rantai fluent Eloquent/Paginator yang wajar di Laravel).
+15) EnsureUserHasRole: P5 lazy-class -> DIPERTAHANKAN (route middleware aktif dengan alias 'role').
+16) AdminDashboardController: P5 lazy-class -> DIPERTAHANKAN (controller aktif untuk route admin.dashboard).
+17) AdminDashboardController: P5 message-chains (baris 17) -> DIPERTAHANKAN (rantai query builder standar).
+
+4. HASIL CODE SMELL EXPLORER (SEBELUM VS SESUDAH)
+- Global project:
+  Sebelum: 51 classes, 3712 SLOC, 113 findings (P2: 2, P3: 23, P4: 56, P5: 32)
+  Sesudah: 52 classes, 3783 SLOC, 109 findings (P2: 1, P3: 22, P4: 52, P5: 34)
+- Per kelas target (yang mengalami perubahan temuan):
+  * AuthenticatedSessionController: dari 2 temuan (P3 duplicated-code, P5 long-method) -> 0 temuan.
+  * AdminSessionController: P3 duplicated-code -> hilang (tersisa P5 lazy-class karena controller 2 method).
+  * RecruitmentNotification: P2 long-parameter-list (risk 11, worst P2) -> hilang (keluar dari top-15 risk; tersisa P5 speculative-generality, P5 primitive-obsession, P4 feature-envy).
+  * JobSeekerApplicationController: risk 8 -> 7; P4 long-method (3 blok) -> P5 long-method (1 blok); message-chains company_name hilang.
+  * JobApplication: P4 long-method & P4 message-chains hilang (tetap risk 10, worst P3 karena relasi & lifecycle Eloquent).
+
+5. HASIL PENGUJIAN DAN KENDALA
+- php vendor/bin/phpunit: OK (300 tests, 3582 assertions) — sama dengan baseline (0 error, 0 failure).
+- npm.cmd run build: Berhasil (73 modules transformed, built in 2.30s).
+- Kendala: Tidak ada.
+
+6. PERUBAHAN DATABASE
+Tidak ada perubahan struktur database maupun migration baru.
+
+7. KONFIRMASI .ENV DAN KREDENSIAL
+File .env, kredensial, dan konfigurasi environment tidak diubah, tidak dihapus, dan tidak ditimpa (diverifikasi dengan git diff -- .env).
+
+8. KESIMPULAN DAN TINDAK LANJUT
+Seluruh temuan prioritas tinggi/menengah yang relevan pada Login, Lamaran, dan Notifikasi berhasil dirapikan tanpa regresi. Perubahan lintas file pada VerificationDecision.php dan JobApplication.php perlu dikoordinasikan dengan Didit dan Dimas sebelum merge ke main.

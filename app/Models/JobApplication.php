@@ -166,6 +166,14 @@ class JobApplication extends Model
         });
     }
 
+    public function vacancyCompanyName(?string $default = null): ?string
+    {
+        $employer = $this->jobVacancy?->employer;
+        $companyName = $employer?->companyProfile?->company_name;
+
+        return $companyName ?? $employer?->name ?? $default;
+    }
+
     /**
      * Format the application record for job seeker and employer consumers.
      *
@@ -185,20 +193,41 @@ class JobApplication extends Model
             'candidate_note' => $this->candidate_note,
             'cover_letter' => $this->cover_letter,
             'submitted_at' => $this->submitted_at?->toIso8601String(),
-            'vacancy' => $this->relationLoaded('jobVacancy') && $this->jobVacancy ? [
-                'id' => $this->jobVacancy->id,
-                'position' => $this->jobVacancy->position,
-                'location' => $this->jobVacancy->location,
-                'employment_type' => $this->jobVacancy->employment_type,
-                'work_arrangement' => $this->jobVacancy->work_arrangement,
-                'company_name' => $this->jobVacancy->employer?->companyProfile?->company_name
-                    ?? $this->jobVacancy->employer?->name,
-            ] : null,
-            'job_seeker' => $this->relationLoaded('jobSeeker') && $this->jobSeeker ? [
-                'id' => $this->jobSeeker->id,
-                'name' => $this->jobSeeker->name,
-                'email' => $this->jobSeeker->email,
-            ] : null,
+            'vacancy' => $this->vacancySummary(),
+            'job_seeker' => $this->jobSeekerSummary(),
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function vacancySummary(): ?array
+    {
+        $vacancy = $this->relationLoaded('jobVacancy') ? $this->jobVacancy : null;
+        if (! $vacancy) {
+            return null;
+        }
+
+        return [
+            'id' => $vacancy->id,
+            'position' => $vacancy->position,
+            'location' => $vacancy->location,
+            'employment_type' => $vacancy->employment_type,
+            'work_arrangement' => $vacancy->work_arrangement,
+            'company_name' => $this->vacancyCompanyName(),
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function jobSeekerSummary(): ?array
+    {
+        $seeker = $this->relationLoaded('jobSeeker') ? $this->jobSeeker : null;
+        if (! $seeker) {
+            return null;
+        }
+
+        return [
+            'id' => $seeker->id,
+            'name' => $seeker->name,
+            'email' => $seeker->email,
         ];
     }
 }

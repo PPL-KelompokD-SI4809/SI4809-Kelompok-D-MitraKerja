@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\AuthenticatesSession;
 use App\Models\User;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AdminSessionController extends Controller
 {
+    use AuthenticatesSession;
+
     public function create(Request $request): View|RedirectResponse
     {
         if ($request->user()?->isAdmin()) {
@@ -23,30 +23,9 @@ class AdminSessionController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
-            'password' => ['required', 'string', 'max:4096'],
-        ], [
-            'email.required' => 'Alamat email wajib diisi.',
-            'email.email' => 'Masukkan alamat email yang valid.',
-            'password.required' => 'Kata sandi wajib diisi.',
-        ]);
+        $credentials = $this->validateLoginCredentials($request);
 
-        try {
-            $authenticated = Auth::attempt($credentials + ['role' => User::ROLE_ADMIN]);
-        } catch (QueryException) {
-            throw ValidationException::withMessages([
-                'email' => 'Layanan masuk sedang tidak tersedia. Silakan coba kembali nanti.',
-            ]);
-        }
-
-        if (! $authenticated) {
-            throw ValidationException::withMessages([
-                'email' => 'Email atau kata sandi tidak sesuai.',
-            ]);
-        }
-
-        $request->session()->regenerate();
+        $this->attemptSessionLogin($request, $credentials + ['role' => User::ROLE_ADMIN]);
 
         return redirect()->route('admin.dashboard');
     }

@@ -19,66 +19,99 @@ class RecruitmentNotification extends Notification
 
     public static function applicationSent(JobApplication $application): self
     {
-        return self::make('Lamaran terkirim', $application->jobVacancy?->position,
-            'Lamaran Anda sudah masuk dan dapat ditinjau oleh perusahaan.', 'application', $application->id, 'cv', 'info');
+        return self::make([
+            'title' => 'Lamaran terkirim',
+            'position' => $application->jobVacancy?->position,
+            'message' => 'Lamaran Anda sudah masuk dan dapat ditinjau oleh perusahaan.',
+            'target' => 'application',
+            'record_id' => $application->id,
+            'icon' => 'cv',
+            'tone' => 'info',
+        ]);
     }
 
     public static function newCandidate(JobApplication $application): self
     {
         $name = $application->jobSeeker?->name ?: 'Seorang pencari kerja';
 
-        return self::make('Pelamar baru', $application->jobVacancy?->position,
-            $name.' mengirim lamaran.', 'candidates', $application->job_vacancy_id, 'person', 'info');
+        return self::make([
+            'title' => 'Pelamar baru',
+            'position' => $application->jobVacancy?->position,
+            'message' => $name.' mengirim lamaran.',
+            'target' => 'candidates',
+            'record_id' => $application->job_vacancy_id,
+            'icon' => 'person',
+            'tone' => 'info',
+        ]);
     }
 
     public static function selectionUpdated(JobApplication $application, bool $stageChanged): self
     {
         $status = $application->statusMeta();
 
-        return self::make(
-            $stageChanged ? self::STAGE_UPDATED_TITLE : 'Pesan perusahaan diperbarui',
-            $application->jobVacancy?->position, $application->candidate_note,
-            'application', $application->id, 'about',
-            match ($status['value']) {
+        return self::make([
+            'title' => $stageChanged ? self::STAGE_UPDATED_TITLE : 'Pesan perusahaan diperbarui',
+            'position' => $application->jobVacancy?->position,
+            'message' => $application->candidate_note,
+            'target' => 'application',
+            'record_id' => $application->id,
+            'icon' => 'about',
+            'tone' => match ($status['value']) {
                 JobApplication::STATUS_ACCEPTED => 'success',
                 JobApplication::STATUS_INTERVIEW => 'warning',
                 JobApplication::STATUS_REJECTED => 'danger',
                 default => 'info',
             },
-            $status['label'],
-        );
+            'status' => $status['label'],
+        ]);
     }
 
     public static function vacancySubmitted(JobVacancy $vacancy, bool $resubmitted = false): self
     {
-        return self::make($resubmitted ? 'Perbaikan lowongan diajukan' : 'Lowongan diajukan', $vacancy->position,
-            'Pengajuan Anda masuk antrean verifikasi admin.', 'vacancy', $vacancy->id, 'cv', 'info');
+        return self::make([
+            'title' => $resubmitted ? 'Perbaikan lowongan diajukan' : 'Lowongan diajukan',
+            'position' => $vacancy->position,
+            'message' => 'Pengajuan Anda masuk antrean verifikasi admin.',
+            'target' => 'vacancy',
+            'record_id' => $vacancy->id,
+            'icon' => 'cv',
+            'tone' => 'info',
+        ]);
     }
 
-    public static function verification(?string $position, int $vacancy, string $decision, ?string $note): self
+    public static function verification(VerificationDecision $decision): self
     {
-        [$title, $message, $icon, $tone] = match ($decision) {
+        $vacancy = $decision->jobVacancy;
+        [$title, $message, $icon, $tone] = match ($decision->decision) {
             VerificationDecision::DECISION_APPROVED => ['Lowongan disetujui', 'Admin menyetujui pengajuan Anda.', 'about', 'success'],
             VerificationDecision::DECISION_NEEDS_REVISION => ['Perlu perbaikan', 'Admin meminta perbaikan sebelum pengajuan diterbitkan.', 'edit', 'warning'],
             VerificationDecision::DECISION_REJECTED => ['Pengajuan ditolak', 'Admin menolak pengajuan lowongan Anda.', 'about', 'danger'],
             default => ['Verifikasi diperbarui', 'Admin telah meninjau pengajuan Anda.', 'about', 'info'],
         };
 
-        return self::make($title, $position, $note ?: $message, 'vacancy', $vacancy, $icon, $tone);
-    }
-
-    private static function make(string $title, ?string $position, ?string $message, string $target,
-        int $recordId, string $icon, string $tone, ?string $status = null): self
-    {
-        return new self([
+        return self::make([
             'title' => $title,
-            'position' => $position ?: 'Lowongan',
-            'message' => $message,
-            'target' => $target,
-            'record_id' => $recordId,
+            'position' => $vacancy?->position,
+            'message' => $decision->note ?: $message,
+            'target' => 'vacancy',
+            'record_id' => (int) ($vacancy?->id ?? $decision->job_vacancy_id),
             'icon' => $icon,
             'tone' => $tone,
-            'status' => $status,
+        ]);
+    }
+
+    /** @param array<string, mixed> $payload */
+    private static function make(array $payload): self
+    {
+        return new self([
+            'title' => $payload['title'],
+            'position' => ($payload['position'] ?? null) ?: 'Lowongan',
+            'message' => $payload['message'] ?? null,
+            'target' => $payload['target'],
+            'record_id' => $payload['record_id'],
+            'icon' => $payload['icon'],
+            'tone' => $payload['tone'],
+            'status' => $payload['status'] ?? null,
         ]);
     }
 

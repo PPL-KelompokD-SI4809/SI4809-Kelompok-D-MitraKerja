@@ -271,12 +271,7 @@ class JobVacancy extends Model
     /** Notify the vacancy's employer about a recorded verification decision. */
     public function notifyVerification(VerificationDecision $decision): void
     {
-        $this->employer?->notifyNow(RecruitmentNotification::verification(
-            $this->position,
-            $this->id,
-            $decision->decision,
-            $decision->note,
-        ));
+        $this->employer?->notifyNow(RecruitmentNotification::verification($decision));
     }
 
     /**
