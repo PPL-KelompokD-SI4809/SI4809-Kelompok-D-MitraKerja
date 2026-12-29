@@ -133,8 +133,9 @@ class ApplicationSelectionFlowTest extends TestCase
         $this->actingAs($jobSeeker2)
             ->get(route('jobseeker.applications.status.index'))
             ->assertOk()
-            ->assertSee('Dikirim')
-            ->assertDontSee('Wawancara');
+            ->assertViewHas('applications', fn ($applications) =>
+                $applications->pluck('status', 'id')->all() === [$app2->id => ApplicationStatus::SUBMITTED->value]
+            );
 
         // Pelamar 2 tidak boleh mengakses detail lamaran Pelamar 1
         $this->actingAs($jobSeeker2)

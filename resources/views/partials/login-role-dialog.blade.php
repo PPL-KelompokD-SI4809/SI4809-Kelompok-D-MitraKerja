@@ -28,7 +28,7 @@
                         <span class="block text-sm font-semibold leading-snug">{{ $label }}</span>
                         <span class="mt-1 block text-xs leading-relaxed text-slate-600">{{ $description }}</span>
                     </span>
-                    <svg class="size-4 shrink-0 text-[#0062E3] transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+                    @include('partials.chevron-right', ['iconClass' => 'text-[#0062E3] transition-colors group-hover:text-[#00449F]'])
                 </a>
             @endforeach
         </div>

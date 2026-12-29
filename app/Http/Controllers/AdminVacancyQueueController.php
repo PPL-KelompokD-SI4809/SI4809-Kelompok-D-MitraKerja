@@ -4,26 +4,35 @@ namespace App\Http\Controllers;
 
 use App\Models\JobVacancy;
 use App\Models\VerificationDecision;
+use App\Support\ListingPeriod;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AdminVacancyQueueController extends Controller
 {
+    public const REVIEW_TIMEZONE = ListingPeriod::TIMEZONE;
+
     public function index(Request $request): View|Response|JsonResponse
     {
+        $filters = $this->queueFilters($request);
+        $viewData = ['filters' => $filters, 'periodOptions' => ListingPeriod::OPTIONS, 'reviewTimezone' => self::REVIEW_TIMEZONE];
         try {
-            $vacancies = JobVacancy::query()
+            $query = JobVacancy::query()
                 ->with('employer.companyProfile')
-                ->where('status', JobVacancy::STATUS_PENDING_VERIFICATION)
-                ->orderBy('updated_at')
-                ->orderBy('id')
-                ->paginate(15);
+                ->where('status', JobVacancy::STATUS_PENDING_VERIFICATION);
+            if (isset($filters['period'])) {
+                [$start, $end] = ListingPeriod::bounds($filters['period']);
+                $query->where('updated_at', '>=', $start)->where('updated_at', '<', $end);
+            }
+            $direction = isset($filters['order']) ? 'desc' : 'asc';
+            $vacancies = $query->orderBy('updated_at', $direction)->orderBy('id', $direction)->paginate(15)->appends($filters);
         } catch (QueryException $exception) {
             report($exception);
 
@@ -33,20 +42,102 @@ class AdminVacancyQueueController extends Controller
                 ], 503);
             }
 
-            return response()->view('admin.vacancies.queue', ['vacancies' => null], 503);
+            return response()->view('admin.vacancies.queue', $viewData + ['vacancies' => null], 503);
         }
 
         if ($request->wantsJson()) {
             return response()->json($vacancies);
         }
 
-        return view('admin.vacancies.queue', compact('vacancies'));
+        return view('admin.vacancies.queue', $viewData + compact('vacancies'));
+    }
+
+    public function submissions(Request $request): View|Response
+    {
+        $filters = $this->reviewedFilters($request);
+        $viewData = [
+            'reviewed' => true,
+            'filters' => $filters,
+            'statusOptions' => JobVacancy::REVIEWED_STATUSES,
+            'periodOptions' => ListingPeriod::OPTIONS,
+            'reviewTimezone' => self::REVIEW_TIMEZONE,
+        ];
+        $dateExpression = 'COALESCE('.JobVacancy::REVIEW_DATE.', job_vacancies.updated_at)';
+        $decisionDate = DB::raw($dateExpression);
+
+        try {
+            $query = JobVacancy::query()->withCurrentReview()
+                ->select('job_vacancies.*')
+                ->selectRaw(JobVacancy::REVIEW_ADMIN.' AS review_admin_id, '.JobVacancy::REVIEW_DATE.' AS review_decided_at')
+                ->withCasts(['review_decided_at' => 'datetime'])
+                ->with(['employer.companyProfile', 'reviewAdmin:id,email'])
+                ->whereIn('job_vacancies.status', isset($filters['status']) ? [$filters['status']] : JobVacancy::REVIEWED_STATUSES);
+
+            if (isset($filters['period'])) {
+                [$start, $end] = ListingPeriod::bounds($filters['period']);
+                $query->where($decisionDate, '>=', $start)->where($decisionDate, '<', $end);
+            }
+            if (isset($filters['reviewer'])) {
+                $query->where(DB::raw(JobVacancy::REVIEW_ADMIN), $request->user()->id);
+            }
+            if (isset($filters['company'])) {
+                $pattern = '%'.strtr(Str::lower($filters['company']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+                $query->whereHas('employer.companyProfile', fn ($company) => $company
+                    ->whereRaw("LOWER(company_name) LIKE ? ESCAPE '!'", [$pattern]));
+            }
+
+            $vacancies = $query->orderByDesc($decisionDate)->latest('job_vacancies.id')->paginate(15)->appends($filters);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return response()->view('admin.vacancies.queue', $viewData + ['vacancies' => null], 503);
+        }
+
+        return view('admin.vacancies.queue', $viewData + compact('vacancies'));
+    }
+
+    private function reviewedFilters(Request $request): array
+    {
+        $status = $request->query('status');
+        $company = $request->query('company');
+        $filters = [];
+
+        if (in_array($status, JobVacancy::REVIEWED_STATUSES, true)) {
+            $filters['status'] = $status;
+        }
+        $filters += $this->periodFilter($request);
+        if (is_string($company) && trim($company) !== '') {
+            $filters['company'] = Str::substr(trim($company), 0, 255);
+        }
+        if ($request->query('reviewer') === 'me') {
+            $filters['reviewer'] = 'me';
+        }
+
+        return $filters;
+    }
+
+    private function queueFilters(Request $request): array
+    {
+        $filters = $this->periodFilter($request);
+        if ($request->query('order') === 'newest') {
+            $filters['order'] = 'newest';
+        }
+
+        return $filters;
+    }
+
+    private function periodFilter(Request $request): array
+    {
+        $period = ListingPeriod::selected($request->query('period'));
+
+        return $period === null ? [] : ['period' => $period];
     }
 
     public function show(Request $request, int $id): View|Response|JsonResponse
     {
         $rawPage = $request->query('page');
         $queuePage = is_string($rawPage) && ctype_digit($rawPage) && (int) $rawPage > 1 ? (int) $rawPage : null;
+        $filters = $request->query('from') === 'submissions' ? $this->reviewedFilters($request) : $this->queueFilters($request);
 
         try {
             $vacancy = JobVacancy::query()
@@ -61,14 +152,14 @@ class AdminVacancyQueueController extends Controller
                 ], 503);
             }
 
-            return response()->view('admin.vacancies.show', ['vacancy' => null, 'queuePage' => $queuePage], 503);
+            return response()->view('admin.vacancies.show', ['vacancy' => null, 'queuePage' => $queuePage, 'filters' => $filters], 503);
         }
 
         if ($request->wantsJson()) {
             return response()->json($vacancy);
         }
 
-        return view('admin.vacancies.show', compact('vacancy', 'queuePage'));
+        return view('admin.vacancies.show', compact('vacancy', 'queuePage', 'filters'));
     }
 
     public function approve(Request $request, int $id): RedirectResponse|JsonResponse
@@ -79,36 +170,34 @@ class AdminVacancyQueueController extends Controller
             abort(403, 'Hanya Admin berwenang yang dapat menyetujui lowongan.');
         }
 
-        $vacancy = JobVacancy::findOrFail($id);
-
-        if (! $vacancy->isPendingVerification()) {
-            return $this->approvalErrorResponse(
-                $request,
-                'Pengajuan lowongan tidak dalam status menunggu verifikasi.',
-                422
-            );
-        }
-
-        if (! $vacancy->meetsPublicationRequirements()) {
-            return $this->approvalErrorResponse(
-                $request,
-                'Lowongan belum memenuhi syarat publikasi.',
-                422
-            );
-        }
+        $validated = $request->validate([
+            'approval_note' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'approval_note.string' => 'Catatan tambahan harus berupa teks.',
+            'approval_note.max' => 'Catatan tambahan maksimal 2000 karakter.',
+        ]);
 
         try {
-            DB::transaction(function () use ($vacancy, $admin): void {
+            $vacancy = DB::transaction(function () use ($id, $admin, $validated): JobVacancy|string {
+                $vacancy = JobVacancy::query()->lockForUpdate()->findOrFail($id);
+                if (! $vacancy->isPendingVerification()) {
+                    return 'Pengajuan lowongan tidak dalam status menunggu verifikasi.';
+                }
+                if (! $vacancy->meetsPublicationRequirements()) {
+                    return 'Lowongan belum memenuhi syarat publikasi.';
+                }
                 $vacancy->approveBy($admin);
 
                 VerificationDecision::create([
                     'job_vacancy_id' => $vacancy->id,
                     'admin_id' => $admin->id,
                     'decision' => VerificationDecision::DECISION_APPROVED,
-                    'note' => null,
+                    'note' => $validated['approval_note'] ?? null,
                     'decided_at' => $vacancy->verified_at ?? now(),
                 ]);
-            });
+
+                return $vacancy;
+            }, 3);
         } catch (QueryException $exception) {
             report($exception);
 
@@ -119,6 +208,10 @@ class AdminVacancyQueueController extends Controller
             );
         }
 
+        if (is_string($vacancy)) {
+            return $this->approvalErrorResponse($request, $vacancy, 422);
+        }
+
         if ($request->wantsJson()) {
             return response()->json([
                 'message' => 'Lowongan berhasil disetujui dan siap dipublikasikan.',
@@ -127,8 +220,8 @@ class AdminVacancyQueueController extends Controller
         }
 
         return redirect()
-            ->route('admin.vacancies.queue')
-            ->with('success', 'Lowongan berhasil disetujui dan memenuhi syarat publikasi.');
+            ->route('admin.vacancies.queue', $this->queueFilters($request))
+            ->with('success', 'Lowongan berhasil disetujui dan dipublikasikan.');
     }
 
     private function approvalErrorResponse(Request $request, string $message, int $status): RedirectResponse|JsonResponse
@@ -138,7 +231,7 @@ class AdminVacancyQueueController extends Controller
         }
 
         return redirect()
-            ->route('admin.vacancies.queue')
+            ->route('admin.vacancies.queue', $this->queueFilters($request))
             ->with('error', $message);
     }
 
@@ -146,14 +239,8 @@ class AdminVacancyQueueController extends Controller
     {
         $vacancy = JobVacancy::query()->findOrFail($id);
 
-        if ($vacancy->status !== JobVacancy::STATUS_PENDING_VERIFICATION) {
-            $message = 'Keputusan hanya dapat diberikan untuk pengajuan yang sedang menunggu verifikasi.';
-
-            if ($request->wantsJson()) {
-                return response()->json(['message' => $message], 422);
-            }
-
-            return back()->withErrors(['decision' => $message]);
+        if (! $vacancy->isPendingVerification()) {
+            return $this->decisionConflict($request);
         }
 
         $validated = $request->validate([
@@ -167,10 +254,18 @@ class AdminVacancyQueueController extends Controller
             'decision_note.max' => 'Alasan atau catatan maksimal 2000 karakter.',
         ]);
 
-        $decidedAt = now();
-        $note = trim($validated['decision_note']);
+        $vacancy = DB::transaction(function () use ($request, $id, $validated): ?JobVacancy {
+            $vacancy = JobVacancy::query()->lockForUpdate()->findOrFail($id);
+            if (! $vacancy->isPendingVerification()) {
+                return null;
+            }
+            $vacancy->decideBy($request->user(), $validated['decision'], trim($validated['decision_note']), now());
 
-        DB::transaction(fn () => $vacancy->decideBy($request->user(), $validated['decision'], $note, $decidedAt));
+            return $vacancy;
+        }, 3);
+        if ($vacancy === null) {
+            return $this->decisionConflict($request);
+        }
 
         $successMessage = $vacancy->status === JobVacancy::STATUS_REJECTED
             ? 'Pengajuan lowongan ditolak dan alasan telah disimpan.'
@@ -183,6 +278,15 @@ class AdminVacancyQueueController extends Controller
             ]);
         }
 
-        return redirect()->route('admin.vacancies.queue')->with('success', $successMessage);
+        return redirect()->route('admin.vacancies.queue', $this->queueFilters($request))->with('success', $successMessage);
+    }
+
+    private function decisionConflict(Request $request): RedirectResponse|JsonResponse
+    {
+        $message = 'Keputusan hanya dapat diberikan untuk pengajuan yang sedang menunggu verifikasi.';
+
+        return $request->wantsJson()
+            ? response()->json(['message' => $message], 422)
+            : back()->withErrors(['decision' => $message]);
     }
 }

@@ -23,7 +23,7 @@ class JobSeekerProfileBrowserTest extends DuskTestCase
         file_put_contents($cvPath, "%PDF-1.4\n%%EOF\n");
 
         $this->browse(function (Browser $browser) use ($user, $cvPath): void {
-            $browser->loginAs($user)->visit(route('jobseeker.profile.edit'))
+            $browser->loginAs($user)->visit(route('dashboard.job_seeker'))
                 ->assertSee('Lengkapi Profil');
 
             foreach ([
@@ -31,18 +31,21 @@ class JobSeekerProfileBrowserTest extends DuskTestCase
                 'experience' => ['company' => 'PT Browser', 'position' => 'Analis'],
                 'skills' => ['name' => 'Analisis Data'],
             ] as $section => $fields) {
-                $browser->click("#{$section} [data-add-entry]");
+                $panel = "form[data-section-panel='{$section}']";
+                $browser->click('[data-section-open="choose"]')
+                    ->click("[data-section-panel='choose'] [data-section-open='{$section}']")
+                    ->waitFor($panel);
                 foreach ($fields as $field => $value) {
-                    $browser->type("#{$section} [data-entry-field='{$field}']", $value);
+                    $browser->type("{$panel} [data-entry-field='{$field}']", $value);
                 }
-                $browser->click("#{$section} button[type='submit']")
+                $browser->click("{$panel} button[type='submit']")
                     ->waitForText('berhasil disimpan.');
             }
 
             $browser->refresh()
-                ->assertInputValue("#education [data-entry-field='school']", 'Universitas Browser')
-                ->assertInputValue("#experience [data-entry-field='company']", 'PT Browser')
-                ->assertInputValue("#skills [data-entry-field='name']", 'Analisis Data');
+                ->assertSeeIn('#profile-education', 'Universitas Browser')
+                ->assertSeeIn('#profile-experience', 'PT Browser')
+                ->assertSeeIn('#profile-skills', 'Analisis Data');
             foreach ([
                 'education' => [
                     'edited' => ['school' => 'Universitas Diperbarui', 'program' => 'Sistem Informasi'],
@@ -57,44 +60,53 @@ class JobSeekerProfileBrowserTest extends DuskTestCase
                     'added' => ['name' => 'Komunikasi'],
                 ],
             ] as $section => $values) {
+                $modal = "#{$section}-editor";
+                $opener = "#profile-{$section} [data-open-editor]";
+                $browser->click($opener)->waitFor("{$modal}[open]");
                 foreach ($values['edited'] as $field => $value) {
-                    $selector = "#{$section} [data-entries] fieldset:first-child [data-entry-field='{$field}']";
+                    $selector = "{$modal} [data-entries] fieldset:first-child [data-entry-field='{$field}']";
                     $browser->clear($selector)->type($selector, $value);
                 }
-                $browser->click("#{$section} button[type='submit']")
+                $browser->click("{$modal} button[type='submit']")
                     ->waitForText('berhasil disimpan.')
-                    ->refresh();
+                    ->click($opener)->waitFor("{$modal}[open]");
                 foreach ($values['edited'] as $field => $value) {
-                    $browser->assertInputValue("#{$section} [data-entries] fieldset:first-child [data-entry-field='{$field}']", $value);
+                    $browser->assertInputValue("{$modal} [data-entries] fieldset:first-child [data-entry-field='{$field}']", $value);
                 }
 
-                $browser->click("#{$section} [data-add-entry]");
+                $browser->click("{$modal} [data-add-entry]");
                 foreach ($values['added'] as $field => $value) {
-                    $browser->type("#{$section} [data-entries] fieldset:nth-child(2) [data-entry-field='{$field}']", $value);
+                    $browser->type("{$modal} [data-entries] fieldset:nth-child(2) [data-entry-field='{$field}']", $value);
                 }
-                $browser->click("#{$section} button[type='submit']")
+                $browser->click("{$modal} button[type='submit']")
                     ->waitForText('berhasil disimpan.')
-                    ->refresh();
+                    ->click($opener)->waitFor("{$modal}[open]");
                 foreach ($values['added'] as $field => $value) {
-                    $browser->assertInputValue("#{$section} [data-entries] fieldset:nth-child(2) [data-entry-field='{$field}']", $value);
+                    $browser->assertInputValue("{$modal} [data-entries] fieldset:nth-child(2) [data-entry-field='{$field}']", $value);
                 }
 
-                $browser->click("#{$section} [data-entries] fieldset:first-child [data-remove-entry]")
-                    ->click("#{$section} button[type='submit']")
+                $browser->click("{$modal} [data-entries] fieldset:first-child [data-remove-entry]")
+                    ->click("{$modal} button[type='submit']")
                     ->waitForText('berhasil disimpan.')
-                    ->refresh();
+                    ->click($opener)->waitFor("{$modal}[open]");
                 foreach ($values['added'] as $field => $value) {
-                    $browser->assertInputValue("#{$section} [data-entries] fieldset:first-child [data-entry-field='{$field}']", $value);
+                    $browser->assertInputValue("{$modal} [data-entries] fieldset:first-child [data-entry-field='{$field}']", $value);
                 }
+                $browser->click("{$modal} [data-cancel-editor]");
             }
 
-            $browser->attach('#cv-file', $cvPath)
-                ->click("#cv button[type='submit']")
+            $browser->click('[data-section-open="choose"]')
+                ->click('[data-section-panel="choose"] [data-section-open="cv"]')
+                ->waitFor('#cv-file')->attach('#cv-file', $cvPath)
+                ->click('form[data-section-panel="cv"] button[type="submit"]:not([form])')
                 ->waitForText('CV berhasil disimpan.')
-                ->refresh()->assertSee('Unduh CV tersimpan')
-                ->click('#cv form button[type="submit"]')
+                ->assertSeeIn('#profile-cv', 'Lihat CV')
+                ->click('#profile-cv [data-section-open="cv"]')
+                ->click('[form="profile-cv-delete"]')
+                ->waitFor('#action-confirmation[open]')
+                ->click('#action-confirmation [value="confirm"]')
                 ->waitForText('CV berhasil dihapus.')
-                ->refresh()->assertSee('Belum ada CV yang diunggah.');
+                ->assertMissing('#profile-cv');
         });
 
         $this->assertDatabaseHas('job_seeker_profile_details', ['user_id' => $user->id]);

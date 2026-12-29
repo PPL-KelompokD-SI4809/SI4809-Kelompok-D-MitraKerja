@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
+    @include('partials.favicon')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <title>@yield('title') - MitraKerja</title>
@@ -15,5 +16,6 @@
             @yield('content')
         </div>
     </main>
+    @include('partials.toast')
 </body>
 </html>

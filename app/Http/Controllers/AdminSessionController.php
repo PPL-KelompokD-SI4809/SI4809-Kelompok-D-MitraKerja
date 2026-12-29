@@ -14,8 +14,8 @@ class AdminSessionController extends Controller
 {
     public function create(Request $request): View|RedirectResponse
     {
-        if ($request->user()) {
-            return redirect()->to(app(AuthenticatedSessionController::class)->destination($request));
+        if ($request->user()?->isAdmin()) {
+            return redirect()->route('admin.dashboard');
         }
 
         return view('auth.admin-login');

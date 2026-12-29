@@ -74,7 +74,7 @@ class AdminVacancyDecisionTest extends TestCase
         $this->actingAs($admin)->get($showUrl)
             ->assertOk()
             ->assertSee('Analis Data')
-            ->assertSee('Keputusan verifikasi admin');
+            ->assertSee('data-verification-actions', false);
     }
 
     public function test_admin_can_reject_pending_vacancy_and_owner_sees_reason_while_inactive(): void

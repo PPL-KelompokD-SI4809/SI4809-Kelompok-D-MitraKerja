@@ -11,17 +11,41 @@ class UpdateCompanyProfileRequest extends FormRequest
         return $this->user()?->isEmployer() ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->routeIs('employer.profile.contact')) {
+            $this->redirectRoute = 'dashboard.employer';
+            $this->errorBag = 'companyContact';
+        }
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->input('profile_editor') === 'dashboard-employer'
+            ? route('dashboard.employer')
+            : parent::getRedirectUrl();
+    }
+
     public function rules(): array
     {
+        $contactOnly = $this->routeIs('employer.profile.contact');
+        $presence = $contactOnly ? 'required' : 'nullable';
+        $contactRules = [
+            'contact_email' => [$presence, 'string', 'email', 'max:255'],
+            'phone' => [$presence, 'string', 'max:30', 'regex:/^\+?(?=(?:[ ().-]*[0-9]){7})[0-9 ().-]+$/D'],
+            'website' => ['nullable', 'string', 'url:http,https', 'max:255'],
+        ];
+
+        if ($contactOnly) {
+            return $contactRules;
+        }
+
         return [
             'company_name' => ['required', 'string', 'max:255'],
             'industry' => ['required', 'string', 'max:255'],
             'address' => ['required', 'string', 'max:500'],
-            'contact_email' => ['nullable', 'string', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?(?=(?:[ ().-]*[0-9]){7})[0-9 ().-]+$/D'],
-            'website' => ['nullable', 'string', 'url:http,https', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
-        ];
+        ] + $contactRules;
     }
 
     public function attributes(): array

@@ -8,6 +8,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class EmployerVacancyController extends Controller
@@ -27,16 +28,21 @@ class EmployerVacancyController extends Controller
             'company' => $company,
             'name' => $name,
             'initials' => mb_strtoupper($initials),
+            'photoAvailable' => Schema::hasColumn('users', 'profile_photo_path'),
+            'bannerAvailable' => Schema::hasColumn('users', 'profile_banner_path'),
             'active' => (clone $recent)->published()
                 ->select(['id', 'position', 'location', 'work_arrangement'])
                 ->withCount('applications')->limit(3)->get(),
             'drafts' => (clone $recent)->where('status', JobVacancy::STATUS_DRAFT)
-                ->limit(2)->get(['id', 'position']),
+                ->limit(2)->get(['id', 'position', 'updated_at']),
             'submissions' => (clone $recent)->whereIn('status', [
                 JobVacancy::STATUS_PENDING_VERIFICATION,
                 JobVacancy::STATUS_NEEDS_REVISION,
                 JobVacancy::STATUS_REJECTED,
             ])
+                ->reorder()
+                ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [JobVacancy::STATUS_NEEDS_REVISION])
+                ->latest('updated_at')->latest('id')
                 ->limit(3)->get(['id', 'position', 'status']),
         ]);
     }
@@ -47,7 +53,10 @@ class EmployerVacancyController extends Controller
             $vacancies = $this->ownedVacancies($request)
                 ->latest('updated_at')
                 ->latest('id')
-                ->paginate(10, ['id', 'position', 'location', 'status', 'decision_note', 'reviewed_at', 'updated_at']);
+                ->paginate(10, [
+                    'id', 'position', 'location', 'status', 'decision_note', 'reviewed_at', 'updated_at',
+                    'verification_decision', 'verified_at', 'published_at',
+                ]);
         } catch (QueryException $exception) {
             report($exception);
 

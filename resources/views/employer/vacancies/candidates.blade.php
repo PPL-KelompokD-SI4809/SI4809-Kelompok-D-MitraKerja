@@ -5,50 +5,39 @@
 @section('content')
 @php
     $statuses = \App\Enums\ApplicationStatus::cases();
+    $activeFilters = $filters ?? [];
+    $invalidApplication = (int) session('invalid_candidate_application', 0);
+    $showPageErrors = $errors->any() && ! $applications->contains('id', $invalidApplication);
 @endphp
 
-<div class="min-h-screen bg-[#E8F0FC] py-8 text-[#0B1A30] sm:py-12">
-    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-[#0062E3]">
-            @if ($vacancy)
-                <a href="{{ route('kelola-lowongan.show', $vacancy->id) }}" class="inline-flex items-center gap-2 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]">
-                    <span aria-hidden="true">←</span> Kembali ke detail lowongan
-                </a>
-            @endif
-            <a href="{{ route('kelola-lowongan.index') }}" class="inline-flex items-center gap-2 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]">
-                Daftar lowongan perusahaan
-            </a>
-        </div>
+<div class="min-h-full bg-[#E8F0FC] text-[#0B1A30]">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:pb-12">
+        <a href="{{ $vacancy ? route('kelola-lowongan.show', $vacancy->id) : route('kelola-lowongan.index') }}"
+           class="inline-flex min-h-10 items-center rounded-sm text-sm font-semibold text-[#0059D4] link-hover focus-visible:outline-2 focus-visible:outline-offset-4">
+            @include('partials.chevron-left') {{ $vacancy ? 'Kembali ke detail lowongan' : 'Kembali ke daftar lowongan' }}
+        </a>
 
-        <header class="mt-5 flex flex-wrap items-start justify-between gap-4">
-            <div class="min-w-0">
-                <p class="text-xs font-semibold tracking-wider text-[#0055DF] uppercase">Kandidat Lowongan</p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight break-words sm:text-3xl">
-                    {{ $vacancy?->position ?: 'Daftar Kandidat Pelamar' }}
+        <header class="mt-3 rounded-2xl border border-[#D9E5F7] bg-white px-5 py-5 sm:px-7 sm:py-6">
+            <p class="text-sm font-semibold text-[#0059D4]">Daftar Kandidat</p>
+            <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h1 class="min-w-0 text-2xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">
+                    {{ $vacancy?->position ?: 'Kandidat lowongan' }}
                 </h1>
                 @if ($vacancy)
-                    <p class="mt-1.5 text-sm text-[#40547A]">
-                        {{ $vacancy->location ?: 'Lokasi belum diisi' }}
-                        @if ($vacancy->workTypeSummary())
-                            &middot; {{ $vacancy->workTypeSummary() }}
-                        @endif
-                    </p>
+                    @include('employer.vacancies.status', ['status' => $vacancy->status])
                 @endif
             </div>
             @if ($vacancy)
-                @include('employer.vacancies.status', ['status' => $vacancy->status])
+                <p class="mt-2 text-sm text-slate-600">
+                    {{ $vacancy->location ?: 'Lokasi belum diisi' }}
+                    @if ($workType = $vacancy->workTypeSummary()) &middot; {{ $workType }} @endif
+                </p>
             @endif
         </header>
 
-        @if (session('status'))
-            <div role="status" class="mt-6 rounded-2xl border border-green-200 bg-green-50 px-5 py-4 text-sm font-medium text-green-900">
-                {{ session('status') }}
-            </div>
-        @endif
-
-        @if ($errors->any())
-            <div role="alert" class="mt-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-900">
-                <p class="font-bold">Gagal memperbarui tahap seleksi</p>
+        @if ($showPageErrors)
+            <div role="alert" class="mt-5 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800">
+                <p class="font-semibold">Gagal memperbarui tahap seleksi</p>
                 <ul class="mt-1 list-disc pl-5">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -58,190 +47,94 @@
         @endif
 
         @if ($loadError)
-            <section role="alert" aria-live="polite" class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900">
-                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h2 class="text-base font-bold">Gagal Memuat Daftar Kandidat</h2>
-                        <p class="mt-1 text-sm text-red-800">{{ $loadError }}</p>
-                    </div>
-                    <a href="{{ route('employer.vacancies.applications', $vacancyId) }}"
-                       class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-800 transition hover:bg-red-100">
-                        Muat Ulang
-                    </a>
-                </div>
+            <section role="alert" class="mt-5 rounded-2xl border border-red-200 bg-white p-5 text-red-800">
+                <h2 class="font-semibold">Gagal Memuat Daftar Kandidat</h2>
+                <p class="mt-1 text-sm">{{ $loadError }}</p>
+                <a href="{{ route('employer.vacancies.applications', $vacancyId) }}" class="mt-3 inline-flex items-center gap-2 rounded-sm text-sm font-semibold transition-colors hover:text-red-950 focus-visible:outline-2 focus-visible:outline-offset-4">
+                    Muat Ulang @include('partials.chevron-right')
+                </a>
             </section>
         @else
-            <section class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Ringkasan status kandidat">
-                <div class="rounded-2xl border border-[#D9E5F7] bg-white p-4">
-                    <p class="text-xs font-medium text-[#40547A]">Total Kandidat</p>
-                    <p class="mt-1 text-2xl font-bold text-[#0B1A30]">{{ $statusCounts['total'] ?? 0 }}</p>
-                </div>
-                @foreach ($statuses as $status)
-                    <div class="rounded-2xl border border-[#D9E5F7] bg-white p-4">
-                        <p class="text-xs font-medium text-[#40547A]">{{ $status->label() }}</p>
-                        <p class="mt-1 text-2xl font-bold text-[#0B1A30]">{{ $statusCounts[$status->value] ?? 0 }}</p>
-                    </div>
-                @endforeach
-            </section>
-
-            @if ($applications->isEmpty())
-                <section class="mt-6 rounded-2xl border border-[#D9E5F7] bg-white p-8 text-center sm:p-10" aria-labelledby="empty-candidates-heading">
-                    <div class="mx-auto grid size-14 place-items-center rounded-2xl bg-[#E5EFFF] text-[#0055DF]" aria-hidden="true">
-                        <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                            <circle cx="9" cy="7" r="4" />
-                            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                        </svg>
-                    </div>
-                    <h2 id="empty-candidates-heading" class="mt-4 text-lg font-bold text-[#0B1A30]">
-                        Belum ada kandidat yang melamar
-                    </h2>
-                    <p class="mx-auto mt-1.5 max-w-md text-sm text-[#40547A]">
-                        Pelamar yang mengirimkan lamaran untuk lowongan ini akan tampil di sini beserta ringkasan kualifikasi dan status seleksinya.
-                    </p>
-                </section>
-            @else
-                <section class="mt-6 space-y-4" aria-label="Daftar kandidat pelamar">
-                    @foreach ($applications as $application)
-                        @php
-                            $candidate = $application->jobSeeker;
-                            $profileDetail = $candidate?->jobSeekerProfileDetail;
-                            $statusMeta = $application->statusMeta();
-                            $submittedAt = $application->submitted_at
-                                ? $application->submitted_at->timezone('Asia/Jakarta')->locale('id')->isoFormat('D MMM YYYY, HH:mm')
-                                : '-';
-                            $skills = is_array($profileDetail?->skills) ? $profileDetail->skills : [];
-                            $education = is_array($profileDetail?->education) ? $profileDetail->education : [];
-                            $experience = is_array($profileDetail?->experience) ? $profileDetail->experience : [];
-                        @endphp
-
-                        <article class="rounded-2xl border border-[#D9E5F7] bg-white p-5 transition hover:border-[#B6CCF0] sm:p-6">
-                            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex flex-wrap items-center gap-3">
-                                        <h2 class="text-lg font-bold text-[#0B1A30] break-words">
-                                            {{ $candidate?->name ?? 'Kandidat tidak tersedia' }}
-                                        </h2>
-                                        <span class="inline-block rounded-full px-3 py-1 text-xs font-semibold {{ $statusMeta['badge_class'] }}">
-                                            {{ $statusMeta['label'] }}
-                                        </span>
-                                    </div>
-
-                                    @if ($candidate?->email)
-                                        <p class="mt-1 text-sm text-[#40547A] break-all">{{ $candidate->email }}</p>
-                                    @endif
-
-                                    <p class="mt-2 text-xs text-[#40547A]">
-                                        Diajukan pada: <strong class="font-semibold text-[#0B1A30]">{{ $submittedAt }}</strong>
-                                        @if ($application->status_updated_at)
-                                            &middot; Diperbarui: <strong class="font-semibold text-[#0B1A30]">{{ $application->status_updated_at->timezone('Asia/Jakarta')->locale('id')->isoFormat('D MMM YYYY, HH:mm') }}</strong>
-                                        @endif
-                                    </p>
-
-                                    @if (is_string($application->candidate_note) && trim($application->candidate_note) !== '')
-                                        <div class="mt-3 rounded-xl border border-blue-100 bg-blue-50/70 p-3.5 text-sm text-[#0B1A30]">
-                                            <p class="text-xs font-semibold text-[#0055DF]">Catatan untuk Kandidat</p>
-                                            <p class="mt-1 leading-relaxed break-words whitespace-pre-wrap">{{ $application->candidate_note }}</p>
-                                        </div>
-                                    @endif
-
-                                    @if (is_string($application->cover_letter) && trim($application->cover_letter) !== '')
-                                        <div class="mt-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-sm text-slate-700">
-                                            <p class="text-xs font-semibold text-slate-600">Catatan / Ringkasan Lamaran</p>
-                                            <p class="mt-1 leading-relaxed break-words whitespace-pre-wrap">{{ $application->cover_letter }}</p>
-                                        </div>
-                                    @endif
-
-                                    @if ($skills !== [] || $education !== [] || $experience !== [])
-                                        <dl class="mt-4 grid gap-3 border-t border-slate-100 pt-3 text-xs text-[#40547A] sm:grid-cols-3">
-                                            @if ($education !== [])
-                                                <div>
-                                                    <dt class="font-semibold text-[#0B1A30]">Pendidikan</dt>
-                                                    <dd class="mt-1 space-y-0.5">
-                                                        @foreach (array_slice($education, 0, 2) as $edu)
-                                                            <p class="break-words">{{ trim(($edu['school'] ?? '').' — '.($edu['program'] ?? ''), ' —') }}</p>
-                                                        @endforeach
-                                                    </dd>
-                                                </div>
-                                            @endif
-                                            @if ($experience !== [])
-                                                <div>
-                                                    <dt class="font-semibold text-[#0B1A30]">Pengalaman Kerja</dt>
-                                                    <dd class="mt-1 space-y-0.5">
-                                                        @foreach (array_slice($experience, 0, 2) as $exp)
-                                                            <p class="break-words">{{ trim(($exp['position'] ?? '').' di '.($exp['company'] ?? ''), ' di') }}</p>
-                                                        @endforeach
-                                                    </dd>
-                                                </div>
-                                            @endif
-                                            @if ($skills !== [])
-                                                <div>
-                                                    <dt class="font-semibold text-[#0B1A30]">Keterampilan</dt>
-                                                    <dd class="mt-1 break-words">
-                                                        {{ collect($skills)->pluck('name')->filter()->take(5)->implode(', ') }}
-                                                    </dd>
-                                                </div>
-                                            @endif
-                                        </dl>
-                                    @endif
-                                </div>
-
-                                <div class="flex shrink-0 items-center sm:self-center">
-                                    <a href="{{ route('applications.show', $application->id) }}"
-                                       class="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-4 py-2 text-xs font-semibold text-[#0055DF] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0055DF]">
-                                        Ringkasan JSON <span aria-hidden="true">&rarr;</span>
-                                    </a>
-                                </div>
-                            </div>
-
-                            @if ($vacancy)
-                                <form method="POST"
-                                      action="{{ route('employer.vacancies.applications.update-status', [$vacancy->id, $application->id]) }}"
-                                      class="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-end">
-                                    @csrf
-                                    @method('PATCH')
-
-                                    <div class="sm:w-52">
-                                        <label for="status-{{ $application->id }}" class="block text-xs font-semibold text-[#0B1A30]">
-                                            Tahap Seleksi
-                                        </label>
-                                        <select id="status-{{ $application->id }}"
-                                                name="status"
-                                                required
-                                                class="mt-1 block w-full rounded-xl border border-[#D9E5F7] bg-white px-3 py-2 text-sm text-[#0B1A30] focus:border-[#0055DF] focus:ring-2 focus:ring-[#0055DF]/20 focus:outline-none">
-                                            @foreach ($statuses as $statusOption)
-                                                <option value="{{ $statusOption->value }}" @selected($application->status === $statusOption->value)>
-                                                    {{ $statusOption->label() }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-
-                                    <div class="min-w-0 flex-1">
-                                        <label for="candidate-note-{{ $application->id }}" class="block text-xs font-semibold text-[#0B1A30]">
-                                            Catatan untuk Kandidat <span class="font-normal text-[#40547A]">(opsional)</span>
-                                        </label>
-                                        <input id="candidate-note-{{ $application->id }}"
-                                               type="text"
-                                               name="candidate_note"
-                                               maxlength="1000"
-                                               value="{{ $application->candidate_note }}"
-                                               placeholder="Contoh: Jadwal wawancara atau catatan tindak lanjut"
-                                               class="mt-1 block w-full rounded-xl border border-[#D9E5F7] bg-white px-3 py-2 text-sm text-[#0B1A30] placeholder:text-slate-400 focus:border-[#0055DF] focus:ring-2 focus:ring-[#0055DF]/20 focus:outline-none">
-                                    </div>
-
-                                    <button type="submit"
-                                            class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-[#0055DF] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0044B8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0055DF]">
-                                        Simpan Tahap
-                                    </button>
-                                </form>
+            <div class="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,19rem)] lg:gap-6">
+                <section class="min-w-0 space-y-4" aria-label="Daftar kandidat pelamar">
+                    <div class="rounded-2xl border border-[#D9E5F7] bg-white px-5 py-4 sm:px-6">
+                        <form method="GET" action="{{ route('employer.vacancies.applications', $vacancyId) }}" aria-label="Filter kandidat"
+                              class="listing-filters flex flex-wrap items-end gap-3">
+                            @include('partials.filter-select', [
+                                'name' => 'period', 'label' => 'Tanggal lamaran (WIB)',
+                                'options' => ['' => 'Semua waktu'] + $periodOptions,
+                            ])
+                            @include('partials.filter-select', [
+                                'name' => 'status', 'label' => 'Tahap seleksi',
+                                'options' => ['' => 'Semua tahap'] + array_combine(
+                                    \App\Enums\ApplicationStatus::values(),
+                                    array_map(fn ($status) => $status->label(), $statuses),
+                                ),
+                            ])
+                            <button type="submit" class="min-h-11 cursor-pointer rounded-lg bg-[#0059D4] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0049B5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0059D4]">Terapkan filter</button>
+                            @if ($activeFilters !== [])
+                                <a href="{{ route('employer.vacancies.applications', $vacancyId) }}" class="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-semibold text-[#0059D4] transition-colors hover:text-[#00449f] focus-visible:outline-2 focus-visible:outline-offset-2">Reset filter</a>
                             @endif
-                        </article>
-                    @endforeach
+                        </form>
+                    </div>
+                    @if ($applications->isNotEmpty())
+                        <p class="px-1 text-sm text-slate-600">Menampilkan {{ $applications->firstItem() }}–{{ $applications->lastItem() }} dari {{ $applications->total() }} kandidat{{ $activeFilters !== [] ? ' yang cocok' : '' }}</p>
+                    @endif
+                    @forelse ($applications as $application)
+                        @include('employer.vacancies.candidate-card')
+                    @empty
+                        <div class="rounded-2xl border border-[#D9E5F7] bg-white p-9 text-center">
+                            <span class="mx-auto grid size-11 place-items-center rounded-xl bg-[#E5EFFF] text-[#0059D4]" aria-hidden="true">
+                                @include('dashboard.profile-icon', ['icon' => 'person'])
+                            </span>
+                            @if ($applications->total() > 0)
+                                <h2 class="mt-3 font-semibold">Halaman ini kosong</h2>
+                                <a href="{{ route('employer.vacancies.applications', ['vacancy' => $vacancyId, ...$activeFilters]) }}" class="mt-2 inline-flex items-center text-sm font-semibold text-[#0059D4] link-hover">
+                                    @include('partials.chevron-left') Kembali ke halaman pertama
+                                </a>
+                            @elseif ($activeFilters !== [])
+                                <h2 class="mt-3 font-semibold">Tidak ada kandidat yang cocok</h2>
+                                <p class="mt-1 text-sm text-slate-600">Coba tanggal lamaran atau tahap seleksi lain.</p>
+                            @else
+                                <h2 class="mt-3 font-semibold">Belum ada kandidat yang melamar</h2>
+                                <p class="mt-1 text-sm text-slate-600">Lamaran baru untuk lowongan ini akan tampil di sini.</p>
+                            @endif
+                        </div>
+                    @endforelse
+                    @if ($applications->hasPages())
+                        <div>{{ $applications->links() }}</div>
+                    @endif
                 </section>
-            @endif
+
+                <aside class="min-w-0 rounded-2xl border border-[#D9E5F7] bg-white p-5 lg:sticky lg:top-24" aria-labelledby="selection-summary-title">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 id="selection-summary-title" class="text-base font-bold">Ringkasan seleksi</h2>
+                        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-[#E5EFFF] text-[#0059D4]" aria-hidden="true">
+                            @include('dashboard.profile-icon', ['icon' => 'about'])
+                        </span>
+                    </div>
+                    <dl class="mt-4">
+                        <div class="grid min-h-12 grid-cols-[minmax(0,1fr)_4rem] items-center gap-3 rounded-xl bg-[#F3F7FD] px-3.5">
+                            <dt class="text-sm font-semibold">Total Kandidat</dt>
+                            <dd class="text-center text-lg font-bold tabular-nums">{{ $statusCounts['total'] ?? 0 }}</dd>
+                        </div>
+                        @foreach ($statuses as $status)
+                            <div class="grid min-h-12 grid-cols-[minmax(0,1fr)_4rem] items-center gap-3 border-b border-slate-100 px-3.5 last:border-0">
+                                <dt><span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $status->badgeClass() }}">{{ $status->label() }}</span></dt>
+                                <dd class="text-center text-sm font-semibold tabular-nums">{{ $statusCounts[$status->value] ?? 0 }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </aside>
+            </div>
         @endif
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    @include('partials.enhance-select')
+    document.querySelectorAll('[data-candidate-status-select], [data-filter-select]').forEach(wrap => enhanceVacancySelect(wrap));
+</script>
+@endpush

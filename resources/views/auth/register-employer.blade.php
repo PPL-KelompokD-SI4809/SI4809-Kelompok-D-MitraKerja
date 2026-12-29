@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
+    @include('partials.favicon')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Daftar Perusahaan - MitraKerja</title>
@@ -72,11 +73,6 @@
                     <p class="mt-1.5 text-sm text-slate-500">Isi data akun perusahaan atau pemberi kerja untuk memulai.</p>
                 </div>
 
-                @if (session('status'))
-                    <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
-                        {{ session('status') }}
-                    </div>
-                @endif
 
                 @if ($errors->has('registration'))
                     <div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900" role="alert">
@@ -123,5 +119,6 @@
     <footer class="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
         &copy; {{ date('Y') }} MitraKerja. Platform informasi ketenagakerjaan.
     </footer>
+    @include('partials.toast')
 </body>
 </html>

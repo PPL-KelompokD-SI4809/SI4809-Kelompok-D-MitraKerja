@@ -2,6 +2,7 @@
 <html lang="id" class="motion-safe:scroll-smooth">
 <head>
     <meta charset="utf-8">
+    @include('partials.favicon')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -31,6 +32,8 @@
 
     <!-- Footer -->
     @include('partials.footer')
+    @include('partials.action-confirmation')
+    @include('partials.toast')
 
     <!-- Stack Scripts khusus halaman jika dibutuhkan -->
     @stack('scripts')

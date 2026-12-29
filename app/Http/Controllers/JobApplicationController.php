@@ -7,6 +7,9 @@ use App\Http\Requests\StoreJobApplicationRequest;
 use App\Http\Requests\UpdateApplicationStatusRequest;
 use App\Models\JobApplication;
 use App\Models\JobVacancy;
+use App\Notifications\RecruitmentNotification;
+use App\Support\JobSeekerCv;
+use App\Support\ListingPeriod;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +19,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class JobApplicationController extends Controller
 {
@@ -28,9 +32,14 @@ class JobApplicationController extends Controller
         $user = $request->user();
 
         try {
-            $application = DB::transaction(fn (): JobApplication => JobApplication::submitFor($user, $validated));
+            $application = DB::transaction(function () use ($user, $validated): JobApplication {
+                $application = JobApplication::submitFor($user, $validated);
+                $application->load(['jobVacancy.employer.companyProfile', 'jobSeeker']);
+                $user->notifyNow(RecruitmentNotification::applicationSent($application));
+                $application->jobVacancy->employer?->notifyNow(RecruitmentNotification::newCandidate($application));
 
-            $application->load(['jobVacancy.employer.companyProfile', 'jobSeeker']);
+                return $application;
+            }, 3);
 
             if ($request->wantsJson()) {
                 return response()->json([
@@ -118,6 +127,7 @@ class JobApplicationController extends Controller
      */
     public function employerVacancyApplications(Request $request, int $vacancy): JsonResponse|View|Response
     {
+        $filters = $this->candidateFilters($request);
         try {
             $jobVacancy = JobVacancy::query()->findOrFail($vacancy);
 
@@ -129,12 +139,29 @@ class JobApplicationController extends Controller
                 abort(403, 'Anda tidak berwenang mengakses kandidat lowongan ini.');
             }
 
-            $applications = JobApplication::query()
-                ->where('job_vacancy_id', $jobVacancy->id)
-                ->with(['jobSeeker.jobSeekerProfileDetail', 'jobVacancy.employer.companyProfile'])
-                ->latest('submitted_at')
-                ->latest('id')
-                ->get();
+            $query = JobApplication::query()->where('job_vacancy_id', $jobVacancy->id);
+            if ($request->wantsJson()) {
+                $applications = $query->with(['jobSeeker', 'jobVacancy.employer.companyProfile'])
+                    ->latest('submitted_at')->latest('id')->get();
+
+                return response()->json([
+                    'data' => $applications->map(fn (JobApplication $application): array => $application->toSummaryArray())->values(),
+                ]);
+            }
+
+            $statusCounts = (clone $query)->selectRaw('status, count(*) as total')
+                ->groupBy('status')->pluck('total', 'status');
+            $statusCounts['total'] = $statusCounts->sum();
+
+            if (isset($filters['period'])) {
+                [$from, $until] = ListingPeriod::bounds($filters['period']);
+                $query->where('submitted_at', '>=', $from)->where('submitted_at', '<', $until);
+            }
+            if (isset($filters['status'])) {
+                $query->where('status', $filters['status']);
+            }
+            $applications = $query->with(['jobSeeker:id,name,email', 'jobSeeker.jobSeekerProfileDetail'])
+                ->latest('submitted_at')->latest('id')->paginate(15)->appends($filters);
         } catch (QueryException $exception) {
             report($exception);
 
@@ -151,19 +178,42 @@ class JobApplicationController extends Controller
             ], 503);
         }
 
-        if ($request->wantsJson()) {
-            return response()->json([
-                'data' => $applications->map(fn (JobApplication $application): array => $application->toSummaryArray())->values(),
-            ]);
-        }
-
         return view('employer.vacancies.candidates', [
             'vacancy' => $jobVacancy,
             'vacancyId' => $jobVacancy->id,
             'applications' => $applications,
-            'statusCounts' => $this->buildStatusCounts($applications),
+            'statusCounts' => $statusCounts,
+            'filters' => $filters,
+            'periodOptions' => array_map(fn ($option) => $option['label'], ListingPeriod::OPTIONS),
             'loadError' => null,
         ]);
+    }
+
+    public function previewCandidateCv(Request $request, int $vacancy, int $application): StreamedResponse
+    {
+        $jobVacancy = JobVacancy::query()->findOrFail($vacancy);
+        abort_unless($jobVacancy->employer_id === $request->user()->id, 403);
+
+        $record = $jobVacancy->applications()
+            ->with('jobSeeker.jobSeekerProfileDetail')
+            ->findOrFail($application);
+
+        return JobSeekerCv::response($record->jobSeeker?->jobSeekerProfileDetail?->cv_path);
+    }
+
+    private function candidateFilters(Request $request): array
+    {
+        $period = ListingPeriod::selected($request->query('period'));
+        $status = $request->query('status');
+        $filters = [];
+        if ($period !== null) {
+            $filters['period'] = $period;
+        }
+        if (in_array($status, ApplicationStatus::values(), true)) {
+            $filters['status'] = $status;
+        }
+
+        return $filters;
     }
 
     /**
@@ -187,11 +237,8 @@ class JobApplicationController extends Controller
                 abort(403, 'Anda tidak berwenang memperbarui tahap seleksi kandidat lowongan ini.');
             }
 
-            $record = JobApplication::query()
-                ->where('job_vacancy_id', $jobVacancy->id)
-                ->findOrFail($application);
-
-            DB::transaction(function () use ($record, $validated): void {
+            $record = DB::transaction(function () use ($jobVacancy, $application, $validated): JobApplication {
+                $record = $jobVacancy->applications()->lockForUpdate()->findOrFail($application);
                 $record->status = $validated['status'];
                 $record->status_updated_at = now();
 
@@ -201,7 +248,15 @@ class JobApplicationController extends Controller
                 }
 
                 $record->save();
-            });
+                if ($record->wasChanged(['status', 'candidate_note'])) {
+                    $record->setRelation('jobVacancy', $jobVacancy);
+                    $record->jobSeeker?->notifyNow(
+                        RecruitmentNotification::selectionUpdated($record, $record->wasChanged('status')),
+                    );
+                }
+
+                return $record;
+            }, 3);
 
             $record->load(['jobVacancy.employer.companyProfile', 'jobSeeker']);
 
@@ -213,7 +268,7 @@ class JobApplicationController extends Controller
             }
 
             return redirect()
-                ->route('employer.vacancies.applications', $jobVacancy->id)
+                ->route('employer.vacancies.applications', ['vacancy' => $jobVacancy->id, ...$this->candidateFilters($request)])
                 ->with('status', 'Tahap seleksi kandidat berhasil diperbarui.');
         } catch (QueryException $exception) {
             Log::error('Gagal memperbarui tahap seleksi kandidat.', [
@@ -231,6 +286,7 @@ class JobApplicationController extends Controller
 
             return redirect()
                 ->back()
+                ->with('invalid_candidate_application', $application)
                 ->withInput($request->only('status', 'candidate_note'))
                 ->withErrors(['status' => 'Tahap seleksi kandidat gagal diperbarui. Silakan coba lagi.']);
         }

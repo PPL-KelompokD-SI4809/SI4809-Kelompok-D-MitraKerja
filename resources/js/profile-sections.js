@@ -1,3 +1,5 @@
+import { confirmAction } from './action-confirmation';
+
 const dialog = document.querySelector('[data-profile-sections-dialog]');
 
 if (dialog) {
@@ -30,10 +32,10 @@ if (dialog) {
         (active.querySelector('[aria-invalid="true"]:not([hidden]), [role="alert"]') ?? focusChoice ?? title).focus();
     };
 
-    const discard = () => {
+    const discard = async () => {
         if (active === choose) return true;
         const hasChanges = active.hasAttribute('data-section-unsaved') || readValues(active) !== initial;
-        if (hasChanges && !window.confirm('Buang perubahan yang belum disimpan?')) return false;
+        if (hasChanges && !await confirmAction('Perubahan yang belum disimpan di bagian ini akan hilang.')) return false;
         if (active.hasAttribute('data-section-unsaved')) {
             active.querySelectorAll('[data-section-default]').forEach(input => {
                 if (input.type === 'checkbox') input.defaultChecked = input.dataset.sectionDefault === 'checked';
@@ -57,8 +59,8 @@ if (dialog) {
         return true;
     };
 
-    const close = () => {
-        if (!discard()) return;
+    const close = async () => {
+        if (!await discard()) return;
         dialog.close();
         opener?.focus();
     };
@@ -72,8 +74,8 @@ if (dialog) {
     }));
 
     dialog.querySelectorAll('[data-section-close]').forEach(button => button.addEventListener('click', close));
-    dialog.querySelectorAll('[data-section-back]').forEach(button => button.addEventListener('click', () => {
-        if (!discard()) return;
+    dialog.querySelectorAll('[data-section-back]').forEach(button => button.addEventListener('click', async () => {
+        if (!await discard()) return;
         show('choose', choose.querySelector(`[data-section-open="${active.dataset.sectionPanel}"]`));
     }));
     dialog.addEventListener('cancel', event => {

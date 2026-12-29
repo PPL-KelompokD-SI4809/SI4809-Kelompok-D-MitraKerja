@@ -57,8 +57,7 @@
 
         <div class="mt-8" aria-live="polite">
             @if (session('status'))
-                <div role="status" class="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
-                    <p class="font-semibold">{{ session('status') }}</p>
+                <div class="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
                     <p class="mt-1 text-emerald-800">Status awal lamaran: Dikirim. Lamaran Anda telah tercatat di sistem.</p>
                 </div>
             @endif
@@ -84,7 +83,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-xl font-semibold text-[#0B1A30]">{{ $hasFilters || $keyword !== '' ? 'Hasil pencarian' : 'Lowongan tersedia' }}</h2>
                     @if ($hasFilters || $keyword !== '')
-                        <a href="{{ route('vacancies.search', $keyword !== '' ? ['q' => $keyword] : []) }}" class="text-sm font-semibold text-[#0055DF] hover:underline">Hapus filter</a>
+                        <a href="{{ route('vacancies.search', $keyword !== '' ? ['q' => $keyword] : []) }}" class="text-sm font-semibold text-[#0055DF] link-hover">Hapus filter</a>
                     @endif
                 </div>
                 <p class="mt-1 text-sm text-[#40547A]">{{ $vacancies->total() }} lowongan{{ $keyword !== '' ? ' untuk “'.$keyword.'”' : '' }}</p>
@@ -101,7 +100,7 @@
                             <div class="min-w-0">
                                 <p class="text-sm text-[#40547A]">{{ $vacancy->employer?->companyProfile?->company_name ?? $vacancy->employer?->name ?? 'Perusahaan' }}</p>
                                 <h3 class="mt-1 text-lg font-semibold text-[#0B1A30]">
-                                    <a href="{{ route('vacancies.show', $vacancy->id) }}" class="hover:text-[#0055DF] hover:underline">{{ $vacancy->position }}</a>
+                                    <a href="{{ route('vacancies.show', $vacancy->id) }}" class="hover:text-[#0055DF] link-hover">{{ $vacancy->position }}</a>
                                 </h3>
                                 <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#40547A]">
                                     <span>{{ $vacancy->location ?: 'Lokasi tidak dicantumkan' }}</span>
@@ -114,7 +113,7 @@
                                         {{ count($requiredMatch['matched']) }} dari {{ $requiredMatch['total'] }} keterampilan wajib tercantum di profilmu
                                     </p>
                                 @elseif ($match !== null && collect($match)->contains(fn ($group) => $group['matched'] !== null))
-                                    <a href="{{ route('vacancies.show', $vacancy->id) }}#vacancy-match-heading" class="mt-3 inline-block text-sm font-semibold text-[#164B91] hover:underline">
+                                    <a href="{{ route('vacancies.show', $vacancy->id) }}#vacancy-match-heading" class="mt-3 inline-block text-sm font-semibold text-[#164B91] link-hover">
                                         Lihat kecocokan dengan profilmu
                                     </a>
                                 @elseif ($match !== null && collect($match)->contains(fn ($group) => $group['total'] > 0))

@@ -1,7 +1,11 @@
 @php
     $failedSection = old('profile_editor') === 'dashboard-sections'
         ? collect(array_keys($profileSections))->first(fn ($key) => $errors->getBag($key)->any())
-        : null;
+        : collect(['preferences', 'cv'])->first(fn ($key) => isset($profileSections[$key]) && $errors->getBag($key)->any());
+    $requestedPanel = $profilePanel ?? null;
+    $openPanel = $failedSection ?? (! $errors->any()
+        && in_array($requestedPanel, ['choose', ...array_keys(array_diff_key($profileSections, $sections))], true)
+        ? $requestedPanel : null);
     $layout = 'grid min-h-0 max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]';
     $header = 'flex items-center justify-between gap-4 border-b border-blue-100 bg-[#F8FBFF] px-6 py-4';
     $closeButton = 'grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-2xl text-slate-600 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-[#0059D4]';
@@ -11,7 +15,7 @@
 @endphp
 
 <dialog id="profile-sections-dialog" data-profile-sections-dialog aria-labelledby="profile-section-choose-title"
-        @if ($failedSection) data-open-panel="{{ $failedSection }}" @endif
+        @if ($openPanel) data-open-panel="{{ $openPanel }}" @endif
         class="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-4xl overflow-hidden rounded-2xl border border-blue-100 bg-white p-0 text-[#0B1A30] shadow-2xl backdrop:bg-slate-950/55">
     <div data-section-panel="choose" class="{{ $layout }}">
         <header class="{{ $header }}">
@@ -63,13 +67,14 @@
                 default => route('jobseeker.profile.section', $key),
             };
             $formTitle = ($filled && ! $listSection ? 'Ubah ' : 'Tambah ').$title;
-            $bag = $errors->getBag($key);
+            $bag = $failedSection === $key ? $errors->getBag($key) : new Illuminate\Support\MessageBag;
         @endphp
         <form method="POST" action="{{ $action }}" data-section-panel="{{ $key }}" class="{{ $layout }}" hidden
               @if ($key === 'cv') enctype="multipart/form-data" @endif @if ($failedSection === $key) data-section-unsaved @endif>
             @csrf
             @unless ($key === 'cv') @method('PATCH') @endunless
             <input type="hidden" name="profile_editor" value="dashboard-sections">
+            @if ($fromHome ?? false)<input type="hidden" name="profile_origin" value="home">@endif
             <header class="{{ $header }}">
                 <h2 id="profile-section-{{ $key }}-title" class="text-xl font-bold tracking-tight" tabindex="-1">{{ $formTitle }}</h2>
                 <button type="button" data-section-close aria-label="Tutup {{ $formTitle }}" class="{{ $closeButton }}">×</button>
@@ -81,14 +86,23 @@
                     @enderror
                     @include('profile.preference-fields', ['trackSavedValue' => $failedSection === 'preferences'])
                 @elseif ($key === 'cv')
+                    @unless ($hasCv)
+                        <p class="text-sm text-slate-600">Belum ada CV yang diunggah.</p>
+                    @endunless
                     @include('profile.cv-fields')
                     @if ($hasCv)
-                        <a href="{{ $editProfile }}#cv" class="text-sm font-semibold text-[#0059D4] hover:underline">Kelola CV tersimpan</a>
+                        <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-[#0059D4]">
+                            <a href="{{ route('jobseeker.profile.cv.preview') }}" target="_blank" rel="noopener" class="link-hover">
+                                Lihat CV <span class="sr-only">(buka di tab baru)</span>
+                            </a>
+                            <a href="{{ route('jobseeker.profile.cv.download') }}" download class="link-hover">Unduh CV</a>
+                            <button type="submit" form="profile-cv-delete" class="cursor-pointer text-red-700 link-hover link-hover-danger">Hapus CV</button>
+                        </div>
                     @endif
                 @else
-                    @error('items', $key)
-                        <p class="text-sm text-red-700" role="alert" tabindex="-1">{{ $message }}</p>
-                    @enderror
+                    @if ($bag->has('items'))
+                        <p class="text-sm text-red-700" role="alert" tabindex="-1">{{ $bag->first('items') }}</p>
+                    @endif
                     @include('profile.detail-fields', [
                         'fields' => $sections[$key][1],
                         'entryIndex' => 0,
@@ -105,4 +119,13 @@
             </footer>
         </form>
     @endforeach
+    @if ($hasCv)
+        <form id="profile-cv-delete" method="POST" action="{{ route('jobseeker.profile.cv.delete') }}" hidden
+              data-confirm-message="Hapus CV yang tersimpan? Anda bisa mengunggah CV baru setelahnya."
+              data-confirm-title="Hapus CV?" data-confirm-label="Hapus CV">
+            @csrf
+            @method('DELETE')
+            @if ($fromHome ?? false)<input type="hidden" name="profile_origin" value="home">@endif
+        </form>
+    @endif
 </dialog>

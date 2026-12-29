@@ -30,7 +30,7 @@
             @endforeach
         </dl>
         @if ($hasMissingData)
-            <a href="{{ route('jobseeker.profile.edit') }}" class="mt-4 inline-block text-sm font-semibold text-[#0055DF] hover:underline">Lengkapi profilmu</a>
+            <a href="{{ route('dashboard.job_seeker', ['edit' => 'choose']) }}" class="mt-4 inline-block text-sm font-semibold text-[#0055DF] link-hover">Lengkapi profilmu</a>
         @endif
         <p class="mt-4 text-sm text-[#40547A]">Perbandingan ini berdasarkan data yang tercatat di profilmu. Keputusan seleksi tetap ditentukan perusahaan.</p>
     </section>

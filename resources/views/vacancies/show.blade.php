@@ -31,13 +31,12 @@
 
 <div class="bg-[#E8F0FC] py-10 sm:py-14">
     <div class="mx-auto max-w-4xl px-5 sm:px-8">
-        <a href="{{ route('vacancies.search') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-[#0055DF] hover:underline">
-            <span aria-hidden="true">&larr;</span> Kembali ke daftar lowongan
+        <a href="{{ route('vacancies.search') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-[#0055DF] link-hover">
+            @include('partials.chevron-left') Kembali ke daftar lowongan
         </a>
 
         @if (session('status'))
-            <div role="status" class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
-                <p class="font-semibold">{{ session('status') }}</p>
+            <div class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
                 <p class="mt-1 text-emerald-800">Status awal lamaran: Dikirim. Lamaran Anda telah tercatat di sistem.</p>
             </div>
         @endif
@@ -155,8 +154,8 @@
                                     @endif
                                 </div>
                                 <p class="mt-2 text-[#253654]">Anda sudah mengirimkan lamaran untuk lowongan ini.</p>
-                                <a href="{{ route('jobseeker.applications.index') }}" class="mt-2 inline-block text-xs font-semibold text-[#0055DF] hover:underline">
-                                    Lihat Ringkasan Lamaran &rarr;
+                                <a href="{{ route('jobseeker.applications.index') }}" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#0055DF] link-hover">
+                                    Lihat Ringkasan Lamaran @include('partials.chevron-right')
                                 </a>
                             </div>
                         @else

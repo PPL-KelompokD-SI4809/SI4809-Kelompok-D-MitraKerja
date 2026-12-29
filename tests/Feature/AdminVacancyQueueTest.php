@@ -7,6 +7,7 @@ use App\Enums\WorkArrangement;
 use App\Models\JobVacancy;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -62,6 +63,7 @@ class AdminVacancyQueueTest extends TestCase
 
     public function test_queue_orders_oldest_pending_submissions_first_and_handles_company_fallback(): void
     {
+        $this->travelTo(Carbon::parse('2026-12-29 03:00:00', 'UTC'));
         $employerWithoutProfile = User::factory()->create([
             'role' => User::ROLE_EMPLOYER,
             'name' => 'CV Fallback Mandiri',
@@ -85,6 +87,12 @@ class AdminVacancyQueueTest extends TestCase
             ->assertSee('2 lowongan')
             ->assertSee('CV Fallback Mandiri')
             ->assertSeeInOrder(['Pengajuan Lama', 'Pengajuan Baru']);
+
+        $this->get(route('admin.vacancies.queue', ['order' => 'newest']))
+            ->assertOk()->assertSeeInOrder(['Pengajuan Baru', 'Pengajuan Lama']);
+        $this->get(route('admin.vacancies.queue', ['period' => 'today', 'company' => 'Abaikan']))
+            ->assertOk()->assertSee('Pengajuan Baru')->assertDontSee('Pengajuan Lama')
+            ->assertDontSee('name="company"', false);
     }
 
     public function test_queue_handles_out_of_range_pagination_and_database_load_errors(): void
@@ -110,7 +118,6 @@ class AdminVacancyQueueTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.vacancies.queue'))
             ->assertStatus(503)
-            ->assertSee('Gagal memuat')
             ->assertSee('Antrean pengajuan gagal dimuat.')
             ->assertSee('Coba lagi');
 

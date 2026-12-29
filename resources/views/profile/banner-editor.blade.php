@@ -1,3 +1,4 @@
+@php($bannerRoute = $user->isEmployer() ? 'employer.profile.banner.' : 'jobseeker.profile.banner.')
 <div data-profile-image-editor class="relative h-[clamp(8.5rem,18vw,13.5rem)] overflow-hidden bg-linear-to-r from-[#0756D6] to-[#2878EA]">
     <div class="absolute inset-0" aria-hidden="true">
         <span class="absolute -top-72 -left-30 size-110 rounded-full bg-[#246EFF]/50"></span>
@@ -5,7 +6,7 @@
         <span class="absolute -right-16 -bottom-40 size-72 rounded-full bg-[#0B419A]/35"></span>
     </div>
     @if ($user->profile_banner_path)
-        <img src="{{ route('jobseeker.profile.banner.show') }}" alt="" data-profile-banner class="absolute inset-0 size-full object-cover">
+        <img src="{{ route($bannerRoute.'show') }}" alt="" data-profile-banner class="absolute inset-0 size-full object-cover">
     @endif
 
     @if ($bannerAvailable)
@@ -23,11 +24,11 @@
 
             <div class="relative mt-4 aspect-[2.6/1] overflow-hidden rounded-xl bg-linear-to-r from-[#0756D6] to-[#2878EA] sm:aspect-[4/1]">
                 <img data-image-preview alt="Pratinjau banner profil"
-                     @if ($user->profile_banner_path) src="{{ route('jobseeker.profile.banner.show') }}" @else hidden @endif
+                     @if ($user->profile_banner_path) src="{{ route($bannerRoute.'show') }}" @else hidden @endif
                      class="absolute inset-0 size-full object-cover">
             </div>
 
-            <form method="POST" action="{{ route('jobseeker.profile.banner.store') }}" enctype="multipart/form-data" class="mt-4 space-y-4">
+            <form method="POST" action="{{ route($bannerRoute.'store') }}" enctype="multipart/form-data" class="mt-4 space-y-4">
                 @csrf
                 <div class="space-y-2">
                     <label for="profile-banner-file" class="block text-sm font-semibold">Pilih gambar <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -49,7 +50,9 @@
             </form>
 
             @if ($user->profile_banner_path)
-                <form id="remove-profile-banner" method="POST" action="{{ route('jobseeker.profile.banner.delete') }}" data-image-confirm="Kembalikan banner profil ke tampilan bawaan?">
+                <form id="remove-profile-banner" method="POST" action="{{ route($bannerRoute.'delete') }}"
+                      data-confirm-title="Gunakan banner bawaan?" data-confirm-message="Banner saat ini akan diganti dengan banner bawaan."
+                      data-confirm-label="Gunakan Banner Bawaan" data-confirm-danger="false">
                     @csrf
                     @method('DELETE')
                 </form>

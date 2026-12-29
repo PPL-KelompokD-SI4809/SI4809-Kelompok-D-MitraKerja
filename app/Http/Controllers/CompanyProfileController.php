@@ -34,6 +34,8 @@ class CompanyProfileController extends Controller
     {
         $user = $request->user();
         $validated = $request->validated();
+        $fromDashboard = $request->input('profile_editor') === 'dashboard-employer';
+        $destination = $fromDashboard ? 'dashboard.employer' : 'employer.profile.edit';
 
         try {
             $user->companyProfile()->upsert([$validated], ['user_id'], array_keys($validated));
@@ -43,12 +45,37 @@ class CompanyProfileController extends Controller
                 'database_code' => $exception->getCode(),
             ]);
 
-            return redirect()->route('employer.profile.edit')
-                ->withInput($validated)
+            return redirect()->route($destination)
+                ->withInput($fromDashboard ? $validated + ['profile_editor' => 'dashboard-employer'] : $validated)
                 ->withErrors(['profile' => 'Profil perusahaan gagal disimpan. Silakan coba lagi.']);
         }
 
-        return redirect()->route('employer.profile.edit')
+        return redirect()->route($destination)
             ->with('status', 'Profil perusahaan berhasil disimpan.');
+    }
+
+    public function updateContact(UpdateCompanyProfileRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $profile = $user->companyProfile()->first();
+            if ($profile === null) {
+                return redirect()->route('dashboard.employer')
+                    ->withErrors(['profile' => 'Lengkapi profil perusahaan terlebih dahulu.'], 'companyContact');
+            }
+
+            $profile->forceFill($request->validated())->save();
+        } catch (QueryException $exception) {
+            Log::warning('Gagal menyimpan kontak perusahaan.', [
+                'user_id' => $user->id,
+                'database_code' => $exception->getCode(),
+            ]);
+
+            return redirect()->route('dashboard.employer')->withInput()
+                ->withErrors(['profile' => 'Kontak perusahaan gagal disimpan. Silakan coba lagi.'], 'companyContact');
+        }
+
+        return redirect()->route('dashboard.employer')->with('status', 'Info kontak perusahaan berhasil disimpan.');
     }
 }

@@ -1,6 +1,8 @@
 @php
     $contact = $details?->contact_details ?? [];
     $editableContact = $contactAvailable ?? false;
+    $openContact = $editableContact && ($errors->contact->any() || (! $errors->any() && ($profilePanel ?? null) === 'contact'));
+    $openIntro = $errors->getBag('default')->any() || $errors->about->any() || (! $errors->any() && ($profilePanel ?? null) === 'intro');
     $dialogForm = 'grid min-h-0 max-h-[min(80vh,48rem)] grid-rows-[auto_minmax(0,1fr)_auto]';
     $dialogBody = 'space-y-5 overflow-y-auto overscroll-contain px-6 py-5 sm:px-8';
     $dialogFooter = 'flex flex-wrap items-center justify-end gap-3 border-t border-blue-100 bg-[#F8FBFF] px-6 py-4 sm:px-8';
@@ -9,21 +11,22 @@
 @endphp
 
 <dialog id="profile-intro-dialog" data-profile-intro-dialog aria-labelledby="profile-intro-title"
-        @if ($errors->contact->any()) data-open-panel="contact" @elseif (old('profile_editor') === 'dashboard-intro' && $errors->any()) data-open-panel="intro" @endif
+        @if ($openContact) data-open-panel="contact" @elseif ($openIntro) data-open-panel="intro" @endif
         class="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-3xl overflow-hidden rounded-2xl border border-blue-100 bg-white p-0 text-[#0B1A30] shadow-2xl backdrop:bg-slate-950/55">
     <form method="POST" action="{{ route('jobseeker.profile.update') }}" data-intro-panel="intro" class="{{ $dialogForm }}">
         @csrf
         @method('PATCH')
         <input type="hidden" name="profile_editor" value="dashboard-intro">
+        @if ($fromHome ?? false)<input type="hidden" name="profile_origin" value="home">@endif
         <header class="flex items-center justify-between gap-3 border-b border-blue-100 bg-[#F8FBFF] px-6 py-4 sm:px-8">
             <h2 id="profile-intro-title" class="text-xl font-bold tracking-tight" tabindex="-1">Edit Profil</h2>
             <button type="button" data-intro-close aria-label="Tutup Edit Profil" class="grid size-10 cursor-pointer place-items-center rounded-xl text-2xl text-slate-600 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-[#0059D4]">×</button>
         </header>
         <div class="{{ $dialogBody }}">
-            @include('profile.intro-fields')
+            @include('profile.intro-fields', ['showAccountEmail' => ! $editableContact])
 
             @if ($careerAvailable)
-                @include('profile.about-input', ['errorBag' => 'default', 'aboutValue' => old('about', $details?->about)])
+                @include('profile.about-input', ['errorBag' => $errors->about->any() ? 'about' : 'default', 'aboutValue' => old('about', $details?->about)])
             @endif
 
             @if ($editableContact)
@@ -46,6 +49,7 @@
         <form method="POST" action="{{ route('jobseeker.profile.contact') }}" data-intro-panel="contact" hidden class="{{ $dialogForm }}">
             @csrf
             @method('PATCH')
+            @if ($fromHome ?? false)<input type="hidden" name="profile_origin" value="home">@endif
             <header class="flex items-center justify-between gap-3 border-b border-blue-100 bg-[#F8FBFF] px-6 py-4 sm:px-8">
                 <h2 id="profile-contact-title" class="text-xl font-bold tracking-tight" tabindex="-1">Edit Info Kontak</h2>
                 <button type="button" data-intro-close aria-label="Tutup Info Kontak" class="grid size-10 cursor-pointer place-items-center rounded-xl text-2xl text-slate-600 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-[#0059D4]">×</button>

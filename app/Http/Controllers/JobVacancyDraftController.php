@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\EmploymentType;
 use App\Enums\WorkArrangement;
 use App\Models\JobVacancy;
+use App\Notifications\RecruitmentNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -72,6 +73,9 @@ class JobVacancyDraftController extends Controller
                 }
 
                 $vacancy->save();
+                if ($vacancy->wasChanged('status') && $vacancy->isPendingVerification()) {
+                    $request->user()->notifyNow(RecruitmentNotification::vacancySubmitted($vacancy, resubmitted: true));
+                }
 
                 return $vacancy;
             }, 3);
@@ -149,6 +153,7 @@ class JobVacancyDraftController extends Controller
 
                 $vacancy->status = JobVacancy::STATUS_PENDING_VERIFICATION;
                 $vacancy->save();
+                $request->user()->notifyNow(RecruitmentNotification::vacancySubmitted($vacancy));
 
                 return true;
             }, 3);

@@ -3,26 +3,47 @@
     $home = $onHome ? '' : route('home');
     $jobSearch = route('vacancies.search');
     $expandedNav = auth()->user()?->isJobSeeker();
+    $employerWorkspace = auth()->user()?->isEmployer()
+        && request()->routeIs('dashboard.employer', 'employer.*', 'kelola-lowongan.*');
+    $adminWorkspace = auth()->user()?->isAdmin() && request()->routeIs('admin.dashboard', 'admin.vacancies.*');
+    $showInAppNotifications = $expandedNav || $employerWorkspace;
+    $navUnseen = $showInAppNotifications ? auth()->user()->unseenInboxNotifications()->count() : 0;
+    $navStageUpdates = $expandedNav ? auth()->user()->unseenApplicationStageUpdates()->count() : 0;
+    $adminSubmissions = request()->routeIs('admin.vacancies.submissions')
+        || (request()->routeIs('admin.vacancies.show') && request()->query('from') === 'submissions');
+    $homeIcon = 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z';
+    $notificationIcon = 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12a2 2 0 0 0 4 0';
+    $employerNavigation = [
+        ['dashboard.employer', ['dashboard.employer'], 'Dashboard', $homeIcon],
+        ['kelola-lowongan.index', ['kelola-lowongan.*', 'employer.drafts.*', 'employer.vacancies.*'], 'Kelola Lowongan', 'M4 7h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm4 0V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 13h18m-9 0v2'],
+        ['employer.notifications', ['employer.notifications'], 'Notifikasi', $notificationIcon],
+    ];
+    $workspaceNavigation = $adminWorkspace ? [
+        ['admin.dashboard', ! $adminSubmissions, 'Beranda', $homeIcon],
+        ['admin.vacancies.submissions', $adminSubmissions, 'Daftar Pengajuan', 'M8 4H6a2 2 0 0 0-2 2v14h16V6a2 2 0 0 0-2-2h-2M8 3h8v4H8zm0 9h8m-8 4h8'],
+    ] : array_map(fn ($item) => [$item[0], request()->routeIs(...$item[1]), $item[2], $item[3]], $employerNavigation);
     $navigation = [
-        ['hero', 'Beranda', 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z'],
+        ['hero', 'Beranda', $homeIcon],
         ['lowongan-terbaru', 'Cari Lowongan', 'M4 7h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm4 0V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 13h18m-9 0v2'],
-        ['jobseeker.applications.index', 'Lamaran Saya', 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 5h6M9 12h6M9 16h4'],
-        ['jobseeker.jaringan', 'Jaringan Saya', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 21v-2a7 7 0 0 1 14 0v2'],
-        ['jobseeker.pesan', 'Pesan', 'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Zm2 5h10m-10 4h6'],
-        ['jobseeker.notifikasi', 'Notifikasi', 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12a2 2 0 0 0 4 0'],
+        ['jobseeker.applications.status.index', 'Lamaran Saya', 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 5h6M9 12h6M9 16h4'],
+        ['jobseeker.notifikasi', 'Notifikasi', $notificationIcon],
         ['tentang-kami', 'Tentang Kami', 'M12 11v5m0-8h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
     ];
     $navItem = 'min-w-20 flex-col items-center justify-center gap-1.5 border-b-2 border-transparent px-2 pt-0.5 text-[13px] leading-none font-medium whitespace-nowrap';
+    $accountNavWidth = 'w-28 shrink-0';
+    $publicNavWidth = $expandedNav ? $accountNavWidth : 'md:min-w-24 lg:min-w-28';
+    $isJobSeekerNavActive = fn ($section) => request()->routeIs($section === 'jobseeker.applications.status.index' ? 'jobseeker.applications.*' : $section);
     $navLink = 'site-nav-link text-slate-600 hover:text-[#0059D4] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#0062E3] aria-[current=location]:border-[#0B1A30] aria-[current=location]:text-[#0B1A30]';
 @endphp
-<header id="main-header" class="sticky top-0 z-40 border-b border-slate-200 bg-white transition-shadow duration-200">
+<header id="main-header" @if ($showInAppNotifications) data-notification-count-url="{{ route('notifications.count') }}" @endif
+        class="sticky top-0 z-40 border-b border-slate-200 bg-white transition-shadow duration-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex h-[72px] items-center justify-between {{ $expandedNav ? 'lg:grid' : 'md:grid' }} md:grid-cols-[1fr_auto_1fr] {{ $expandedNav ? 'lg:grid-cols-[auto_1fr_auto] lg:gap-4' : '' }}">
+        <div class="flex h-[72px] items-center justify-between {{ $expandedNav ? 'lg:grid' : 'md:grid' }} {{ $showInAppNotifications ? 'md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-3' : 'md:grid-cols-[1fr_auto_1fr]' }}">
 
             {{-- ===== Brand / Logo MitraKerja ===== --}}
-            <a href="{{ $home }}#hero" class="group flex shrink-0 items-center gap-2 rounded-sm md:justify-self-start">
+            <a href="{{ $adminWorkspace ? route('admin.dashboard') : $home.'#hero' }}" class="group flex shrink-0 items-center gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0059D4] md:justify-self-start">
                 {{-- Logo SVG (dua figur manusia, biru + oranye) --}}
-                <div class="flex-shrink-0 transition-transform group-hover:scale-105">
+                <div class="flex-shrink-0 motion-safe:transition-transform motion-safe:group-hover:scale-105">
                     <svg class="h-9 w-auto" viewBox="0 0 48 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         {{-- Figur kiri biru --}}
                         <circle cx="14" cy="8" r="5" fill="#0062E3"/>
@@ -45,64 +66,58 @@
             </a>
 
             {{-- ===== Navigasi Desktop ===== --}}
-            <nav class="site-desktop-nav relative hidden h-full items-stretch justify-center gap-1 {{ $expandedNav ? 'lg:flex' : 'md:flex' }} xl:gap-2" aria-label="Navigasi Utama">
+            <nav class="site-desktop-nav relative hidden h-full items-stretch justify-center gap-1 {{ $expandedNav ? 'lg:flex' : 'md:flex' }} {{ $showInAppNotifications ? '' : 'xl:gap-2' }}" aria-label="Navigasi Utama">
                 <span class="site-nav-indicator" aria-hidden="true"></span>
-                @foreach ($navigation as [$section, $label, $icon])
-                    @if ($section === 'lowongan-terbaru')
-                        <a href="{{ route('vacancies.search') }}"
-                           @if (request()->routeIs('vacancies.*')) aria-current="page" @endif
-                           class="{{ $navItem }} {{ $navLink }} aria-[current=page]:border-[#0062E3] aria-[current=page]:text-[#0062E3] flex md:min-w-24 {{ $expandedNav ? 'lg:min-w-20 xl:min-w-28' : 'lg:min-w-28' }}">
-                            @include('partials.navbar-icon', ['path' => $icon])
+                @if ($employerWorkspace || $adminWorkspace)
+                    @foreach ($workspaceNavigation as [$routeName, $active, $label, $icon])
+                        <a href="{{ route($routeName) }}" @if ($active) aria-current="page" @endif
+                           class="{{ $navItem }} {{ $navLink }} {{ $employerWorkspace ? $accountNavWidth : 'md:min-w-28' }} flex aria-[current=page]:border-[#0062E3] aria-[current=page]:text-[#0062E3]">
+                            @if ($routeName === 'employer.notifications')
+                                @include('partials.navbar-notification-icon', ['iconPath' => $icon, 'count' => $navUnseen, 'countKey' => 'unseen_inbox', 'countLabel' => 'notifikasi baru'])
+                            @else
+                                @include('partials.navbar-icon', ['path' => $icon])
+                            @endif
                             {{ $label }}
                         </a>
-                    @elseif (!str_starts_with($section, 'jobseeker.'))
-                        <a href="{{ $home }}#{{ $section }}" data-nav-section="{{ $section }}"
-                           @if ($onHome && $section === 'hero') aria-current="location" @endif
-                           class="{{ $navItem }} {{ $navLink }} flex md:min-w-24 {{ $expandedNav ? 'lg:min-w-20 xl:min-w-28' : 'lg:min-w-28' }} {{ $expandedNav && $section === 'tentang-kami' ? 'lg:hidden' : '' }}">
-                            @include('partials.navbar-icon', ['path' => $icon])
-                            {{ $label }}
-                        </a>
-                    @elseif ($expandedNav)
-                        <a href="{{ route($section) }}" @if (request()->routeIs($section)) aria-current="page" @endif
-                           class="{{ $navItem }} {{ $navLink }} hidden lg:flex aria-[current=page]:border-[#0062E3] aria-[current=page]:text-[#0062E3]">
-                            @include('partials.navbar-icon', ['path' => $icon])
-                            {{ $label }}
-                        </a>
-                    @endif
-                @endforeach
-                @if ($expandedNav)
-                    <details data-nav-more class="relative hidden lg:block">
-                        <summary class="{{ $navItem }} {{ $navLink }} flex h-full cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                            @include('partials.navbar-icon', ['path' => 'M4 6h16M4 12h16M4 18h16'])
-                            <span class="flex items-center gap-1">
-                                Lainnya
-                                <svg class="size-3" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 4h8L6 8z"/></svg>
-                            </span>
-                        </summary>
-                        <div class="absolute top-full right-0 z-10 mt-1 min-w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-sm font-medium text-[#0B1A30] shadow-lg">
-                            <a href="{{ $home }}#tentang-kami" class="block rounded-lg px-3 py-2.5 hover:bg-blue-50">Tentang Kami</a>
-                            <form action="{{ route('logout') }}" method="POST" class="border-t border-slate-100">
-                                @csrf
-                                <button type="submit" class="w-full cursor-pointer rounded-lg px-3 py-2.5 text-left hover:bg-blue-50">Keluar</button>
-                            </form>
-                        </div>
-                    </details>
+                    @endforeach
+                @else
+                    @foreach ($navigation as [$section, $label, $icon])
+                        @continue($expandedNav && $section === 'tentang-kami')
+                        @if ($section === 'lowongan-terbaru')
+                            <a href="{{ route('vacancies.search') }}"
+                               @if (request()->routeIs('vacancies.*')) aria-current="page" @endif
+                               class="{{ $navItem }} {{ $navLink }} {{ $publicNavWidth }} flex aria-[current=page]:border-[#0062E3] aria-[current=page]:text-[#0062E3]">
+                                @include('partials.navbar-icon', ['path' => $icon])
+                                {{ $label }}
+                            </a>
+                        @elseif (!str_starts_with($section, 'jobseeker.'))
+                            <a href="{{ $home }}#{{ $section }}" data-nav-section="{{ $section }}"
+                               @if ($onHome && $section === 'hero') aria-current="location" @endif
+                               class="{{ $navItem }} {{ $navLink }} {{ $publicNavWidth }} flex">
+                                @include('partials.navbar-icon', ['path' => $icon])
+                                {{ $label }}
+                            </a>
+                        @elseif ($expandedNav)
+                            <a href="{{ route($section) }}" @if ($isJobSeekerNavActive($section)) aria-current="page" @endif
+                               class="{{ $navItem }} {{ $navLink }} {{ $publicNavWidth }} flex aria-[current=page]:border-[#0062E3] aria-[current=page]:text-[#0062E3]">
+                                @if ($section === 'jobseeker.notifikasi')
+                                    @include('partials.navbar-notification-icon', ['iconPath' => $icon, 'count' => $navUnseen, 'countKey' => 'unseen_inbox', 'countLabel' => 'notifikasi baru'])
+                                @elseif ($section === 'jobseeker.applications.status.index')
+                                    @include('partials.navbar-notification-icon', ['iconPath' => $icon, 'count' => $navStageUpdates, 'countKey' => 'unread_stage_updates', 'countLabel' => 'pembaruan tahap baru'])
+                                @else
+                                    @include('partials.navbar-icon', ['path' => $icon])
+                                @endif
+                                {{ $label }}
+                            </a>
+                        @endif
+                    @endforeach
                 @endif
             </nav>
 
             {{-- ===== Tombol Masuk (Desktop) ===== --}}
-            <div class="hidden h-full items-center justify-self-end gap-2 {{ $expandedNav ? 'lg:flex' : 'md:flex' }} lg:gap-3 {{ $expandedNav ? 'lg:border-l lg:border-slate-200 lg:pl-3' : '' }}">
+            <div class="hidden h-full items-center justify-self-end gap-2 {{ $expandedNav ? 'lg:flex' : 'md:flex' }} lg:gap-3">
                 @auth
-                    @include('partials.navbar-account', ['desktop' => true, 'logoutInMore' => $expandedNav])
-                    @if ($expandedNav)
-                        <a href="{{ $home }}#banner-perusahaan" data-nav-section="banner-perusahaan"
-                           class="{{ $navItem }} {{ $navLink }} hidden h-full lg:flex">
-                            <svg class="size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                <path d="M3 3h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 10h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 17h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4z"/>
-                            </svg>
-                            Untuk Perusahaan
-                        </a>
-                    @endif
+                    @include('partials.navbar-account', ['desktop' => true, 'employerWorkspace' => $employerWorkspace, 'adminWorkspace' => $adminWorkspace])
                 @else
                 <a href="{{ route('login') }}"
                         class="inline-flex items-center justify-center px-5 py-2 text-sm font-semibold text-white bg-[#0062E3] rounded-lg hover:bg-blue-700 active:scale-95 transition cursor-pointer">
@@ -136,34 +151,41 @@
          class="hidden {{ $expandedNav ? 'lg:hidden' : 'md:hidden' }} bg-white border-t border-gray-100 shadow-lg"
          aria-hidden="true">
         <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
-            <a href="{{ $home }}#hero" data-nav-section="hero"
-               @if ($onHome) aria-current="location" @endif
-               onclick="closeMobileMenu()"
-               class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 aria-[current=location]:bg-blue-50 aria-[current=location]:font-semibold aria-[current=location]:text-[#0062E3]">
-                Beranda
-            </a>
-            <a href="{{ route('vacancies.search') }}"
-               @if (request()->routeIs('vacancies.*')) aria-current="page" @endif
-               onclick="closeMobileMenu()"
-               class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 aria-[current=page]:bg-blue-50 aria-[current=page]:font-semibold aria-[current=page]:text-[#0062E3]">
-                Cari Lowongan
-            </a>
-            <a href="{{ $home }}#tentang-kami" data-nav-section="tentang-kami"
-               onclick="closeMobileMenu()"
-               class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 aria-[current=location]:bg-blue-50 aria-[current=location]:font-semibold aria-[current=location]:text-[#0062E3]">
-                Tentang Kami
-            </a>
-            @if ($expandedNav)
-                @foreach ($navigation as [$section, $label])
-                    @if (str_starts_with($section, 'jobseeker.'))
-                        <a href="{{ route($section) }}" @if (request()->routeIs($section)) aria-current="page" @endif
-                           class="block rounded-lg px-4 py-3 text-sm font-medium hover:bg-blue-50 aria-[current=page]:bg-blue-50 aria-[current=page]:text-blue-700">{{ $label }}</a>
-                    @endif
+            @if ($employerWorkspace || $adminWorkspace)
+                @foreach ($workspaceNavigation as [$routeName, $active, $label])
+                    <a href="{{ route($routeName) }}" @if ($active) aria-current="page" @endif onclick="closeMobileMenu()"
+                       class="block rounded-lg px-4 py-3 text-sm font-medium hover:bg-blue-50 aria-[current=page]:bg-blue-50 aria-[current=page]:text-blue-700">{{ $label }}</a>
                 @endforeach
+            @else
+                <a href="{{ $home }}#hero" data-nav-section="hero"
+                   @if ($onHome) aria-current="location" @endif
+                   onclick="closeMobileMenu()"
+                   class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 aria-[current=location]:bg-blue-50 aria-[current=location]:font-semibold aria-[current=location]:text-[#0062E3]">
+                    Beranda
+                </a>
+                <a href="{{ route('vacancies.search') }}"
+                   @if (request()->routeIs('vacancies.*')) aria-current="page" @endif
+                   onclick="closeMobileMenu()"
+                   class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 aria-[current=page]:bg-blue-50 aria-[current=page]:font-semibold aria-[current=page]:text-[#0062E3]">
+                    Cari Lowongan
+                </a>
+                <a href="{{ $home }}#tentang-kami" data-nav-section="tentang-kami"
+                   onclick="closeMobileMenu()"
+                   class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 aria-[current=location]:bg-blue-50 aria-[current=location]:font-semibold aria-[current=location]:text-[#0062E3]">
+                    Tentang Kami
+                </a>
+                @if ($expandedNav)
+                    @foreach ($navigation as [$section, $label])
+                        @if (str_starts_with($section, 'jobseeker.'))
+                            <a href="{{ route($section) }}" @if ($isJobSeekerNavActive($section)) aria-current="page" @endif
+                               class="block rounded-lg px-4 py-3 text-sm font-medium hover:bg-blue-50 aria-[current=page]:bg-blue-50 aria-[current=page]:text-blue-700">{{ $label }}</a>
+                        @endif
+                    @endforeach
+                @endif
             @endif
             <div class="pt-3 mt-2 border-t border-gray-100 flex flex-col gap-2">
                 @auth
-                    @include('partials.navbar-account')
+                    @include('partials.navbar-account', ['employerWorkspace' => $employerWorkspace, 'adminWorkspace' => $adminWorkspace])
                 @else
                 <a href="{{ route('login') }}"
                         class="w-full text-center px-4 py-3 bg-[#0062E3] text-sm font-semibold rounded-xl text-white hover:bg-blue-700 cursor-pointer transition">
@@ -174,6 +196,8 @@
             </div>
         </div>
     </div>
+    <div class="page-loading-bar pointer-events-none absolute inset-x-0 top-full h-[3px] overflow-hidden"
+         data-page-loading role="progressbar" aria-label="Memuat halaman" hidden></div>
 </header>
 
 <script>
@@ -218,7 +242,6 @@
     document.addEventListener('DOMContentLoaded', () => {
         // Tambah shadow saat di-scroll
         const header = document.getElementById('main-header');
-        const more = header.querySelector('[data-nav-more]');
         const desktopNav = header.querySelector('.site-desktop-nav');
         const indicator = desktopNav.querySelector('.site-nav-indicator');
         const navTargets = desktopNav.querySelectorAll(':scope > a.site-nav-link');
@@ -248,17 +271,6 @@
         document.fonts?.ready.then(restoreIndicator);
         restoreIndicator();
         desktopNav.dataset.indicatorReady = 'true';
-        if (more) {
-            more.querySelector('a').addEventListener('click', () => { more.open = false; });
-            document.addEventListener('click', event => {
-                if (!more.contains(event.target)) more.open = false;
-            });
-            more.addEventListener('keydown', event => {
-                if (event.key !== 'Escape' || !more.open) return;
-                more.open = false;
-                more.querySelector('summary').focus();
-            });
-        }
         window.addEventListener('scroll', () => {
             header.classList.toggle('shadow-sm', window.scrollY > 10);
         }, { passive: true });

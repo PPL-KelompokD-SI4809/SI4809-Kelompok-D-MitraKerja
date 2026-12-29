@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\RecruitmentNotification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -40,6 +41,13 @@ class VerificationDecision extends Model
 
     protected static function booted(): void
     {
+        static::created(function (self $decision): void {
+            $vacancy = $decision->jobVacancy;
+            $vacancy?->employer?->notifyNow(RecruitmentNotification::verification(
+                $vacancy->position, $vacancy->id, $decision->decision, $decision->note,
+            ));
+        });
+
         static::updating(function (): never {
             throw new LogicException('Riwayat keputusan verifikasi bersifat permanen dan tidak dapat diubah.');
         });

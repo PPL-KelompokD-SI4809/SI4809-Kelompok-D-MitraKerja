@@ -14,26 +14,89 @@ class JobSeekerProfileTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_home_profile_shortcuts_open_editors_and_save_to_the_existing_profile(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->jobSeeker()->create(['name' => 'Pencari Kerja Uji']);
+        $home = route('home');
+        $return = $home.'#lengkapi-profil';
+        $this->get($home)->assertOk()->assertSee('Contoh profil')->assertSee('landing-profile-placeholder', false)
+            ->assertDontSeeText('Dewi Anggraini')->assertDontSee('landing-profile-avatar.webp', false)
+            ->assertDontSee('data-profile-intro-dialog', false);
+
+        $this->actingAs($user)->get($home)->assertOk()
+            ->assertSeeText('Pencari Kerja Uji')->assertDontSeeText('Dewi Anggraini')
+            ->assertDontSee('landing-profile-placeholder', false)
+            ->assertSee('data-intro-target="intro"', false)
+            ->assertSee('data-section-open="experience"', false)
+            ->assertSee('data-section-open="cv"', false);
+
+        $this->from($home)->patch(route('jobseeker.profile.update'), [
+            'profile_editor' => 'dashboard-intro', 'profile_origin' => 'home', 'name' => '',
+        ])->assertRedirect($home)->assertSessionHasErrors('name');
+        $this->get($home)->assertSee('data-open-panel="intro"', false);
+
+        $this->patch(route('jobseeker.profile.update'), [
+            'profile_editor' => 'dashboard-intro', 'profile_origin' => 'home', 'name' => 'Nama Baru',
+            'headline' => 'Analis Sistem Junior',
+            'residence_details' => ['district' => 'Rancaekek', 'city' => 'Kabupaten Bandung', 'province' => 'Jawa Barat'],
+        ])->assertRedirect($return)->assertSessionHasNoErrors();
+
+        $this->patch(route('jobseeker.profile.section', 'experience'), [
+            'profile_editor' => 'dashboard-sections', 'profile_origin' => 'home',
+            'items' => [['position' => 'Analis Sistem', 'company' => 'PT Cakrawala']],
+        ])->assertRedirect($return)->assertSessionHasNoErrors();
+
+        $this->patch(route('jobseeker.profile.section', 'education'), [
+            'items' => [['school' => 'Universitas Contoh', 'program' => 'Sistem Informasi']],
+        ])->assertRedirect(route('dashboard.job_seeker').'#profile-education')->assertSessionHasNoErrors();
+
+        $this->post(route('jobseeker.profile.photo.store'), [
+            'from' => 'home',
+            'photo' => UploadedFile::fake()->createWithContent('foto.png', base64_decode(
+                'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5CgAAAAASUVORK5CYII='
+            )),
+        ])->assertRedirect($return);
+
+        $this->actingAs($user->fresh());
+        $photo = 'src="'.route('jobseeker.profile.photo.show').'"';
+        $this->get($home)->assertOk()->assertSeeText('Nama Baru')->assertSee($photo, false)
+            ->assertSeeText('Analis Sistem Junior')
+            ->assertDontSeeText('Rancaekek, Kabupaten Bandung, Jawa Barat, Indonesia')
+            ->assertDontSeeText('PT Cakrawala');
+        $this->get(route('dashboard.job_seeker'))->assertOk()->assertSeeText('Nama Baru')->assertSee($photo, false)
+            ->assertSeeInOrder([
+                'Rancaekek, Kabupaten Bandung, Jawa Barat, Indonesia',
+                'Analis Sistem',
+                'PT Cakrawala',
+                'Universitas Contoh',
+            ]);
+    }
+
     public function test_job_seeker_can_switch_between_navbar_pages(): void
     {
         $this->actingAs(User::factory()->jobSeeker()->create());
 
-        foreach (['jaringan' => 'Jaringan Saya', 'pesan' => 'Pesan', 'notifikasi' => 'Notifikasi'] as $slug => $title) {
-            $url = route('jobseeker.'.$slug);
-            $this->get($url)->assertOk()->assertViewHas('title', $title)
-                ->assertSee('href="'.$url.'"', false)
-                ->assertSee('aria-current="page"', false)
-                ->assertSee('Kembali ke profil');
-        }
+        $this->get(route('dashboard.job_seeker'))->assertOk()
+            ->assertDontSee('href="'.route('jobseeker.jaringan').'"', false)
+            ->assertDontSee('href="'.route('jobseeker.pesan').'"', false)
+            ->assertDontSeeText('Untuk Perusahaan')
+            ->assertSee('action="'.route('logout').'"', false);
+
+        $url = route('jobseeker.notifikasi');
+        $this->get($url)->assertOk()->assertViewHas('title', 'Notifikasi')
+            ->assertSee('href="'.$url.'"', false)
+            ->assertSee('aria-current="page"', false)
+            ->assertSee('Kembali ke profil');
     }
 
-    public function test_dashboard_links_to_form_with_current_name(): void
+    public function test_dashboard_opens_profile_modals_with_current_data(): void
     {
         $user = User::factory()->jobSeeker()->create(['name' => 'Nama Awal']);
 
         $this->actingAs($user)->get(route('dashboard.job_seeker'))
-            ->assertOk()->assertSee('Lengkapi Profil')->assertSee(route('jobseeker.profile.edit'), false)
-            ->assertSee('href="'.route('jobseeker.profile.edit').'#data-diri"', false)
+            ->assertOk()->assertSee('Lengkapi Profil')->assertSee(route('dashboard.job_seeker'), false)
+            ->assertSee('href="'.route('dashboard.job_seeker', ['edit' => 'intro']).'"', false)
             ->assertSee('aria-label="Edit data profil"', false)
             ->assertSeeInOrder([
                 'Informasi Utama', 'Tambah Preferensi Kerja', 'Tambah Keterampilan', 'Tambah Pengalaman Kerja', 'Tambah Riwayat Pendidikan',
@@ -44,8 +107,10 @@ class JobSeekerProfileTest extends TestCase
             ->assertDontSee('data-profile-saved-section', false);
 
         $this->get(route('jobseeker.profile.edit'))
+            ->assertRedirect(route('dashboard.job_seeker', ['edit' => 'choose']));
+        $this->get(route('dashboard.job_seeker', ['edit' => 'intro']))
             ->assertOk()
-            ->assertSeeInOrder(['Lengkapi Profil', 'Data Diri', 'CV', 'Riwayat Pendidikan', 'Pengalaman Kerja', 'Keterampilan'])
+            ->assertSee('data-open-panel="intro"', false)
             ->assertSee('value="Nama Awal"', false)
             ->assertSee($user->email)
             ->assertSee('Belum ada CV yang diunggah.')
@@ -74,7 +139,7 @@ class JobSeekerProfileTest extends TestCase
             'id="profile-skills"',
             'id="profile-experience"',
             'id="profile-education"',
-        ], false)->assertSeeInOrder(['Analisis Data', 'Mahir']);
+        ], false)->assertSeeTextInOrder(['Tingkat belum diisi', 'SQL', 'Mahir', 'Analisis Data']);
 
         $this->patchJson(route('jobseeker.profile.section', 'skills'), [
             'items' => [['name' => 'SQL', 'level' => 'Di luar pilihan']],
@@ -127,9 +192,9 @@ class JobSeekerProfileTest extends TestCase
         $this->get($dashboard)->assertOk()->assertSeeInOrder([
             'id="profile-certifications"', 'id="profile-projects"', 'id="profile-languages"', 'id="profile-activities"',
         ], false)->assertSeeTextInOrder([
-            'Analitik Data', 'BLK', 'Pelatihan', 'Tahun diperoleh', '2023', 'Buka bukti',
+            'Analitik Data', 'Pelatihan', 'BLK', 'Tahun diperoleh', '2023', 'Buka bukti',
             'Dasbor Statistik', 'Pengembang', '2024', 'Membuat ringkasan survei.', 'Keterampilan yang digunakan', 'SQL', 'Buka portofolio',
-            'Bahasa Inggris', 'Mahir', 'Komunitas Data', 'Mentor', 'Relawan', 'Jan 2024', 'Apr 2024', 'Mengajar analisis dasar.',
+            'Bahasa Inggris', 'Mahir', 'Komunitas Data', 'Relawan', 'Mentor', 'Jan 2024', 'Apr 2024', 'Mengajar analisis dasar.',
         ]);
     }
 
@@ -167,7 +232,7 @@ class JobSeekerProfileTest extends TestCase
     public function test_career_sections_save_independently_and_display_for_their_owner(): void
     {
         $user = User::factory()->jobSeeker()->create();
-        $edit = route('jobseeker.profile.edit');
+        $edit = route('dashboard.job_seeker');
         $this->actingAs($user)->patch(route('jobseeker.profile.update'), [
             'name' => $user->name,
             'headline' => 'Junior Data Analyst',
@@ -176,7 +241,7 @@ class JobSeekerProfileTest extends TestCase
 
         $this->patch(route('jobseeker.profile.about'), [
             'about' => 'Terbiasa mengolah data survei menjadi laporan.',
-        ])->assertRedirect($edit.'#about');
+        ])->assertRedirect($edit.'#profile-about');
 
         $preferences = [
             'position' => 'Analis Data',
@@ -185,7 +250,7 @@ class JobSeekerProfileTest extends TestCase
             'work_arrangements' => ['Hybrid', 'Remote'],
         ];
         $preferencesUrl = route('jobseeker.profile.preferences');
-        $this->patch($preferencesUrl, $preferences)->assertRedirect($edit.'#preferences');
+        $this->patch($preferencesUrl, $preferences)->assertRedirect($edit.'#profile-preferences');
 
         $detail = $user->jobSeekerProfileDetail()->sole();
         $this->assertSame($preferences, $detail->job_preferences);
@@ -204,7 +269,7 @@ class JobSeekerProfileTest extends TestCase
         $this->actingAs($user)->patch($preferencesUrl, [
             'position' => null,
             'location' => 'Bandung Raya',
-        ])->assertRedirect($edit.'#preferences');
+        ])->assertRedirect($edit.'#profile-preferences');
         $this->get(route('dashboard.job_seeker'))->assertOk()
             ->assertSee('data-preference-value="location"', false)
             ->assertSee('Bandung Raya')
@@ -215,7 +280,7 @@ class JobSeekerProfileTest extends TestCase
         $this->patch($preferencesUrl, [
             'position' => null,
             'location' => null,
-        ])->assertRedirect($edit.'#preferences');
+        ])->assertRedirect($edit.'#profile-preferences');
         $detail->refresh();
         $this->assertNull($detail->job_preferences);
         $this->assertSame('Terbiasa mengolah data survei menjadi laporan.', $detail->about);
@@ -230,7 +295,7 @@ class JobSeekerProfileTest extends TestCase
         $this->actingAs(User::factory()->employer()->create())->patch($preferences)->assertForbidden();
 
         $this->actingAs(User::factory()->jobSeeker()->create())
-            ->from(route('jobseeker.profile.edit'))
+            ->from(route('dashboard.job_seeker'))
             ->patch($preferences, [
                 'position' => 'Analis Data',
                 'location' => '',
@@ -244,7 +309,7 @@ class JobSeekerProfileTest extends TestCase
     {
         $user = User::factory()->jobSeeker()->create();
         $update = route('jobseeker.profile.update');
-        $edit = route('jobseeker.profile.edit');
+        $edit = route('dashboard.job_seeker');
         $dashboard = route('dashboard.job_seeker');
 
         $this->actingAs($user)->patch($update, ['name' => $user->name, 'residence' => 'Domisili lama'])
@@ -318,9 +383,9 @@ class JobSeekerProfileTest extends TestCase
         $dashboard = route('dashboard.job_seeker');
 
         $this->actingAs($user)->patch($update, ['name' => $user->name, 'pronouns' => 'she/her'])
-            ->assertRedirect(route('jobseeker.profile.edit'));
+            ->assertRedirect(route('dashboard.job_seeker'));
         $this->get($dashboard)->assertOk()->assertSeeTextInOrder([$user->name, '(she/her)']);
-        $this->get(route('jobseeker.profile.edit'))->assertOk()
+        $this->get(route('dashboard.job_seeker'))->assertOk()
             ->assertSee('<select id="intro-pronouns" name="pronouns"', false)
             ->assertSee('<option value="she/her" selected>she/her</option>', false);
         $this->patch($update, ['name' => 'Nama Baru'])->assertSessionHasNoErrors();
@@ -331,7 +396,7 @@ class JobSeekerProfileTest extends TestCase
             ->assertSessionHasErrors('pronouns');
         $user->jobSeekerProfileDetail()->update(['pronouns' => 'she/they']);
         $this->patch($update, ['name' => 'Nama Baru', 'pronouns' => 'she/they'])->assertSessionHasNoErrors();
-        $this->get(route('jobseeker.profile.edit'))->assertSee('<option value="she/they" selected>she/they</option>', false);
+        $this->get(route('dashboard.job_seeker'))->assertSee('<option value="she/they" selected>she/they</option>', false);
         $this->patch($update, ['name' => 'Nama Baru', 'pronouns' => ''])
             ->assertSessionHasNoErrors();
         $this->assertNull($user->jobSeekerProfileDetail()->sole()->pronouns);
@@ -343,9 +408,9 @@ class JobSeekerProfileTest extends TestCase
         Schema::drop('job_seeker_profile_details');
 
         $this->actingAs(User::factory()->jobSeeker()->create())
-            ->get(route('jobseeker.profile.edit'))->assertOk()
-            ->assertSee('Simpan Data Diri')
-            ->assertSee('Unggah, ganti, dan hapus CV belum tersedia')
+            ->get(route('dashboard.job_seeker'))->assertOk()
+            ->assertSee('Simpan Profil')
+            ->assertDontSee('data-section-panel="cv"', false)
             ->assertDontSee('id="cv-file"', false);
     }
 
@@ -353,7 +418,7 @@ class JobSeekerProfileTest extends TestCase
     {
         $user = User::factory()->jobSeeker()->create();
         $this->actingAs($user);
-        $edit = route('jobseeker.profile.edit');
+        $edit = route('dashboard.job_seeker');
         $sections = [
             'education' => ['school' => 'Universitas Uji', 'program' => 'Teknik Informatika'],
             'experience' => ['company' => 'Perusahaan Uji', 'position' => 'Analis'],
@@ -362,7 +427,7 @@ class JobSeekerProfileTest extends TestCase
 
         foreach ($sections as $section => $entry) {
             $this->patch(route('jobseeker.profile.section', $section), ['items' => [$entry]])
-                ->assertRedirect($edit.'#'.$section)->assertSessionHasNoErrors();
+                ->assertRedirect($edit.'#profile-'.$section)->assertSessionHasNoErrors();
         }
 
         $detail = JobSeekerProfileDetail::where('user_id', $user->id)->sole();
@@ -383,11 +448,13 @@ class JobSeekerProfileTest extends TestCase
             ->assertSee('Nama Terbaru')
             ->assertSee('Universitas Uji')->assertSee('Perusahaan Uji')->assertSee('Analisis Data')
             ->assertSee('id="profile-skills-title"', false)
-            ->assertSee('href="'.route('jobseeker.profile.edit', ['edit' => 'skills']).'#skills"', false)
+            ->assertSee('href="'.route('dashboard.job_seeker', ['edit' => 'skills']).'"', false)
             ->assertDontSee('Keterampilan Akun Lain');
         $this->get(route('jobseeker.profile.edit', ['edit' => 'skills']))
+            ->assertRedirect(route('dashboard.job_seeker', ['edit' => 'skills']));
+        $this->get(route('dashboard.job_seeker', ['edit' => 'skills']))
             ->assertOk()->assertSee('aria-controls="skills-editor"', false)
-            ->assertSee('aria-expanded="true"', false);
+            ->assertSee('data-open-editor-on-load', false);
         $this->get($edit)->assertOk()->assertSee('Universitas Uji')->assertSee('Perusahaan Uji')
             ->assertSee('Analisis Data')->assertDontSee('Keterampilan Akun Lain');
 
@@ -397,12 +464,39 @@ class JobSeekerProfileTest extends TestCase
         $this->get($edit)->assertSee('wajib diisi')->assertSee('Sekolah Baru');
         $this->assertSame([$sections['education']], $detail->fresh()->education);
 
-        $this->patch(route('jobseeker.profile.section', 'skills'), [])->assertRedirect($edit.'#skills');
+        $this->patch(route('jobseeker.profile.section', 'skills'), [])->assertRedirect($edit.'#profile-skills');
         $this->assertSame([], $detail->fresh()->skills);
         $this->get(route('dashboard.job_seeker'))->assertOk()
             ->assertDontSee('id="profile-skills-title"', false)
             ->assertSee('id="profile-education-title"', false)
             ->assertSee('id="profile-experience-title"', false);
+    }
+
+    public function test_dashboard_section_editor_reopens_on_error_and_replaces_saved_entries(): void
+    {
+        $user = User::factory()->jobSeeker()->create();
+        $detail = JobSeekerProfileDetail::saveFor($user, ['activities' => [[
+            'name' => 'Komunitas Awal', 'role' => 'Anggota', 'activity_type' => 'organization',
+        ]]]);
+        $dashboard = route('dashboard.job_seeker');
+        $update = route('jobseeker.profile.section', 'activities');
+        $this->actingAs($user)->get($dashboard)->assertOk()
+            ->assertSee('aria-controls="activities-editor"', false)
+            ->assertSee('<dialog id="activities-editor" data-profile-section', false)
+            ->assertSee('value="Komunitas Awal"', false)
+            ->assertDontSee('data-open-editor-on-load', false);
+
+        $entry = ['name' => 'Komunitas Baru', 'role' => '', 'activity_type' => 'organization'];
+        $this->from($dashboard)->patch($update, ['profile_origin' => 'dashboard', 'items' => [$entry]])
+            ->assertRedirect($dashboard)->assertSessionHasErrorsIn('activities', 'items.0.role');
+        $this->get($dashboard)->assertOk()->assertSee('data-open-editor-on-load', false)
+            ->assertSee('value="Komunitas Baru"', false);
+        $this->assertSame('Komunitas Awal', $detail->fresh()->activities[0]['name']);
+
+        $entry['role'] = 'Koordinator';
+        $this->patch($update, ['profile_origin' => 'dashboard', 'items' => [$entry]])
+            ->assertRedirect($dashboard.'#profile-activities')->assertSessionHasNoErrors();
+        $this->assertSame([$entry], $detail->fresh()->activities);
     }
 
     public function test_only_the_job_seeker_can_upload_and_replace_their_own_photo(): void
@@ -427,7 +521,7 @@ class JobSeekerProfileTest extends TestCase
         $this->get($dashboard)->assertSee('src="'.$photo.'"', false);
 
         $this->actingAs(User::factory()->jobSeeker()->create())->get($photo)->assertNotFound();
-        $this->actingAs($user)->post($upload, ['photo' => $png()])->assertRedirect(route('jobseeker.profile.edit'));
+        $this->actingAs($user)->post($upload, ['photo' => $png()])->assertRedirect(route('dashboard.job_seeker'));
         Storage::disk('local')->assertMissing($original);
         Storage::disk('local')->assertExists($user->fresh()->profile_photo_path);
     }
@@ -475,26 +569,38 @@ class JobSeekerProfileTest extends TestCase
         $this->actingAs($owner);
         $upload = route('jobseeker.profile.cv.upload');
         $download = route('jobseeker.profile.cv.download');
-        $edit = route('jobseeker.profile.edit');
-        $pdf = fn () => UploadedFile::fake()->createWithContent('cv.pdf', "%PDF-1.4\n%%EOF\n");
+        $preview = route('jobseeker.profile.cv.preview');
+        $edit = route('dashboard.job_seeker');
+        $content = "%PDF-1.4\n%%EOF\n";
+        $pdf = fn () => UploadedFile::fake()->createWithContent('cv.pdf', $content);
 
+        $this->get($preview)->assertNotFound();
         $this->from($edit)->post($upload, ['cv' => UploadedFile::fake()->create('cv.txt')])
             ->assertSessionHasErrorsIn('cv', 'cv');
-        $this->post($upload, ['cv' => $pdf()])->assertRedirect($edit.'#cv')->assertSessionHasNoErrors();
+        $this->post($upload, ['cv' => $pdf()])->assertRedirect($edit.'#profile-cv')->assertSessionHasNoErrors();
         $detail = JobSeekerProfileDetail::where('user_id', $owner->id)->sole();
         $original = $detail->cv_path;
         Storage::disk('local')->assertExists($original);
         $this->get($download)->assertOk()->assertDownload('CV.pdf');
-        $this->actingAs(User::factory()->jobSeeker()->create())->get($download)->assertNotFound();
+        $this->get($preview)->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'inline; filename=CV.pdf')->assertStreamedContent($content);
+        $this->get(route('dashboard.job_seeker', ['edit' => 'cv']))->assertOk()
+            ->assertSee('data-open-panel="cv"', false)
+            ->assertSee('href="'.$preview.'" target="_blank"', false)
+            ->assertSee('form="profile-cv-delete"', false);
+        $this->actingAs(User::factory()->jobSeeker()->create());
+        $this->get($download)->assertNotFound();
+        $this->get($preview)->assertNotFound();
 
-        $this->actingAs($owner)->post($upload, ['cv' => $pdf()])->assertRedirect($edit.'#cv');
+        $this->actingAs($owner)->post($upload, ['cv' => $pdf()])->assertRedirect($edit.'#profile-cv');
         $replacement = $detail->fresh()->cv_path;
         Storage::disk('local')->assertExists($replacement);
         Storage::disk('local')->assertMissing($original);
 
-        $this->delete(route('jobseeker.profile.cv.delete'))->assertRedirect($edit.'#cv');
+        $this->delete(route('jobseeker.profile.cv.delete'))->assertRedirect($edit.'#profile-cv');
         Storage::disk('local')->assertMissing($replacement);
         $this->get($download)->assertNotFound();
+        $this->get($preview)->assertNotFound();
     }
 
     public function test_save_updates_only_the_logged_in_users_name_and_refreshes_form(): void
@@ -526,7 +632,7 @@ class JobSeekerProfileTest extends TestCase
     public function test_validation_displays_error_below_name(): void
     {
         $user = User::factory()->jobSeeker()->create(['name' => 'Nama Awal']);
-        $editUrl = route('jobseeker.profile.edit');
+        $editUrl = route('dashboard.job_seeker');
 
         $this->actingAs($user)->from($editUrl)
             ->patch(route('jobseeker.profile.update'), ['name' => '   '])
@@ -540,19 +646,21 @@ class JobSeekerProfileTest extends TestCase
 
     public function test_guest_and_employer_cannot_open_or_save_job_seeker_form(): void
     {
-        $editUrl = route('jobseeker.profile.edit');
+        $editUrl = route('dashboard.job_seeker');
         $updateUrl = route('jobseeker.profile.update');
         $data = ['name' => 'Perubahan ilegal'];
 
         $this->get($editUrl)->assertRedirect(route('login'));
         $this->patch($updateUrl, $data)->assertRedirect(route('login'));
         $this->post(route('jobseeker.profile.cv.upload'))->assertRedirect(route('login'));
+        $this->get(route('jobseeker.profile.cv.preview'))->assertRedirect(route('login'));
 
         $employer = User::factory()->employer()->create(['name' => 'Perusahaan']);
         $this->actingAs($employer)->get($editUrl)->assertForbidden();
         $this->patch($updateUrl, $data)->assertForbidden();
         $this->patch(route('jobseeker.profile.section', 'education'))->assertForbidden();
         $this->get(route('jobseeker.profile.cv.download'))->assertForbidden();
+        $this->get(route('jobseeker.profile.cv.preview'))->assertForbidden();
         $this->assertSame('Perusahaan', $employer->fresh()->name);
 
         $this->patchJson(route('profile.update'), ['name' => 'Nama Baru Perusahaan'])
@@ -566,7 +674,7 @@ class JobSeekerProfileTest extends TestCase
         $user = User::factory()->jobSeeker()->create();
         $this->actingAs($user);
 
-        $edit = route('jobseeker.profile.edit');
+        $edit = route('dashboard.job_seeker');
 
         $this->patch(route('jobseeker.profile.section', 'experience'), [
             'items' => [
@@ -627,10 +735,10 @@ class JobSeekerProfileTest extends TestCase
 
         $this->actingAs($user)->patch(route('jobseeker.profile.section', 'education'), [
             'items' => [1 => ['school' => 'Kampus B', 'program' => 'Manajemen']],
-        ])->assertRedirect(route('jobseeker.profile.edit').'#education');
+        ])->assertRedirect(route('dashboard.job_seeker').'#profile-education');
         $this->patch(route('jobseeker.profile.section', 'experience'), [
             'items' => [1 => ['company' => 'Perusahaan B', 'position' => 'Koordinator']],
-        ])->assertRedirect(route('jobseeker.profile.edit').'#experience');
+        ])->assertRedirect(route('dashboard.job_seeker').'#profile-experience');
 
         $this->assertSame([['school' => 'Kampus B', 'program' => 'Manajemen']], $detail->fresh()->education);
         $this->assertSame([['company' => 'Perusahaan B', 'position' => 'Koordinator']], $detail->fresh()->experience);
