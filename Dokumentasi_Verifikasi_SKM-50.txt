@@ -1,0 +1,22 @@
+DOKUMENTASI VERIFIKASI SKM-50
+Isi Detail Pekerjaan dan Kualifikasi Lowongan
+
+1. Ringkasan
+Fungsionalitas SKM-50 (form pengisian posisi, deskripsi pekerjaan, lokasi, persyaratan, dan kualifikasi lowongan serta validasi dan penyimpanannya) telah tersedia dan terintegrasi pada modul formulir serta draft lowongan perusahaan (JobVacancyDraftController, JobVacancy, dan resources/views/employer/drafts/form.blade.php).
+
+Verifikasi dilakukan dengan menambahkan automated test khusus kriteria selesai SKM-50 tanpa menduplikasi form atau controller yang sudah ada.
+
+2. File Verifikasi yang Ditambahkan
+- tests/Feature/JobVacancyDetailQualificationVerificationTest.php
+- Dokumentasi_Verifikasi_SKM-50.txt
+
+3. Cakupan Pengujian Otomatis (JobVacancyDetailQualificationVerificationTest)
+- Memastikan form pembuatan draft menampilkan input detail pekerjaan dan kualifikasi (position, description, location, qualifications, required_skills, languages).
+- Memastikan seluruh detail pekerjaan dan kualifikasi tersimpan dengan benar ke tabel job_vacancies.
+- Memastikan pengisian detail pekerjaan tidak mengatur status persetujuan atau publikasi (pengiriman status approved ditolak dengan error validasi, dan verified_at serta published_at tetap bernilai null).
+- Memastikan data detail pekerjaan dan kualifikasi dapat dibaca kembali pada halaman detail perusahaan dan halaman review Admin.
+- Memastikan field wajib yang kosong atau tidak valid ditolak dengan pesan error yang jelas saat penyimpanan maupun pengajuan.
+
+4. Hasil Pengujian
+- php vendor/bin/pint --test tests/Feature/JobVacancyDetailQualificationVerificationTest.php : Lulus (passed).
+- php artisan test tests/Feature/JobVacancyDetailQualificationVerificationTest.php : Lulus (2 passed, 59 assertions).
