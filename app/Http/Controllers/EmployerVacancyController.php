@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\JobVacancy;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class EmployerVacancyController extends Controller
         $initials = str($name)->squish()->explode(' ')->take(2)
             ->map(fn (string $word) => mb_substr($word, 0, 1))->implode('');
 
-        $recent = $this->ownedVacancies($request)->latest('updated_at')->latest('id');
+        $recent = $this->recentOwnedVacancies($request);
 
         return view('dashboard.employer', [
             'user' => $user,
@@ -35,28 +36,17 @@ class EmployerVacancyController extends Controller
                 ->withCount('applications')->limit(3)->get(),
             'drafts' => (clone $recent)->where('status', JobVacancy::STATUS_DRAFT)
                 ->limit(2)->get(['id', 'position', 'updated_at']),
-            'submissions' => (clone $recent)->whereIn('status', [
-                JobVacancy::STATUS_PENDING_VERIFICATION,
-                JobVacancy::STATUS_NEEDS_REVISION,
-                JobVacancy::STATUS_REJECTED,
-            ])
-                ->reorder()
-                ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [JobVacancy::STATUS_NEEDS_REVISION])
-                ->latest('updated_at')->latest('id')
-                ->limit(3)->get(['id', 'position', 'status']),
+            'submissions' => $this->recentSubmissions($request),
         ]);
     }
 
     public function index(Request $request): View|Response
     {
         try {
-            $vacancies = $this->ownedVacancies($request)
-                ->latest('updated_at')
-                ->latest('id')
-                ->paginate(10, [
-                    'id', 'position', 'location', 'status', 'decision_note', 'reviewed_at', 'updated_at',
-                    'verification_decision', 'verified_at', 'published_at',
-                ]);
+            $vacancies = $this->recentOwnedVacancies($request)->paginate(10, [
+                'id', 'position', 'location', 'status', 'decision_note', 'reviewed_at', 'updated_at',
+                'verification_decision', 'verified_at', 'published_at',
+            ]);
         } catch (QueryException $exception) {
             report($exception);
 
@@ -69,9 +59,7 @@ class EmployerVacancyController extends Controller
     public function show(Request $request, string $id): View|Response
     {
         try {
-            $vacancy = $this->ownedVacancies($request)
-                ->with('verificationDecisions')
-                ->findOrFail($id);
+            $vacancy = $this->findOwnedVacancyWithHistory($request, $id);
         } catch (QueryException $exception) {
             report($exception);
 
@@ -84,9 +72,7 @@ class EmployerVacancyController extends Controller
     public function history(Request $request, string $id): JsonResponse
     {
         try {
-            $vacancy = $this->ownedVacancies($request)
-                ->with('verificationDecisions')
-                ->findOrFail($id);
+            $vacancy = $this->findOwnedVacancyWithHistory($request, $id);
         } catch (QueryException $exception) {
             report($exception);
 
@@ -95,10 +81,39 @@ class EmployerVacancyController extends Controller
             ], 503);
         }
 
+        $decisions = $vacancy->verificationDecisions;
+
         return response()->json([
             'job_vacancy_id' => $vacancy->id,
-            'decisions' => $vacancy->verificationDecisions->map->toHistoryArray()->values(),
+            'decisions' => $decisions->map->toHistoryArray()->values(),
         ]);
+    }
+
+    /** @return Collection<int, JobVacancy> */
+    private function recentSubmissions(Request $request): Collection
+    {
+        return $this->ownedVacancies($request)
+            ->whereIn('status', [
+                JobVacancy::STATUS_PENDING_VERIFICATION,
+                JobVacancy::STATUS_NEEDS_REVISION,
+                JobVacancy::STATUS_REJECTED,
+            ])
+            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [JobVacancy::STATUS_NEEDS_REVISION])
+            ->latest('updated_at')
+            ->latest('id')
+            ->limit(3)
+            ->get(['id', 'position', 'status']);
+    }
+
+    private function findOwnedVacancyWithHistory(Request $request, string $id): JobVacancy
+    {
+        return $this->ownedVacancies($request)->with('verificationDecisions')->findOrFail($id);
+    }
+
+    /** @return Builder<JobVacancy> */
+    private function recentOwnedVacancies(Request $request): Builder
+    {
+        return $this->ownedVacancies($request)->latest('updated_at')->latest('id');
     }
 
     /** @return Builder<JobVacancy> */
