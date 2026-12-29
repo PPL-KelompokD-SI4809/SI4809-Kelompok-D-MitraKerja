@@ -43,11 +43,12 @@ class JobVacancyDraftBrowserTest extends DuskTestCase
                 ->refresh()->assertInputValue('#position', 'Admin Operasional Browser');
 
             $browser->visit(route('employer.drafts.index'))
-                ->script("window.confirm = () => false;");
-            $browser->click('article button[type="submit"]')->pause(300)
+                ->click('article button[type="submit"]')->waitFor('#action-confirmation[open]')
+                ->click('#action-confirmation [value="cancel"]')->waitUntilMissing('#action-confirmation[open]')
                 ->assertSee('Admin Operasional Browser');
-            $browser->script("window.confirm = () => true;");
             $browser->click('article button[type="submit"]')
+                ->waitFor('#action-confirmation[open]')->click('#action-confirmation [value="confirm"]')
+                ->waitForText('Draft lowongan berhasil dihapus.')
                 ->waitUntilMissingText('Admin Operasional Browser')
                 ->assertSee('Belum ada draft.');
         });

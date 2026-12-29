@@ -8,7 +8,7 @@
 @endphp
 <div class="vacancy-ui min-h-screen bg-[#E8F0FC] px-4 py-10 text-[#0B1A30] sm:px-6 sm:py-12">
     <div class="mx-auto max-w-5xl">
-        <a href="{{ route('employer.drafts.index') }}" class="vacancy-back text-sm font-semibold text-blue-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"><svg class="vacancy-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg>Kembali ke daftar draft</a>
+        <a href="{{ route('employer.drafts.index') }}" class="vacancy-back text-sm font-semibold text-blue-700 link-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">@include('partials.chevron-left') Kembali ke daftar draft</a>
         <div class="mt-6 flex flex-wrap items-start justify-between gap-4">
             <div>
                 <h1 class="text-3xl font-bold tracking-tight">
@@ -36,8 +36,6 @@
                 <p class="mt-1 whitespace-pre-wrap">{{ $vacancy->decision_note }}</p>
             </div>
         @endif
-        @if (session('success'))<p role="status" class="mt-6 rounded-xl bg-green-50 p-4 text-sm text-green-800">{{ session('success') }}</p>@endif
-        @if (session('error'))<p role="alert" class="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">{{ session('error') }}</p>@endif
         @if ($errors->any())<div role="alert" class="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800"><p>Periksa kembali isian Anda:</p><ul class="mt-2 list-inside list-disc">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <form id="vacancy-draft-form" class="mt-8 space-y-5" method="POST" action="{{ $vacancy->exists ? route('employer.drafts.update', $vacancy->id) : route('employer.drafts.store') }}">
             @csrf
@@ -117,80 +115,12 @@
                 </div>
             @endif
         </form>
-        <dialog id="experience-delete-dialog" class="experience-dialog" aria-labelledby="experience-delete-title" aria-describedby="experience-delete-description">
-            <h2 id="experience-delete-title">Hapus pengalaman?</h2>
-            <p id="experience-delete-description">Data pengalaman yang sudah diisi akan dihapus dari formulir.</p>
-            <div class="experience-dialog-actions"><button id="cancel-experience-delete" type="button" autofocus>Batalkan</button><button id="confirm-experience-delete" type="button">Hapus</button></div>
-        </dialog>
     </div>
 </div>
 @endsection
 
 @push('scripts')
 <script>
-const experienceList = document.getElementById('experience-list');
-const experienceDialog = document.getElementById('experience-delete-dialog');
-let experienceToDelete = null;
-let experienceDeleteTrigger = null;
-let experienceSequence = experienceList.children.length;
-function deleteExperience(row) {
-    if (experienceList.children.length === 1) {
-        row.querySelectorAll('input').forEach((input) => { input.value = ''; });
-        row.querySelector('input').focus();
-    } else {
-        row.remove();
-        updateExperienceRemovals();
-        document.getElementById('add-experience').focus();
-    }
-}
-function addExperienceRemoval(row) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.setAttribute('aria-label', 'Hapus pengalaman');
-    button.title = 'Hapus pengalaman';
-    button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>';
-    button.className = 'experience-remove sm:col-span-2';
-    button.addEventListener('click', () => {
-        if (!Array.from(row.querySelectorAll('input')).some((input) => input.value.trim() !== '')) { deleteExperience(row); return; }
-        experienceToDelete = row;
-        experienceDeleteTrigger = button;
-        experienceDialog.showModal();
-    });
-    row.append(button);
-}
-function updateExperienceRemovals() {
-    experienceList.querySelectorAll('.experience-remove').forEach((button) => {
-        button.hidden = experienceList.children.length === 1;
-    });
-}
-document.getElementById('cancel-experience-delete').addEventListener('click', () => experienceDialog.close());
-document.getElementById('confirm-experience-delete').addEventListener('click', () => {
-    const row = experienceToDelete;
-    experienceToDelete = null;
-    experienceDeleteTrigger = null;
-    experienceDialog.close();
-    if (row) deleteExperience(row);
-});
-experienceDialog.addEventListener('close', () => { if (experienceDeleteTrigger?.isConnected) experienceDeleteTrigger.focus(); experienceDeleteTrigger = null; experienceToDelete = null; });
-experienceList.querySelectorAll('.experience-row').forEach(addExperienceRemoval);
-updateExperienceRemovals();
-document.getElementById('add-experience').addEventListener('click', () => {
-    if (experienceList.children.length >= 30) return;
-    const row = experienceList.querySelector('.experience-row').cloneNode(true);
-    row.querySelector('.experience-remove')?.remove();
-    row.querySelectorAll('input').forEach((input) => {
-        const key = input.type === 'number' ? 'months' : 'field';
-        input.name = `experience_requirements[${experienceSequence}][${key}]`;
-        input.id = `experience-${key}-${experienceSequence}`;
-        input.value = '';
-        input.parentElement.querySelector('label').htmlFor = input.id;
-    });
-    experienceSequence++;
-    addExperienceRemoval(row);
-    experienceList.append(row);
-    updateExperienceRemovals();
-    row.querySelector('input').focus();
-});
 document.querySelectorAll('.vacancy-skills').forEach((container) => {
     const original = container.querySelector('.vacancy-skills-original');
     const label = container.querySelector('label');
@@ -288,89 +218,7 @@ document.querySelectorAll('.vacancy-skills').forEach((container) => {
     original.type = 'hidden';
     renderSkills();
 });
-function enhanceVacancySelect(wrap) {
-    const select = wrap.querySelector('select');
-    const label = document.querySelector(`label[for="${select.id}"]`);
-    const trigger = document.createElement('button');
-    const value = document.createElement('span');
-    const menu = document.createElement('div');
-    const svg = (path, className) => {
-        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        icon.setAttribute('viewBox', '0 0 24 24');
-        icon.setAttribute('fill', 'none');
-        icon.setAttribute('stroke', 'currentColor');
-        icon.setAttribute('stroke-width', '2');
-        icon.setAttribute('stroke-linecap', 'round');
-        icon.setAttribute('stroke-linejoin', 'round');
-        icon.setAttribute('aria-hidden', 'true');
-        icon.setAttribute('class', className);
-        const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        line.setAttribute('d', path);
-        icon.append(line);
-        return icon;
-    };
-    label.id = `${select.id}-label`;
-    value.id = `${select.id}-value`;
-    trigger.type = 'button';
-    trigger.className = 'vacancy-select-trigger mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-200';
-    trigger.setAttribute('role', 'combobox');
-    trigger.setAttribute('aria-labelledby', `${label.id} ${value.id}`);
-    trigger.setAttribute('aria-expanded', 'false');
-    trigger.setAttribute('aria-haspopup', 'listbox');
-    trigger.setAttribute('aria-controls', `${select.id}-listbox`);
-    trigger.append(value, svg('m6 9 6 6 6-6', 'vacancy-chevron'));
-    menu.id = `${select.id}-listbox`;
-    menu.className = 'vacancy-menu';
-    menu.setAttribute('role', 'listbox');
-    menu.setAttribute('aria-labelledby', label.id);
-    menu.hidden = true;
-    let active = select.selectedIndex;
-    const options = Array.from(select.options).map((option, index) => {
-        const item = document.createElement('div');
-        item.id = `${select.id}-option-${index}`;
-        item.className = 'vacancy-option';
-        item.setAttribute('role', 'option');
-        if (!option.value) item.dataset.placeholder = '';
-        const text = document.createElement('span');
-        text.textContent = option.textContent;
-        item.append(text, svg('m6 12 4 4 8-8', 'vacancy-check'));
-        item.addEventListener('click', () => { select.selectedIndex = index; select.dispatchEvent(new Event('change', { bubbles: true })); close(); trigger.focus(); });
-        menu.append(item);
-        return item;
-    });
-    const render = () => {
-        value.textContent = select.selectedOptions[0]?.textContent || '';
-        options.forEach((item, index) => {
-            item.setAttribute('aria-selected', String(index === select.selectedIndex));
-            item.classList.toggle('is-active', index === active && !menu.hidden);
-        });
-        if (!menu.hidden) trigger.setAttribute('aria-activedescendant', options[active].id);
-        else trigger.removeAttribute('aria-activedescendant');
-    };
-    const close = () => { menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); render(); };
-    const open = () => { active = select.selectedIndex; menu.hidden = false; trigger.setAttribute('aria-expanded', 'true'); render(); options[active].scrollIntoView({ block: 'nearest' }); };
-    trigger.addEventListener('click', () => menu.hidden ? open() : close());
-    trigger.addEventListener('keydown', (event) => {
-        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-            event.preventDefault();
-            if (menu.hidden) open();
-            else if (event.key === 'Home') active = 0;
-            else if (event.key === 'End') active = options.length - 1;
-            else active = Math.max(0, Math.min(options.length - 1, active + (event.key === 'ArrowDown' ? 1 : -1)));
-            render(); options[active].scrollIntoView({ block: 'nearest' });
-        } else if (event.key === 'Escape' && !menu.hidden) { event.preventDefault(); close(); }
-        else if ((event.key === 'Enter' || event.key === ' ') && !menu.hidden) { event.preventDefault(); options[active].click(); }
-        else if (event.key === 'Tab') close();
-    });
-    document.addEventListener('pointerdown', (event) => { if (!wrap.contains(event.target)) close(); });
-    select.addEventListener('change', render);
-    select.form?.addEventListener('reset', () => setTimeout(() => { active = select.selectedIndex; close(); }, 0));
-    wrap.append(trigger, menu);
-    wrap.classList.add('is-enhanced');
-    select.hidden = true;
-    label.addEventListener('click', (event) => { event.preventDefault(); trigger.focus(); });
-    render();
-}
+@include('partials.enhance-select')
 document.querySelectorAll('.vacancy-select-wrap:not(.is-enhanced)').forEach(enhanceVacancySelect);
 
 const vacancyForm = document.getElementById('vacancy-draft-form');

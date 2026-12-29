@@ -123,8 +123,8 @@
                                     </span>
                                     @if ($vacancy?->isActive())
                                         <a href="{{ route('vacancies.show', $vacancy->id) }}"
-                                           class="text-xs font-semibold text-[#0055DF] hover:underline">
-                                            Lihat Detail Lowongan &rarr;
+                                           class="inline-flex items-center gap-1 text-xs font-semibold text-[#0055DF] link-hover">
+                                            Lihat Detail Lowongan @include('partials.chevron-right')
                                         </a>
                                     @endif
                                 </div>

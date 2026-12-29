@@ -167,6 +167,8 @@ class EmployerVacancyTest extends TestCase
             JobVacancy::STATUS_APPROVED,
             'Disetujui untuk tayang.'
         );
+        $unpublished = $this->vacancyFor($employer, 'Pengajuan lama', JobVacancy::STATUS_APPROVED);
+        $unpublished->forceFill(['published_at' => null])->save();
 
         $this->actingAs($employer);
 
@@ -177,7 +179,11 @@ class EmployerVacancyTest extends TestCase
             ->assertSeeText('Ditolak')
             ->assertSeeText('Lowongan tidak memenuhi ketentuan penempatan.')
             ->assertSeeText('Disetujui')
-            ->assertSeeText('Disetujui untuk tayang.');
+            ->assertSeeText('Disetujui untuk tayang.')
+            ->assertSee(route('employer.vacancies.applications', $approved->id), false)
+            ->assertDontSee(route('employer.vacancies.applications', $pending->id), false)
+            ->assertDontSee(route('employer.vacancies.applications', $rejected->id), false)
+            ->assertDontSee(route('employer.vacancies.applications', $unpublished->id), false);
 
         $this->get(route('kelola-lowongan.show', $needsRevision->id))
             ->assertOk()
@@ -187,18 +193,27 @@ class EmployerVacancyTest extends TestCase
         $this->get(route('kelola-lowongan.show', $pending->id))
             ->assertOk()
             ->assertSeeText('Status pengajuan: Menunggu verifikasi')
-            ->assertSeeText('Pengajuan lowongan Anda sedang diperiksa oleh Admin.')
+            ->assertSeeText('Menunggu admin memeriksa pengajuan.')
+            ->assertDontSeeText('Lihat kandidat')
             ->assertDontSeeText('Catatan dari admin:');
 
         $this->get(route('kelola-lowongan.show', $rejected->id))
             ->assertOk()
             ->assertSeeText('Pengajuan lowongan ditolak')
-            ->assertSeeText('Lowongan tidak memenuhi ketentuan penempatan.');
+            ->assertSeeText('Lowongan tidak memenuhi ketentuan penempatan.')
+            ->assertSeeText('Buat lowongan baru')
+            ->assertSee(route('employer.drafts.create'), false)
+            ->assertDontSeeText('Lihat kandidat');
 
         $this->get(route('kelola-lowongan.show', $approved->id))
             ->assertOk()
             ->assertSeeText('Status pengajuan: Disetujui')
-            ->assertSeeText('Disetujui untuk tayang.');
+            ->assertSeeText('Disetujui untuk tayang.')
+            ->assertSeeText('Lihat kandidat');
+
+        $this->get(route('kelola-lowongan.show', $unpublished->id))
+            ->assertOk()
+            ->assertDontSeeText('Lihat kandidat');
     }
 
     public function test_employer_cannot_access_other_company_notes_or_modify_admin_decision(): void

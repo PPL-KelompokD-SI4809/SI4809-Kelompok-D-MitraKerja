@@ -27,7 +27,8 @@ class LoginTest extends DuskTestCase
                     ->click("form[action='".route('login.store')."'] button[type='submit']")
                     ->waitForLocation($dashboard)->assertPathIs(parse_url($dashboard, PHP_URL_PATH));
                 $browser->script("Array.from(document.querySelectorAll('button[type=\"submit\"]')).find(button => button.textContent.trim() === 'Keluar' && button.getClientRects().length)?.click();");
-                $browser->waitForLocation(route('login'));
+                $browser->waitFor('#action-confirmation[open]')
+                    ->click('#action-confirmation [value="confirm"]')->waitForLocation(route('login'));
                 $browser->visit(route('login', ['role' => $role]))
                     ->type('#email', $user->email)->type('#password', 'salah')
                     ->click("form[action='".route('login.store')."'] button[type='submit']")
@@ -38,6 +39,9 @@ class LoginTest extends DuskTestCase
                 ->type('#password', 'Rahasia123!')->click("form[action='".route('admin.login.store')."'] button[type='submit']")
                 ->waitForLocation(route('admin.dashboard'))->assertPathIs(parse_url(route('admin.dashboard'), PHP_URL_PATH));
             $browser->visit(route('admin.vacancies.queue'))->assertSee('Antrean pengajuan lowongan');
+            $browser->script("Array.from(document.querySelectorAll('#main-header button[type=\"submit\"]')).find(button => button.textContent.trim() === 'Keluar' && button.getClientRects().length)?.click();");
+            $browser->waitFor('#action-confirmation[open]')->click('#action-confirmation [value="cancel"]')
+                ->waitUntilMissing('#action-confirmation[open]')->assertSee('Antrean pengajuan lowongan');
         });
 
         $this->browse(function (Browser $browser) use ($jobSeeker, $employer, $admin): void {

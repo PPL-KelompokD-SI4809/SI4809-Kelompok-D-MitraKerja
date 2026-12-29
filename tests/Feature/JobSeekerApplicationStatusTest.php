@@ -41,6 +41,11 @@ class JobSeekerApplicationStatusTest extends TestCase
         $jobSeeker = User::factory()->create(['role' => User::ROLE_JOB_SEEKER]);
         $vacancy = $this->createVacancy('Frontend Developer');
         $updatedAt = Carbon::create(2026, 12, 16, 14, 30, 0, config('app.timezone'));
+        $vacancy->forceFill([
+            'verification_decision' => JobVacancy::DECISION_APPROVED,
+            'verified_at' => $updatedAt,
+            'published_at' => $updatedAt,
+        ])->save();
 
         $application = JobApplication::create([
             'job_vacancy_id' => $vacancy->id,
@@ -56,15 +61,16 @@ class JobSeekerApplicationStatusTest extends TestCase
             ->assertSee('Frontend Developer')
             ->assertSee('PT Mitra Nusantara')
             ->assertSee('Wawancara')
-            ->assertSee($updatedAt->format('d M Y, H:i'));
+            ->assertSee('16 Des 2026, 21:30 WIB');
 
         $this->actingAs($jobSeeker)
             ->get(route('jobseeker.applications.status.show', $application->id))
             ->assertOk()
             ->assertSee('Frontend Developer')
             ->assertSee('Wawancara')
-            ->assertSee($updatedAt->format('d M Y, H:i'))
-            ->assertSee('Jadwal wawancara akan dikirim melalui email.');
+            ->assertSee('16 Des 2026, 21:30 WIB')
+            ->assertSee('Jadwal wawancara akan dikirim melalui email.')
+            ->assertSee(route('vacancies.show', $vacancy));
 
         $this->actingAs($jobSeeker)
             ->get(route('dashboard.job_seeker'))
@@ -102,8 +108,60 @@ class JobSeekerApplicationStatusTest extends TestCase
             ->get(route('jobseeker.applications.status.show', $application->id))
             ->assertOk()
             ->assertSee('Diterima')
-            ->assertSee($newUpdatedAt->format('d M Y, H:i'))
+            ->assertSee('16 Des 2026, 23:45 WIB')
+            ->assertDontSee(route('vacancies.show', $vacancy))
             ->assertDontSee('belum ada pembaruan dari perusahaan');
+    }
+
+    public function test_application_list_filters_by_wib_submission_date_and_stage_without_changing_summary(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-29 02:00:00', 'UTC'));
+        $jobSeeker = User::factory()->create(['role' => User::ROLE_JOB_SEEKER]);
+        $interviewVacancy = $this->createVacancy('Mobile Engineer');
+        $earlierVacancy = $this->createVacancy('Product Designer');
+        $submittedVacancy = $this->createVacancy('Business Analyst');
+        $interviewApplication = JobApplication::forceCreate([
+            'job_vacancy_id' => $interviewVacancy->id,
+            'job_seeker_id' => $jobSeeker->id,
+            'status' => JobApplication::STATUS_INTERVIEW,
+            'submitted_at' => '2026-12-28 17:00:00',
+            'status_updated_at' => now(),
+        ]);
+        JobApplication::forceCreate([
+            'job_vacancy_id' => $earlierVacancy->id,
+            'job_seeker_id' => $jobSeeker->id,
+            'status' => JobApplication::STATUS_INTERVIEW,
+            'submitted_at' => '2026-12-28 16:59:59',
+            'status_updated_at' => now(),
+        ]);
+        JobApplication::create([
+            'job_vacancy_id' => $submittedVacancy->id,
+            'job_seeker_id' => $jobSeeker->id,
+            'status' => JobApplication::STATUS_SUBMITTED,
+        ]);
+
+        $filters = ['period' => 'today', 'status' => JobApplication::STATUS_INTERVIEW];
+        $listUrl = route('jobseeker.applications.status.index', $filters);
+        $detailUrl = route('jobseeker.applications.status.show', ['id' => $interviewApplication->id, ...$filters]);
+
+        $this->actingAs($jobSeeker)->get($listUrl)
+            ->assertOk()
+            ->assertSee('Total lamaran')
+            ->assertViewHas('statusCounts', fn ($counts) =>
+                $counts->sum() === 3 && $counts[JobApplication::STATUS_INTERVIEW] === 2
+            )
+            ->assertSee('1 lamaran cocok')
+            ->assertSee('Mobile Engineer')
+            ->assertDontSee('Product Designer')
+            ->assertDontSee('Business Analyst')
+            ->assertSee($detailUrl)
+            ->assertDontSee('Lainnya');
+
+        $this->getJson($listUrl)->assertOk()->assertJsonCount(3, 'applications');
+        $this->get($detailUrl)->assertOk()->assertSee($listUrl);
+        $this->get(route('jobseeker.applications.status.index', ['status' => JobApplication::STATUS_REJECTED]))
+            ->assertOk()
+            ->assertSee('Tidak ada lamaran yang cocok');
     }
 
     public function test_unupdated_application_shows_clear_empty_update_state(): void
@@ -122,7 +180,7 @@ class JobSeekerApplicationStatusTest extends TestCase
             ->get(route('jobseeker.applications.status.index'))
             ->assertOk()
             ->assertSee('Dikirim')
-            ->assertSee('Lamaran terkirim, belum ada pembaruan dari perusahaan.');
+            ->assertDontSee('Diperbarui');
 
         $this->actingAs($jobSeeker)
             ->getJson(route('jobseeker.applications.status.show', $application->id))

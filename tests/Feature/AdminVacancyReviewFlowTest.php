@@ -141,15 +141,25 @@ class AdminVacancyReviewFlowTest extends TestCase
             ->assertDontSee('Draft Rahasia SKM62');
 
         // Validasi catatan keputusan (< 10 karakter / kosong harus ditolak)
-        $this->actingAs($admin)->patch(route('admin.vacancies.decide', $vacancy2->id), [
+        $detailUrl = route('admin.vacancies.show', $vacancy2->id);
+        $this->get($detailUrl)->assertOk()
+            ->assertSeeInOrder(['Tolak pengajuan', 'Minta perbaikan', 'Setujui & Publikasikan'])
+            ->assertDontSee('data-restore-decision', false);
+        $this->actingAs($admin)->from($detailUrl)->patch(route('admin.vacancies.decide', $vacancy2->id), [
             'decision' => JobVacancy::STATUS_REJECTED,
             'decision_note' => 'Pendek',
-        ])->assertSessionHasErrors('decision_note');
+        ])->assertRedirect($detailUrl)->assertSessionHasErrors('decision_note');
+        $this->get($detailUrl)->assertOk()
+            ->assertSee('data-restore-decision="'.JobVacancy::STATUS_REJECTED.'"', false)
+            ->assertSee('Pendek')
+            ->assertSee('Alasan atau catatan minimal 10 karakter agar dapat ditindaklanjuti.');
 
         // Keputusan 1: Setujui
         $this->actingAs($admin)->post(route('admin.vacancies.approve', $vacancy1->id))
             ->assertRedirect(route('admin.vacancies.queue'))
             ->assertSessionHas('success');
+        $this->get(route('admin.vacancies.queue'))->assertSee('data-toast', false)
+            ->assertSee('Lowongan berhasil disetujui dan dipublikasikan.');
 
         // Keputusan 2: Tolak
         $rejectReason = 'Lowongan mengandung persyaratan yang tidak sesuai ketentuan ketenagakerjaan.';
@@ -158,6 +168,8 @@ class AdminVacancyReviewFlowTest extends TestCase
             'decision_note' => $rejectReason,
         ])->assertRedirect(route('admin.vacancies.queue'))
             ->assertSessionHas('success');
+        $this->get(route('admin.vacancies.queue'))->assertSee('data-toast', false)
+            ->assertSee('Pengajuan lowongan ditolak dan alasan telah disimpan.');
 
         // Keputusan 3: Minta perbaikan
         $revisionReason = 'Mohon lengkapi deskripsi tanggung jawab harian dan rentang pengalaman.';
@@ -166,6 +178,8 @@ class AdminVacancyReviewFlowTest extends TestCase
             'decision_note' => $revisionReason,
         ])->assertRedirect(route('admin.vacancies.queue'))
             ->assertSessionHas('success');
+        $this->get(route('admin.vacancies.queue'))->assertSee('data-toast', false)
+            ->assertSee('Permintaan perbaikan lowongan dan catatan telah dikirim ke perusahaan.');
 
         // Tahap 3: Verifikasi dari sisi perusahaan
         $this->actingAs($employer)->get(route('kelola-lowongan.index'))

@@ -12,7 +12,8 @@
                 $value = is_array($entry) ? ($entry[$field] ?? '') : '';
                 $scalar = is_string($value) || is_int($value) ? (string) $value : '';
                 $message = $entryIndex === null ? null : $bag->first('items.'.$entryIndex.'.'.$field);
-                $errorId = $key.'-'.$entryIndex.'-'.$field.'-error';
+                $idPrefix = $entryIdPrefix ?? $key;
+                $errorId = $idPrefix.'-'.$entryIndex.'-'.$field.'-error';
                 $name = $entryIndex === null ? null : "items[{$entryIndex}][{$field}]";
                 $control = 'block min-h-[46px] w-full rounded-xl border bg-white px-3 py-2.5 text-sm focus:border-[#0062E3] focus:ring-blue-100 '.($message ? 'border-red-500' : 'border-slate-300');
                 $fullWidth = ($definition['full_width'] ?? false) || in_array($type, ['textarea', 'skills'], true);
@@ -44,7 +45,7 @@
                 @else
                     @if ($type === 'select')
                         @php
-                            $selectId = $key.'-'.($entryIndex ?? 'template').'-'.$field;
+                            $selectId = $idPrefix.'-'.($entryIndex ?? 'template').'-'.$field;
                         @endphp
                         <div class="form-select-ui">
                             <label for="{{ $selectId }}" data-entry-select-label class="block text-sm font-semibold">{{ $label }} @if ($required)<span class="text-red-600" aria-hidden="true">*</span>@endif</label>
@@ -91,6 +92,6 @@
         @endforeach
     </div>
     @unless ($addingOne ?? false)
-        <button type="button" data-remove-entry class="mt-3 cursor-pointer text-sm font-semibold text-red-700 hover:underline">Hapus entri</button>
+        <button type="button" data-remove-entry class="mt-3 cursor-pointer text-sm font-semibold text-red-700 link-hover link-hover-danger">Hapus entri</button>
     @endunless
 </fieldset>

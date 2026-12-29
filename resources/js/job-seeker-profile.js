@@ -1,3 +1,5 @@
+import { confirmAction, confirmFormSubmission } from './action-confirmation';
+
 document.querySelectorAll('[data-profile-avatar]').forEach(image => {
     const showInitials = () => {
         image.hidden = true;
@@ -36,10 +38,6 @@ document.querySelectorAll('[data-profile-image-editor]').forEach(editor => {
 
     trigger.addEventListener('click', () => dialog.showModal());
     editor.querySelector('[data-image-close]').addEventListener('click', () => dialog.close());
-    const reset = dialog.querySelector('[data-image-confirm]');
-    reset?.addEventListener('submit', event => {
-        if (!window.confirm(reset.dataset.imageConfirm)) event.preventDefault();
-    });
     dialog.addEventListener('close', () => {
         input.value = '';
         clearPreview();
@@ -57,18 +55,20 @@ document.querySelectorAll('[data-profile-image-editor]').forEach(editor => {
     if (dialog.hasAttribute('data-image-invalid')) dialog.showModal();
 });
 
-document.querySelectorAll('[data-profile-section]').forEach(section => {
-    const form = section.querySelector('[data-profile-list]');
+document.querySelectorAll('dialog[data-profile-section]').forEach(dialog => {
+    const form = dialog.querySelector('[data-profile-list]');
     const entries = form.querySelector('[data-entries]');
-    const summary = section.querySelector('[data-profile-summary]');
-    const openButtons = section.querySelectorAll('[data-open-editor]');
+    const title = dialog.querySelector('h2');
+    const editTitle = title.textContent;
+    const openButtons = document.querySelectorAll(`[data-open-editor][aria-controls="${dialog.id}"]`);
     const addButton = form.querySelector('[data-add-entry]');
-    const cancel = form.querySelector('[data-cancel-editor]');
     const savedEntries = form.querySelector('[data-saved-entries]')?.content ?? entries;
     const originalEntries = [...savedEntries.children].map(entry => entry.cloneNode(true));
     const pickerEvents = new WeakMap();
     let nextIndex = entries.children.length;
     let activeTrigger;
+    const readValues = () => JSON.stringify([...new FormData(form)]);
+    let initial = readValues();
 
     const enhanceSelects = root => root.querySelectorAll('[data-entry-select]').forEach(wrap => {
         const events = new AbortController();
@@ -81,12 +81,6 @@ document.querySelectorAll('[data-profile-section]').forEach(section => {
         addButton.disabled = entries.children.length >= 30;
     };
 
-    const setOpen = open => {
-        form.hidden = !open;
-        summary.hidden = open;
-        openButtons.forEach(button => button.setAttribute('aria-expanded', String(open)));
-    };
-
     const addEntry = () => {
         if (entries.children.length >= 30) return;
 
@@ -95,7 +89,7 @@ document.querySelectorAll('[data-profile-section]').forEach(section => {
             const suffix = input.type === 'checkbox' ? '[]' : '';
             input.name = `items[${nextIndex}][${input.dataset.entryField}]${suffix}`;
             if (input instanceof HTMLSelectElement) {
-                input.id = `${section.id}-${nextIndex}-${input.dataset.entryField}`;
+                input.id = `${dialog.id}-${nextIndex}-${input.dataset.entryField}`;
                 input.closest('.form-select-ui').querySelector('[data-entry-select-label]').htmlFor = input.id;
             }
         });
@@ -105,17 +99,23 @@ document.querySelectorAll('[data-profile-section]').forEach(section => {
         enhanceSelects(entry);
         nextIndex++;
         refresh();
-        form.dispatchEvent(new Event('profile:change', { bubbles: true }));
         firstInput.focus();
     };
 
-    openButtons.forEach(button => button.addEventListener('click', () => {
+    const open = () => {
+        dialog.showModal();
+        const invalid = form.querySelector('[aria-invalid="true"]:not([hidden]), [role="alert"]');
+        (invalid ?? title).focus();
+    };
+
+    openButtons.forEach(button => button.addEventListener('click', event => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
         activeTrigger = button;
-        setOpen(true);
+        title.textContent = button.dataset.openEditor === 'add' ? title.dataset.addTitle : editTitle;
+        open();
         if (button.dataset.openEditor === 'add' && !addButton.disabled) {
             addEntry();
-        } else {
-            (entries.querySelector('input, select, textarea') ?? addButton).focus();
         }
     }));
 
@@ -127,113 +127,35 @@ document.querySelectorAll('[data-profile-section]').forEach(section => {
         releaseSelects(entry);
         entry.remove();
         refresh();
-        form.dispatchEvent(new Event('profile:change', { bubbles: true }));
         addButton.focus();
     });
-    cancel.addEventListener('click', () => {
+    const close = async () => {
+        const dirty = form.hasAttribute('data-profile-unsaved') || readValues() !== initial;
+        if (dirty && !await confirmAction('Perubahan yang belum disimpan di bagian ini akan hilang.')) return;
         releaseSelects(entries);
         entries.replaceChildren(...originalEntries.map(entry => entry.cloneNode(true)));
         enhanceSelects(entries);
         form.querySelectorAll('[role="alert"]').forEach(alert => alert.remove());
+        form.removeAttribute('data-profile-unsaved');
+        initial = readValues();
         nextIndex = entries.children.length;
         refresh();
-        setOpen(false);
-        form.dispatchEvent(new Event('profile:discard', { bubbles: true }));
-        (activeTrigger ?? openButtons[0]).focus();
+        dialog.close();
+        (activeTrigger ?? openButtons[0])?.focus();
+    };
+
+    form.querySelectorAll('[data-cancel-editor]').forEach(button => button.addEventListener('click', close));
+    dialog.addEventListener('cancel', event => {
+        event.preventDefault();
+        close();
     });
 
     enhanceSelects(entries);
     refresh();
-    setOpen(!form.hidden);
+    if (dialog.hasAttribute('data-open-editor-on-load')) open();
 });
 
 document.querySelectorAll('[data-profile-sections-dialog] [data-entry-select]').forEach(wrap => window.enhanceVacancySelect(wrap));
-
-const profileEditor = document.querySelector('[data-job-seeker-editor]');
-if (profileEditor) {
-    const snapshot = form => JSON.stringify([...new FormData(form)].map(([name, value]) => [
-        name,
-        value instanceof File
-            ? (value.name ? [value.name, value.size, value.lastModified] : null)
-            : value,
-    ]));
-
-    const forms = [...profileEditor.querySelectorAll('[data-profile-form]')].map(form => ({
-        form,
-        message: form.querySelector('[data-profile-change-message]'),
-        initial: snapshot(form),
-        unsaved: form.hasAttribute('data-profile-unsaved'),
-    }));
-
-    const isDirty = editor => editor.unsaved || snapshot(editor.form) !== editor.initial;
-    const warnOnLeave = event => {
-        if (!forms.some(isDirty)) return;
-        event.preventDefault();
-        event.returnValue = true;
-    };
-
-    const syncMessages = () => {
-        let hasUnsaved = false;
-        forms.forEach(editor => {
-            const dirty = isDirty(editor);
-            const message = dirty ? 'Perubahan belum disimpan.' : '';
-            if (editor.message && editor.message.textContent !== message) {
-                editor.message.textContent = message;
-            }
-            hasUnsaved ||= dirty;
-        });
-
-        if (hasUnsaved) {
-            window.addEventListener('beforeunload', warnOnLeave);
-        } else {
-            window.removeEventListener('beforeunload', warnOnLeave);
-        }
-    };
-
-    ['input', 'change', 'profile:change'].forEach(type => {
-        profileEditor.addEventListener(type, syncMessages);
-    });
-    profileEditor.addEventListener('profile:discard', event => {
-        const editor = forms.find(({ form }) => form === event.target);
-        if (!editor) return;
-        editor.initial = snapshot(editor.form);
-        editor.unsaved = false;
-        syncMessages();
-    });
-
-    profileEditor.addEventListener('submit', event => {
-        if (event.defaultPrevented) return;
-        const form = event.target;
-        const confirmation = form.dataset.profileConfirm;
-        const otherChanges = forms.some(editor => editor.form !== form && isDirty(editor));
-        const prompts = [
-            confirmation,
-            otherChanges ? 'Ada perubahan di bagian lain yang belum disimpan. Lanjutkan dan buang perubahan tersebut?' : null,
-        ].filter(Boolean);
-
-        if (prompts.length && !window.confirm(prompts.join('\n\n'))) {
-            event.preventDefault();
-            return;
-        }
-        window.removeEventListener('beforeunload', warnOnLeave);
-    });
-
-    const error = profileEditor.querySelector('section [role="alert"]');
-    const saved = profileEditor.querySelector('[data-profile-saved]');
-    if (!profileEditor.querySelector('dialog[open]') && (error || saved)) {
-        const section = (error ?? saved).closest('section');
-        const field = error && section.querySelector('[aria-invalid="true"]:not([hidden])');
-        const feedback = field || error || saved;
-        if (!feedback.matches('input, textarea, select, [tabindex]')) feedback.tabIndex = -1;
-        requestAnimationFrame(() => {
-            feedback.focus({ preventScroll: true });
-            (error ? feedback : section).scrollIntoView({ behavior: 'instant', block: error ? 'center' : 'start' });
-        });
-    }
-
-    window.addEventListener('pageshow', syncMessages);
-    syncMessages();
-}
 
 const introDialog = document.querySelector('[data-profile-intro-dialog]');
 if (introDialog) {
@@ -257,8 +179,8 @@ if (introDialog) {
         (target.form.querySelector('[aria-invalid="true"]:not([hidden])') ?? title).focus();
     };
 
-    const close = () => {
-        if (panels.some(isDirty) && !window.confirm('Tutup tanpa menyimpan perubahan profil?')) return;
+    const close = async () => {
+        if (panels.some(isDirty) && !await confirmAction('Perubahan profil yang belum disimpan akan hilang.')) return;
         panels.forEach(({ form }) => form.reset());
         introDialog.close();
         opener?.focus();
@@ -280,9 +202,7 @@ if (introDialog) {
     });
     introDialog.addEventListener('submit', event => {
         const otherPanel = panels.some(panel => panel.form !== event.target && isDirty(panel));
-        if (otherPanel && !window.confirm('Ada perubahan yang belum disimpan di bagian lain. Lanjutkan dan buang perubahan itu?')) {
-            event.preventDefault();
-        }
+        if (otherPanel) confirmFormSubmission(event, 'Perubahan yang belum disimpan di bagian lain akan hilang.', { label: 'Lanjutkan' });
     });
 
     if (introDialog.dataset.openPanel) show(introDialog.dataset.openPanel);

@@ -25,5 +25,5 @@
         </div>
         <button type="submit" class="w-full rounded-xl bg-[#0062E3] px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">Simpan kata sandi baru</button>
     </form>
-    <a href="{{ route('password.request') }}" class="mt-5 inline-block text-sm font-semibold text-[#0062E3] hover:underline">Minta tautan pemulihan baru</a>
+    <a href="{{ route('password.request') }}" class="mt-5 inline-block text-sm font-semibold text-[#0062E3] link-hover">Minta tautan pemulihan baru</a>
 @endsection

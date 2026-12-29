@@ -4,10 +4,12 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\UserRole;
+use App\Notifications\RecruitmentNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -116,5 +118,20 @@ class User extends Authenticatable
     public function jobApplications(): HasMany
     {
         return $this->hasMany(JobApplication::class, 'job_seeker_id');
+    }
+
+    public function unseenInboxNotifications(): MorphMany
+    {
+        return $this->unreadNotifications()
+            ->where('type', RecruitmentNotification::class)
+            ->whereNull('inbox_seen_at');
+    }
+
+    public function unseenApplicationStageUpdates(): MorphMany
+    {
+        return $this->notifications()
+            ->where('type', RecruitmentNotification::class)
+            ->where('data->title', RecruitmentNotification::STAGE_UPDATED_TITLE)
+            ->whereNull('applications_seen_at');
     }
 }

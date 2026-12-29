@@ -21,12 +21,12 @@ class JobSeekerEducationTest extends TestCase
     {
         $user = User::factory()->jobSeeker()->create();
 
-        $response = $this->actingAs($user)->get(route('jobseeker.profile.edit'));
+        $response = $this->actingAs($user)->get(route('dashboard.job_seeker'));
 
         $response->assertOk();
         $response->assertSee('Riwayat Pendidikan');
-        $response->assertSee('Belum ada riwayat pendidikan yang ditambahkan.');
-        $response->assertSee('Tambah Pendidikan');
+        $response->assertDontSee('id="profile-education-title"', false);
+        $response->assertSee('Tambah Riwayat Pendidikan');
         $response->assertSee('Simpan Riwayat Pendidikan');
     }
 
@@ -37,7 +37,7 @@ class JobSeekerEducationTest extends TestCase
     public function test_job_seeker_can_add_update_and_read_back_education_entries(): void
     {
         $user = User::factory()->jobSeeker()->create();
-        $editUrl = route('jobseeker.profile.edit');
+        $editUrl = route('dashboard.job_seeker');
         $updateUrl = route('jobseeker.profile.section', 'education');
 
         // 1. Tambah 2 entri riwayat pendidikan
@@ -48,7 +48,7 @@ class JobSeekerEducationTest extends TestCase
 
         $this->actingAs($user)
             ->patch($updateUrl, ['items' => $initialEntries])
-            ->assertRedirect($editUrl.'#education')
+            ->assertRedirect($editUrl.'#profile-education')
             ->assertSessionHas('profile_detail_status.education', 'Riwayat Pendidikan berhasil disimpan.');
 
         $detail = $user->jobSeekerProfileDetail()->sole();
@@ -71,7 +71,7 @@ class JobSeekerEducationTest extends TestCase
         ];
 
         $this->patch($updateUrl, ['items' => $updatedEntries])
-            ->assertRedirect($editUrl.'#education')
+            ->assertRedirect($editUrl.'#profile-education')
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('job_seeker_profile_details', 1);
@@ -85,13 +85,14 @@ class JobSeekerEducationTest extends TestCase
 
         // 3. Hapus seluruh entri dan pastikan kembali ke kondisi kosong
         $this->patch($updateUrl, [])
-            ->assertRedirect($editUrl.'#education')
+            ->assertRedirect($editUrl.'#profile-education')
             ->assertSessionHasNoErrors();
 
         $this->assertSame([], $detail->fresh()->education);
         $this->get($editUrl)
             ->assertOk()
-            ->assertSee('Belum ada riwayat pendidikan yang ditambahkan.');
+            ->assertDontSee('id="profile-education-title"', false)
+            ->assertSee('Tambah Riwayat Pendidikan');
     }
 
     /**
@@ -100,7 +101,7 @@ class JobSeekerEducationTest extends TestCase
     public function test_education_validation_enforces_required_fields_format_and_limits(): void
     {
         $user = User::factory()->jobSeeker()->create();
-        $editUrl = route('jobseeker.profile.edit');
+        $editUrl = route('dashboard.job_seeker');
         $updateUrl = route('jobseeker.profile.section', 'education');
 
         // 1. Field wajib kosong atau hanya spasi
@@ -163,7 +164,7 @@ class JobSeekerEducationTest extends TestCase
                 'user_id' => $owner->id,
                 'items' => [['school' => 'Universitas Penyerang', 'program' => 'Hacking']],
             ])
-            ->assertRedirect(route('jobseeker.profile.edit').'#education');
+            ->assertRedirect(route('dashboard.job_seeker').'#profile-education');
 
         // Data milik owner tetap utuh dan tidak berubah
         $this->assertSame($ownerEducation, $owner->jobSeekerProfileDetail()->first()->education);
@@ -211,7 +212,7 @@ class JobSeekerEducationTest extends TestCase
             ->patch(route('jobseeker.profile.section', 'education'), [
                 'items' => [['school' => 'Politeknik Bandung', 'program' => 'D4 Teknik Informatika']],
             ])
-            ->assertRedirect(route('jobseeker.profile.edit').'#education');
+            ->assertRedirect(route('dashboard.job_seeker').'#profile-education');
 
         $detail = $user->jobSeekerProfileDetail()->sole();
         $this->assertSame([['school' => 'Politeknik Bandung', 'program' => 'D4 Teknik Informatika']], $detail->education);
@@ -232,12 +233,12 @@ class JobSeekerEducationTest extends TestCase
             ->andThrow(new Exception('Simulated DB failure'));
 
         $response = $this->actingAs($user)
-            ->from(route('jobseeker.profile.edit'))
+            ->from(route('dashboard.job_seeker'))
             ->patch(route('jobseeker.profile.section', 'education'), [
                 'items' => [['school' => 'Universitas Gagal', 'program' => 'Sistem Informasi']],
             ]);
 
-        $response->assertRedirect(route('jobseeker.profile.edit').'#education');
+        $response->assertRedirect(route('dashboard.job_seeker').'#profile-education');
         $response->assertSessionHasErrorsIn('education', ['items' => 'Riwayat Pendidikan gagal disimpan. Silakan coba lagi.']);
         $response->assertSessionHasInput('items.0.school', 'Universitas Gagal');
     }
@@ -252,10 +253,10 @@ class JobSeekerEducationTest extends TestCase
         $user = User::factory()->jobSeeker()->create();
 
         $this->actingAs($user)
-            ->get(route('jobseeker.profile.edit'))
+            ->get(route('dashboard.job_seeker'))
             ->assertOk()
-            ->assertSee('Riwayat Pendidikan')
-            ->assertSee('Penyimpanan bagian ini belum tersedia di lingkungan ini.');
+            ->assertSee('Edit Profil')
+            ->assertDontSee('data-section-panel="education"', false);
     }
 
     /**

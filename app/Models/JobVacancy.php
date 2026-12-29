@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\JoinClause;
 use DateTimeInterface;
 use Illuminate\Support\Str;
 
@@ -30,6 +31,12 @@ class JobVacancy extends Model
         self::STATUS_REJECTED,
         self::STATUS_NEEDS_REVISION,
     ];
+
+    public const REVIEWED_STATUSES = [self::STATUS_APPROVED, self::STATUS_NEEDS_REVISION, self::STATUS_REJECTED];
+
+    public const REVIEW_ADMIN = "COALESCE(current_review.admin_id, CASE WHEN job_vacancies.status = 'approved' THEN job_vacancies.verified_by ELSE job_vacancies.reviewed_by END)";
+
+    public const REVIEW_DATE = "COALESCE(current_review.decided_at, CASE WHEN job_vacancies.status = 'approved' THEN job_vacancies.verified_at ELSE job_vacancies.reviewed_at END)";
 
     protected $fillable = ['position', 'description', 'location', 'requirements', 'qualifications', 'required_skills', 'preferred_skills', 'languages', 'language_levels', 'experience_requirements', 'experience_field', 'experience_months', 'education_level', 'education_field', 'employment_type', 'work_arrangement'];
 
@@ -67,6 +74,22 @@ class JobVacancy extends Model
         return $this->hasMany(VerificationDecision::class, 'job_vacancy_id')
             ->orderByDesc('decided_at')
             ->orderByDesc('id');
+    }
+
+    public function reviewAdmin(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'review_admin_id');
+    }
+
+    public function scopeWithCurrentReview(Builder $query): Builder
+    {
+        $decisionId = VerificationDecision::query()->select('id')
+            ->whereColumn('job_vacancy_id', 'job_vacancies.id')
+            ->whereColumn('decision', 'job_vacancies.status')
+            ->latest('decided_at')->latest('id')->limit(1);
+
+        return $query->leftJoin('verification_decisions as current_review', fn (JoinClause $join) => $join
+            ->where('current_review.id', '=', $decisionId));
     }
 
     public function applications(): HasMany
@@ -250,7 +273,7 @@ class JobVacancy extends Model
                 'label' => 'Menunggu verifikasi',
                 'badge_class' => 'border border-blue-200 bg-blue-100 text-blue-800',
                 'panel_class' => 'border-blue-200 bg-blue-50 text-blue-900',
-                'guidance' => 'Pengajuan lowongan Anda sedang diperiksa oleh Admin. Belum tampil sebagai lowongan aktif sebelum disetujui.',
+                'guidance' => 'Menunggu admin memeriksa pengajuan. Lowongan akan tampil setelah disetujui.',
             ],
             self::STATUS_APPROVED => [
                 'label' => 'Disetujui',

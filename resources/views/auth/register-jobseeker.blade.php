@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
+    @include('partials.favicon')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Daftar Pencari Kerja - MitraKerja</title>
@@ -21,11 +22,6 @@
                     <h1 id="register-title" class="text-3xl font-semibold tracking-tight text-[#0B1A30]">Daftar sebagai Pencari Kerja</h1>
                     <p class="mt-2 text-sm text-slate-600">Isi data akun Anda untuk memulai.</p>
                 </div>
-                @if (session('status'))
-                    <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
-                        {{ session('status') }}
-                    </div>
-                @endif
 
                 @if ($errors->has('registration') || $errors->has('role'))
                     <div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900" role="alert">
@@ -70,13 +66,14 @@
                     </button>
                 </form>
 
-                <p class="mt-6 text-center text-sm text-slate-600">Sudah punya akun? <a href="{{ route('login', ['role' => 'job_seeker']) }}" class="font-semibold text-[#0062E3] hover:underline">Masuk</a></p>
-                <a href="{{ route('home') }}" class="mt-5 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:text-[#0062E3] lg:hidden">← Kembali ke beranda</a>
+                <p class="mt-6 text-center text-sm text-slate-600">Sudah punya akun? <a href="{{ route('login', ['role' => 'job_seeker']) }}" class="font-semibold text-[#0062E3] link-hover">Masuk</a></p>
+                <a href="{{ route('home') }}" class="mt-5 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:text-[#0062E3] lg:hidden">@include('partials.chevron-left') Kembali ke beranda</a>
             </div>
         </section>
     </main>
 
 
     @include('partials.register-password-script')
+    @include('partials.toast')
 </body>
 </html>

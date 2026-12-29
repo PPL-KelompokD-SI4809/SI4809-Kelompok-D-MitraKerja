@@ -50,14 +50,26 @@ class VacancyVerificationBrowserTest extends DuskTestCase
             $browser->loginAs($admin)->visit(route('admin.vacancies.queue'))
                 ->assertSee('Lowongan Disetujui Browser')
                 ->assertSee('Lowongan Revisi Browser');
+            $approve = "form[action='".route('admin.vacancies.approve', $approved->id)."'] button[type='submit']";
             $browser->visit(route('admin.vacancies.show', $approved->id))
-                ->click("section[aria-labelledby='decision-heading'] form[action='".route('admin.vacancies.approve', $approved->id)."'] button[type='submit']")
+                ->click($approve)
+                ->waitFor('#action-confirmation[open]')
+                ->assertSeeIn('#action-confirmation', 'Lowongan Disetujui Browser')
+                ->click('#action-confirmation [value="cancel"]')
+                ->waitUntilMissing('#action-confirmation[open]')
+                ->assertPathIs(parse_url(route('admin.vacancies.show', $approved->id), PHP_URL_PATH))
+                ->assertSee('Menunggu verifikasi')
+                ->click($approve)
+                ->waitFor('#action-confirmation[open]')
+                ->click('#action-confirmation [value="confirm"]')
                 ->waitForText('Lowongan berhasil disetujui');
             $browser->loginAs($employer)->visit(route('kelola-lowongan.show', $approved->id))
-                ->assertSee('Disetujui');
+                ->assertSee('Disetujui')
+                ->assertSeeLink('Lihat kandidat');
             $browser->loginAs($admin);
             $browser->visit(route('admin.vacancies.show', $revision->id))
-                ->radio('decision', JobVacancy::STATUS_NEEDS_REVISION)
+                ->click('[data-decision="'.JobVacancy::STATUS_NEEDS_REVISION.'"]')
+                ->waitFor('#verification-note-dialog[open]')
                 ->type('#decision_note', 'Mohon lengkapi rincian tanggung jawab posisi.')
                 ->click("form[action='".route('admin.vacancies.decide', $revision->id)."'] button[type='submit']")
                 ->waitForText('Permintaan perbaikan lowongan');

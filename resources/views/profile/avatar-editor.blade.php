@@ -1,8 +1,8 @@
 <div class="min-w-0" data-profile-image-editor>
     @php
-        $initials = Illuminate\Support\Str::of($user->name)->squish()->explode(' ')
+        $initials = $initials ?? Illuminate\Support\Str::of($user->name)->squish()->explode(' ')
             ->take(2)->map(fn ($part) => Illuminate\Support\Str::substr($part, 0, 1))->implode('');
-        $avatarClass = 'relative inline-flex size-20 shrink-0 items-center justify-center rounded-full border-4 border-white bg-blue-100 text-2xl font-bold uppercase text-[#0059D4] shadow-sm sm:size-24';
+        $avatarClass = 'relative inline-flex shrink-0 items-center justify-center rounded-full border-4 border-white bg-blue-100 text-2xl font-bold uppercase text-[#0059D4] shadow-sm '.($avatarSize ?? 'size-20 sm:size-24');
     @endphp
     @if ($photoAvailable)
         <button type="button" data-image-open aria-label="Ubah foto profil" aria-haspopup="dialog"
@@ -17,16 +17,12 @@
         <span class="{{ $avatarClass }}" aria-hidden="true">@include('profile.avatar-image')</span>
     @endif
 
-    @if (session('profile_photo_status'))
-        <p role="status" class="mt-2 text-xs font-medium text-emerald-800">{{ session('profile_photo_status') }}</p>
-    @endif
-
     @if ($photoAvailable)
         <dialog id="profile-photo-dialog" data-image-dialog
                 @if ($errors->photo->any()) data-image-invalid @endif
                 aria-labelledby="profile-photo-title"
                 class="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-blue-100 bg-white p-0 text-[#0B1A30] shadow-xl backdrop:bg-slate-950/55">
-            <form method="POST" action="{{ route('jobseeker.profile.photo.store') }}" enctype="multipart/form-data" class="space-y-5 p-5 sm:p-7">
+            <form method="POST" action="{{ route($user->isEmployer() ? 'employer.profile.photo.store' : 'jobseeker.profile.photo.store') }}" enctype="multipart/form-data" class="space-y-5 p-5 sm:p-7">
                 @csrf
                 <input type="hidden" name="from" value="{{ $photoFrom }}">
                 <div>

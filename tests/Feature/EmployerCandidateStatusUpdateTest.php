@@ -142,9 +142,15 @@ class EmployerCandidateStatusUpdateTest extends TestCase
             ->from(route('employer.vacancies.applications', $vacancy->id))
             ->patch(route('employer.vacancies.applications.update-status', [$vacancy->id, $application->id]), [
                 'status' => 'tahap_baru_tidak_sah',
+                'candidate_note' => 'Catatan masih bisa diperbaiki.',
             ])
             ->assertRedirect(route('employer.vacancies.applications', $vacancy->id))
             ->assertSessionHasErrors('status');
+
+        $this->get(route('employer.vacancies.applications', $vacancy->id))->assertOk()
+            ->assertSee('id="candidate-stage-'.$application->id.'" data-employer-dialog', false)
+            ->assertSee('data-employer-dialog-open', false)
+            ->assertSee('Catatan masih bisa diperbaiki.');
 
         $this->assertDatabaseHas('job_applications', [
             'id' => $application->id,

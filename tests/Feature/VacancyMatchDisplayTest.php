@@ -65,7 +65,7 @@ class VacancyMatchDisplayTest extends TestCase
             ->assertDontSeeText('0 dari 3');
         $this->get($detail)->assertOk()
             ->assertSeeText('Belum dapat dibandingkan.')
-            ->assertSee(route('jobseeker.profile.edit'), false)
+            ->assertSee(route('dashboard.job_seeker', ['edit' => 'choose']), false)
             ->assertDontSeeText('0 dari 3');
 
         $this->actingAs($otherSeeker)->get($search)->assertOk()

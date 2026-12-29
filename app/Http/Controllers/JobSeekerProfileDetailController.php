@@ -6,6 +6,8 @@ use App\Enums\EmploymentType;
 use App\Enums\WorkArrangement;
 use App\Http\Requests\UpdateJobSeekerProfileSectionRequest;
 use App\Models\JobSeekerProfileDetail;
+use App\Support\JobSeekerCv;
+use App\Support\JobSeekerProfileView;
 use App\Models\User;
 use App\Support\JobSeekerSections;
 use Illuminate\Http\JsonResponse;
@@ -61,7 +63,7 @@ class JobSeekerProfileDetailController extends Controller
             }
 
             return redirect($this->sectionUrl($request, $section))
-                ->withInput($request->only('items', 'profile_editor'))
+                ->withInput($request->only('items', 'profile_editor', 'profile_origin'))
                 ->withErrors(
                     ['items' => self::SECTIONS[$section][0].' gagal disimpan. Silakan coba lagi.'],
                     $section
@@ -173,7 +175,9 @@ class JobSeekerProfileDetailController extends Controller
         $contact = array_filter($contact, fn ($value) => filled($value));
         JobSeekerProfileDetail::saveFor($request->user(), ['contact_details' => $contact ?: null]);
 
-        return redirect()->route('dashboard.job_seeker')->with('profile_contact_status', 'Info kontak berhasil diperbarui.');
+        $destination = $request->input('profile_origin') === 'home' ? JobSeekerProfileView::homeUrl() : route('dashboard.job_seeker');
+
+        return redirect($destination)->with('profile_contact_status', 'Info kontak berhasil diperbarui.');
     }
 
     private function saveCareerSection(Request $request, string $section, array $attributes, string $message): RedirectResponse
@@ -217,10 +221,19 @@ class JobSeekerProfileDetailController extends Controller
 
     public function downloadCv(Request $request): StreamedResponse
     {
-        $path = JobSeekerProfileDetail::where('user_id', $request->user()->id)->value('cv_path');
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        return $this->cvResponse($request, 'attachment');
+    }
 
-        return Storage::disk('local')->download($path, 'CV.pdf', ['Content-Type' => 'application/pdf']);
+    public function previewCv(Request $request): StreamedResponse
+    {
+        return $this->cvResponse($request, 'inline');
+    }
+
+    private function cvResponse(Request $request, string $disposition): StreamedResponse
+    {
+        $path = JobSeekerProfileDetail::where('user_id', $request->user()->id)->value('cv_path');
+
+        return JobSeekerCv::response($path, $disposition);
     }
 
     public function deleteCv(Request $request): RedirectResponse
@@ -247,9 +260,11 @@ class JobSeekerProfileDetailController extends Controller
 
     private function sectionUrl(Request $request, string $section): string
     {
-        return $request->input('profile_editor') === 'dashboard-sections'
-            ? route('dashboard.job_seeker').'#profile-'.$section
-            : route('jobseeker.profile.edit').'#'.$section;
+        if ($request->input('profile_origin') === 'home') {
+            return JobSeekerProfileView::homeUrl();
+        }
+
+        return route('dashboard.job_seeker').'#profile-'.$section;
     }
 
     private function saved(Request $request, string $section, string $message): RedirectResponse

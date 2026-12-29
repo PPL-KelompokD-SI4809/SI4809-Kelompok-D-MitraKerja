@@ -23,6 +23,12 @@
         @case('preferences')
             <path d="M4 7h7m4 0h5M4 17h4m4 0h8"/><circle cx="13" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>
             @break
+        @case('building')
+            <path d="M3 21h18M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M10 21v-4h4v4M9 8h1m4 0h1m-6 4h1m4 0h1"/>
+            @break
+        @case('location')
+            <path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/>
+            @break
         @case('person')
             <circle cx="12" cy="8" r="3.5"/>
             <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>

@@ -1,0 +1,1125 @@
+{
+  "employers": [
+    {
+      "name": "PT Nusa Sistem Digital",
+      "email": "nusa-sistem@mitrakerja-demo.example",
+      "profile": {
+        "company_name": "PT Nusa Sistem Digital",
+        "industry": "Pengembangan perangkat lunak",
+        "address": "Cempaka Putih, Jakarta Pusat",
+        "contact_email": "rekrutmen@nusa-sistem.example",
+        "phone": "0200000001",
+        "website": "https://nusa-sistem.example",
+        "description": "Mengembangkan sistem informasi operasional dan portal internal, dari analisis kebutuhan hingga pengujian dan peluncuran."
+      },
+      "vacancies": [
+        {
+          "attributes": {
+            "position": "Junior System Analyst",
+            "description": "Petakan kebutuhan pengguna, susun alur proses, dan validasi rancangan bersama tim pengembang.",
+            "location": "Jakarta",
+            "requirements": "Keterampilan utama mencakup SQL, Analisis kebutuhan, Dokumentasi.",
+            "qualifications": "Pendidikan S1 bidang Sistem Informasi atau bidang terkait.",
+            "employment_type": "Paruh waktu",
+            "work_arrangement": "Hybrid",
+            "required_skills": [
+              "SQL",
+              "Analisis kebutuhan",
+              "Dokumentasi"
+            ],
+            "preferred_skills": [
+              "Visual Paradigm",
+              "REST API"
+            ],
+            "languages": [
+              "Bahasa Indonesia"
+            ],
+            "language_levels": [
+              "Mahir"
+            ],
+            "experience_requirements": [
+              {
+                "field": "Analisis sistem",
+                "months": 0
+              }
+            ],
+            "experience_field": "Analisis sistem",
+            "experience_months": 0,
+            "education_level": "S1",
+            "education_field": "Sistem Informasi"
+          },
+          "decision": "approved",
+          "note": "Disetujui untuk skenario uji pencocokan lokal."
+        },
+        {
+          "attributes": {
+            "position": "Junior Backend Developer",
+            "description": "Bangun endpoint Laravel dan tulis dokumentasi integrasi antarlayanan.",
+            "location": "Bandung",
+            "requirements": "Keterampilan utama mencakup PHP, Laravel, MySQL.",
+            "qualifications": "Pendidikan S1 bidang Sistem Informasi atau bidang terkait.",
+            "employment_type": "Kontrak",
+            "work_arrangement": "Hybrid",
+            "required_skills": [
+              "PHP",
+              "Laravel",
+              "MySQL"
+            ],
+            "preferred_skills": [
+              "Git",
+              "REST API"
+            ],
+            "languages": [
+              "Bahasa Indonesia"
+            ],
+            "language_levels": [
+              "Mahir"
+            ],
+            "experience_requirements": [
+              {
+                "field": "Pengembangan web",
+                "months": 6
+              }
+            ],
+            "experience_field": "Pengembangan web",
+            "experience_months": 6,
+            "education_level": "S1",
+            "education_field": "Sistem Informasi"
+          },
+          "decision": "approved",
+          "note": "Disetujui untuk skenario uji pencocokan lokal."
+        },
+        {
+          "attributes": {
+            "position": "Staf Implementasi ERP",
+            "description": "Dampingi pengguna saat implementasi ERP serta catat temuan uji penerimaan.",
+            "location": "Jakarta",
+            "requirements": "Keterampilan utama mencakup ERP, UAT, SQL.",
+            "qualifications": "Pendidikan S1 bidang Sistem Informasi atau bidang terkait.",
+            "employment_type": "Penuh waktu",
+            "work_arrangement": "On-site",
+            "required_skills": [
+              "ERP",
+              "UAT",
+              "SQL"
+            ],
+            "preferred_skills": [
+              "Pemetaan proses"
+            ],
+            "languages": [
+              "Bahasa Indonesia"
+            ],
+            "language_levels": [
+              "Mahir"
+            ],
+            "experience_requirements": [
+              {
+                "field": "Implementasi ERP",
+                "months": 12
+              }
+            ],
+            "experience_field": "Implementasi ERP",
+            "experience_months": 12,
+            "education_level": "S1",
+            "education_field": "Sistem Informasi"
+          },
+          "decision": "needs_revision",
+          "note": "Mohon jelaskan modul ERP, lokasi penempatan klien, dan jadwal kunjungan."
+        }
+      ]
+    },
+    {
+      "name": "PT Arta Analitik Nusantara",
+      "email": "arta-analitik@mitrakerja-demo.example",
+      "profile": {
+        "company_name": "PT Arta Analitik Nusantara",
+        "industry": "Analitik bisnis",
+        "address": "Dago, Kota Bandung",
+        "contact_email": "rekrutmen@arta-analitik.example",
+        "phone": "0200000002",
+        "website": "https://arta-analitik.example",
+        "description": "Membangun pelaporan dan dasbor untuk membantu tim operasional membaca tren dan memperbaiki kualitas data."
+      },
+      "vacancies": [
+        {
+          "attributes": {
+            "position": "Analis Data Junior",
+            "description": "Validasi data penjualan, susun kueri laporan mingguan, dan bantu pembuatan dasbor.",
+            "location": "Bandung",
+            "requirements": "Keterampilan utama mencakup SQL, Microsoft Excel, Statistik dasar.",
+            "qualifications": "Pendidikan S1 bidang Sistem Informasi atau bidang terkait.",
+            "employment_type": "Penuh waktu",
+            "work_arrangement": "Hybrid",
+            "required_skills": [
+              "SQL",
+              "Microsoft Excel",
+              "Statistik dasar"
+            ],
+            "preferred_skills": [
+              "Python",
+              "Power BI"
+            ],
+            "languages": [
+              "Bahasa Indonesia"
+            ],
+            "language_levels": [
+              "Mahir"
+            ],
+            "experience_requirements": [
+              {
+                "field": "Analisis data",
+                "months": 0
+              }
+            ],
+            "experience_field": "Analisis data",
+            "experience_months": 0,
+            "education_level": "S1",
+            "education_field": "Sistem Informasi"
+          },
+          "decision": "approved",
+          "note": "Disetujui untuk skenario uji pencocokan lokal."
+        },
+        {
+          "attributes": {
+            "position": "Staf Pelaporan Operasional",
+            "description": "Rekap indikator operasional dan dokumentasikan definisi metrik bersama pemilik proses.",
+            "location": "Jakarta",
+            "requirements": "Keterampilan utama mencakup SQL, Spreadsheet, Dokumentasi.",
+            "qualifications": "Pendidikan S1 bidang Sistem Informasi atau bidang terkait.",
+            "employment_type": "Paruh waktu",
+            "work_arrangement": "Remote",
+            "required_skills": [
+              "SQL",
+              "Spreadsheet",
+              "Dokumentasi"
+            ],
+            "preferred_skills": [
+              "MySQL",
+              "Power BI"
+            ],
+            "languages": [
+              "Bahasa Indonesia"
+            ],
+            "language_levels": [
+              "Mahir"
+            ],
+            "experience_requirements": [
+              {
+                "field": "Pelaporan operasional",
+                "months": 0
+              }
+            ],
+            "experience_field": "Pelaporan operasional",
+            "experience_months": 0,
+            "education_level": "S1",
+            "education_field": "Sistem Informasi"
+          },
+          "decision": "approved",
+          "note": "Disetujui untuk skenario uji pencocokan lokal."
+        },
+        {
+          "attributes": {
+            "position": "Senior Data Engineer",
+            "description": "Rancang pemrosesan data berskala besar dan pemantauan kinerja pipeline.",
+            "location": "Bandung",
+            "requirements": "Keterampilan utama mencakup Apache Spark, Apache Airflow, Python.",
+            "qualifications": "Pendidikan S1 bidang Informatika atau bidang terkait.",
+            "employment_type": "Penuh waktu",
+            "work_arrangement": "Hybrid",
+            "required_skills": [
+              "Apache Spark",
+              "Apache Airflow",
+              "Python"
+            ],
+            "preferred_skills": [
+              "Kubernetes"
+            ],
+            "languages": [
+              "Bahasa Indonesia"
+            ],
+            "language_levels": [
+              "Mahir"
+            ],
+            "experience_requirements": [
+              {
+                "field": "Data engineering",
+                "months": 36
+              }
+            ],
+            "experience_field": "Data engineering",
+            "experience_months": 36,
+            "education_level": "S1",
+            "education_field": "Informatika"
+          },
+          "decision": "rejected",
+          "note": "Pengajuan duplikat. Gunakan pengajuan rekrutmen tim pusat untuk posisi ini."
+        }
+      ]
+    },
+    {
+      "name": "PT Ruang Belajar Teknologi",
+      "email": "ruang-belajar@mitrakerja-demo.example",
+      "profile": {
+        "company_name": "PT Ruang Belajar Teknologi",
+        "industry": "Teknologi pendidikan",
+        "address": "Sukajadi, Kota Bandung",
+        "contact_email": "rekrutmen@ruang-belajar.example",
+        "phone": "0200000003",
+        "website": "https://ruang-belajar.example",
+        "description": "Mengembangkan aplikasi pembelajaran untuk sekolah dan kampus dengan latihan pemrograman dan umpan balik."
+      },
+      "vacancies": [
+        {
+          "attributes": {
+            "position": "Fasilitator Praktikum Pemrograman",
+            "description": "Dampingi peserta berlatih pemrograman dan siapkan contoh serta umpan balik.",
+            "location": "Bandung",
+            "requirements": "Keterampilan utama mencakup Java, Pemrograman berorientasi objek, Komunikasi.",
+            "qualifications": "Pendidikan S1 bidang Sistem Informasi atau bidang terkait.",
+            "employment_type": "Paruh waktu",
+            "work_arrangement": "Hybrid",
+            "required_skills": [
+              "Java",
+              "Pemrograman berorientasi objek",
+              "Komunikasi"
+            ],
+            "preferred_skills": [
+              "Git",
+              "JavaScript"
+            ],
+            "languages": [
+              "Bahasa Indonesia"
+            ],
+            "language_levels": [
+              "Mahir"
+            ],
+            "experience_requirements": [
+              {
+                "field": "Pendampingan praktikum pemrograman",
+                "months": 0
+              }
+            ],
+            "experience_field": "Pendampingan praktikum pemrograman",
+            "experience_months": 0,
+            "education_level": "S1",
+            "education_field": "Sistem Informasi"
+          },
+          "decision": "approved",
+          "note": "Disetujui untuk skenario uji pencocokan lokal."
+        },
+        {
+          "attributes": {
+            "position": "Pengembang Web Pembelajaran",
+            "description": "Kembangkan fitur latihan berbasis web, rapikan antarmuka, dan tulis panduan penggunaan.",
+            "location": "Jakarta",
+            "requirements": "Keterampilan utama mencakup Laravel, JavaScript, MySQL.",
+            "qualifications": "Pendidikan S1 bidang Sistem Informasi atau bidang terkait.",
+            "employment_type": "Paruh waktu",
+            "work_arrangement": "Hybrid",
+            "required_skills": [
+              "Laravel",
+              "JavaScript",
+              "MySQL"
+            ],
+            "preferred_skills": [
+              "HTML",
+              "CSS"
+            ],
+            "languages": [
+              "Bahasa Indonesia"
+            ],
+            "language_levels": [
+              "Mahir"
+            ],
+            "experience_requirements": [
+              {
+                "field": "Pengembangan web",
+                "months": 0
+              }
+            ],
+            "experience_field": "Pengembangan web",
+            "experience_months": 0,
+            "education_level": "S1",
+            "education_field": "Sistem Informasi"
+          },
+          "decision": "approved",
+          "note": "Disetujui untuk skenario uji pencocokan lokal."
+        },
+        {
+          "attributes": {
+            "position": "Asisten QA Produk",
+            "description": "Uji alur kelas dan kuis, catat masalah fungsional, dan verifikasi perbaikan.",
+            "location": "Bandung",
+            "requirements": "Keterampilan utama mencakup Pengujian manual, Dokumentasi.",
+            "qualifications": "Pendidikan S1 bidang Sistem Informasi atau bidang terkait.",
+            "employment_type": "Magang",
+            "work_arrangement": "Hybrid",
+            "required_skills": [
+              "Pengujian manual",
+              "Dokumentasi"
+            ],
+            "preferred_skills": [
+              "SQL",
+              "REST API"
+            ],
+            "languages": [
+              "Bahasa Indonesia"
+            ],
+            "language_levels": [
+              "Mahir"
+            ],
+            "experience_requirements": [
+              {
+                "field": "Pengujian aplikasi",
+                "months": 0
+              }
+            ],
+            "experience_field": "Pengujian aplikasi",
+            "experience_months": 0,
+            "education_level": "S1",
+            "education_field": "Sistem Informasi"
+          },
+          "decision": "approved",
+          "note": "Disetujui untuk skenario uji pencocokan lokal."
+        }
+      ]
+    },
+    {
+      "name": "PT Lintas Operasi Teknologi",
+      "email": "lintas-operasi@mitrakerja-demo.example",
+      "profile": {
+        "company_name": "PT Lintas Operasi Teknologi",
+        "industry": "Layanan TI dan logistik",
+        "address": "Cakung, Jakarta Timur",
+        "contact_email": "rekrutmen@lintas-operasi.example",
+        "phone": "0200000004",
+        "website": "https://lintas-operasi.example",
+        "description": "Menyediakan dukungan sistem operasional dan layanan perangkat pengguna untuk pusat distribusi."
+      },
+      "vacancies": [
+        {
+          "attributes": {
+            "position": "IT Support Operasional",
+            "description": "Tangani tiket pengguna, dokumentasikan perbaikan, dan bantu pengecekan konektivitas.",
+            "location": "Jakarta",
+            "requirements": "Keterampilan utama mencakup Troubleshooting Windows, Jaringan komputer dasar.",
+            "qualifications": "Pendidikan S1 bidang Teknik Komputer atau bidang terkait.",
+            "employment_type": "Kontrak",
+            "work_arrangement": "On-site",
+            "required_skills": [
+              "Troubleshooting Windows",
+              "Jaringan komputer dasar"
+            ],
+            "preferred_skills": [
+              "Dokumentasi",
+              "SQL"
+            ],
+            "languages": [
+              "Bahasa Indonesia"
+            ],
+            "language_levels": [
+              "Mahir"
+            ],
+            "experience_requirements": [
+              {
+                "field": "Dukungan teknis",
+                "months": 6
+              }
+            ],
+            "experience_field": "Dukungan teknis",
+            "experience_months": 6,
+            "education_level": "S1",
+            "education_field": "Teknik Komputer"
+          },
+          "decision": "approved",
+          "note": "Disetujui untuk skenario uji pencocokan lokal."
+        },
+        {
+          "attributes": {
+            "position": "Staf Inventaris Gudang",
+            "description": "Periksa selisih inventaris dan susun rekap mutasi stok harian.",
+            "location": "Bekasi",
+            "requirements": "Keterampilan utama mencakup Stock opname, Warehouse Management System, Microsoft Excel.",
+            "qualifications": "Pendidikan S1 bidang Logistik atau bidang terkait.",
+            "employment_type": "Penuh waktu",
+            "work_arrangement": "Shift",
+            "required_skills": [
+              "Stock opname",
+              "Warehouse Management System",
+              "Microsoft Excel"
+            ],
+            "preferred_skills": [
+              "Barcode scanner"
+            ],
+            "languages": [
+              "Bahasa Indonesia"
+            ],
+            "language_levels": [
+              "Mahir"
+            ],
+            "experience_requirements": [
+              {
+                "field": "Administrasi gudang",
+                "months": 12
+              }
+            ],
+            "experience_field": "Administrasi gudang",
+            "experience_months": 12,
+            "education_level": "S1",
+            "education_field": "Logistik"
+          },
+          "decision": "approved",
+          "note": "Disetujui untuk skenario uji pencocokan lokal."
+        },
+        {
+          "attributes": {
+            "position": "Koordinator Operasional Area",
+            "description": "Koordinasikan jadwal distribusi dan laporkan ketepatan waktu pengiriman.",
+            "location": "Jakarta",
+            "requirements": "Keterampilan utama mencakup Manajemen tim, Perencanaan distribusi.",
+            "qualifications": "Pendidikan S1 bidang Manajemen atau bidang terkait.",
+            "employment_type": "Penuh waktu",
+            "work_arrangement": "On-site",
+            "required_skills": [
+              "Manajemen tim",
+              "Perencanaan distribusi"
+            ],
+            "preferred_skills": [
+              "Microsoft Excel"
+            ],
+            "languages": [
+              "Bahasa Indonesia"
+            ],
+            "language_levels": [
+              "Mahir"
+            ],
+            "experience_requirements": [
+              {
+                "field": "Operasional logistik",
+                "months": 24
+              }
+            ],
+            "experience_field": "Operasional logistik",
+            "experience_months": 24,
+            "education_level": "S1",
+            "education_field": "Manajemen"
+          },
+          "decision": "rejected",
+          "note": "Kebutuhan posisi telah ditutup oleh tim operasional."
+        }
+      ]
+    }
+  ],
+  "job_seekers": [
+    {
+      "name": "Nadia Pramesti",
+      "email": "nadia-pramesti@mitrakerja-demo.example",
+      "profile": {
+        "headline": "Junior System Analyst",
+        "residence": "Jakarta",
+        "about": "Saya terbiasa menggali kebutuhan pengguna, memetakan proses bisnis, dan menyiapkan dokumentasi untuk pengembang. Saya ingin bekerja di tim produk yang melibatkan pengguna sejak awal.",
+        "job_preferences": {
+          "position": "Junior System Analyst",
+          "location": "Jakarta",
+          "employment_types": [
+            "Paruh waktu"
+          ],
+          "work_arrangements": [
+            "Hybrid"
+          ]
+        },
+        "contact_details": {
+          "contact_website": "https://nadia-pramesti.example",
+          "contact_phone": "0200000011",
+          "contact_phone_type": "Ponsel"
+        },
+        "education": [
+          {
+            "school": "Institut Karier Demo",
+            "program": "Sistem Informasi",
+            "education_level": "S1",
+            "graduation_year": 2024
+          }
+        ],
+        "experience": [
+          {
+            "company": "Studio Proses Digital Demo",
+            "position": "Magang Analis Sistem",
+            "experience_type": "internship",
+            "started_month": "2024-08",
+            "ended_month": "2025-02"
+          }
+        ],
+        "skills": [
+          {
+            "name": "SQL",
+            "level": "Mahir"
+          },
+          {
+            "name": "Analisis kebutuhan",
+            "level": "Menengah"
+          },
+          {
+            "name": "Dokumentasi",
+            "level": "Menengah"
+          },
+          {
+            "name": "Visual Paradigm",
+            "level": "Menengah"
+          },
+          {
+            "name": "REST API",
+            "level": "Menengah"
+          }
+        ],
+        "certifications": [
+          {
+            "name": "Pemetaan Proses Bisnis",
+            "issuer": "Akademi Praktik Demo",
+            "credential_type": "training",
+            "year": 2025
+          }
+        ],
+        "projects": [
+          {
+            "name": "Perancangan Sistem Inventaris",
+            "role": "Analis kebutuhan",
+            "year": 2025,
+            "description": "Memetakan alur stok dan memvalidasi rancangan dengan pengguna gudang.",
+            "skills": [
+              "SQL",
+              "Analisis kebutuhan"
+            ]
+          }
+        ],
+        "languages": [
+          {
+            "language_code": "id",
+            "level": "Penutur asli atau bilingual"
+          },
+          {
+            "language_code": "en",
+            "level": "Menengah"
+          }
+        ],
+        "activities": [
+          {
+            "name": "Kelas Karier Demo",
+            "role": "Analis kebutuhan",
+            "activity_type": "volunteer",
+            "started_month": "2025-03",
+            "ended_month": "2025-09",
+            "description": "Memetakan alur stok dan memvalidasi rancangan dengan pengguna gudang."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Raffi Wicaksono",
+      "email": "raffi-wicaksono@mitrakerja-demo.example",
+      "profile": {
+        "headline": "Junior Backend Developer",
+        "residence": "Bandung",
+        "about": "Saya mengembangkan API dan fitur operasional dengan Laravel. Saya suka merapikan alur penyimpanan data dan menulis dokumentasi agar integrasi mudah diuji.",
+        "job_preferences": {
+          "position": "Junior Backend Developer",
+          "location": "Bandung",
+          "employment_types": [
+            "Kontrak"
+          ],
+          "work_arrangements": [
+            "Hybrid"
+          ]
+        },
+        "contact_details": {
+          "contact_website": "https://raffi-wicaksono.example",
+          "contact_phone": "0200000012",
+          "contact_phone_type": "Ponsel"
+        },
+        "education": [
+          {
+            "school": "Institut Karier Demo",
+            "program": "Informatika",
+            "education_level": "S1",
+            "graduation_year": 2024
+          }
+        ],
+        "experience": [
+          {
+            "company": "Studio Aplikasi Demo",
+            "position": "Magang Backend Developer",
+            "experience_type": "internship",
+            "started_month": "2024-08",
+            "ended_month": "2025-02"
+          }
+        ],
+        "skills": [
+          {
+            "name": "PHP",
+            "level": "Mahir"
+          },
+          {
+            "name": "Laravel",
+            "level": "Menengah"
+          },
+          {
+            "name": "MySQL",
+            "level": "Menengah"
+          },
+          {
+            "name": "REST API",
+            "level": "Menengah"
+          },
+          {
+            "name": "Git",
+            "level": "Menengah"
+          }
+        ],
+        "certifications": [
+          {
+            "name": "Pengembangan REST API dengan Laravel",
+            "issuer": "Akademi Praktik Demo",
+            "credential_type": "training",
+            "year": 2025
+          }
+        ],
+        "projects": [
+          {
+            "name": "API Pencatatan Aset",
+            "role": "Pengembang backend",
+            "year": 2025,
+            "description": "Membuat endpoint pencatatan, validasi input, dan dokumentasi integrasi.",
+            "skills": [
+              "PHP",
+              "Laravel"
+            ]
+          }
+        ],
+        "languages": [
+          {
+            "language_code": "id",
+            "level": "Penutur asli atau bilingual"
+          },
+          {
+            "language_code": "en",
+            "level": "Menengah"
+          }
+        ],
+        "activities": [
+          {
+            "name": "Kelas Karier Demo",
+            "role": "Pengembang backend",
+            "activity_type": "volunteer",
+            "started_month": "2025-03",
+            "ended_month": "2025-09",
+            "description": "Membuat endpoint pencatatan, validasi input, dan dokumentasi integrasi."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Salsa Rahmani",
+      "email": "salsa-rahmani@mitrakerja-demo.example",
+      "profile": {
+        "headline": "Analis Data Junior",
+        "residence": "Bandung",
+        "about": "Saya mengolah data transaksi menjadi laporan yang mudah dibaca. Saya senang memeriksa kualitas data, menjelaskan tren, dan menyusun dasbor untuk kebutuhan tim operasional.",
+        "job_preferences": {
+          "position": "Analis Data Junior",
+          "location": "Bandung",
+          "employment_types": [
+            "Penuh waktu"
+          ],
+          "work_arrangements": [
+            "Hybrid"
+          ]
+        },
+        "contact_details": {
+          "contact_website": "https://salsa-rahmani.example",
+          "contact_phone": "0200000013",
+          "contact_phone_type": "Ponsel"
+        },
+        "education": [
+          {
+            "school": "Institut Karier Demo",
+            "program": "Statistika",
+            "education_level": "S1",
+            "graduation_year": 2024
+          }
+        ],
+        "experience": [
+          {
+            "company": "Laboratorium Data Demo",
+            "position": "Analis Pelaporan Magang",
+            "experience_type": "internship",
+            "started_month": "2024-08",
+            "ended_month": "2025-02"
+          }
+        ],
+        "skills": [
+          {
+            "name": "SQL",
+            "level": "Mahir"
+          },
+          {
+            "name": "Microsoft Excel",
+            "level": "Menengah"
+          },
+          {
+            "name": "Statistik dasar",
+            "level": "Menengah"
+          },
+          {
+            "name": "Power BI",
+            "level": "Menengah"
+          },
+          {
+            "name": "Python",
+            "level": "Menengah"
+          }
+        ],
+        "certifications": [
+          {
+            "name": "Analisis Data dengan SQL dan Power BI",
+            "issuer": "Akademi Praktik Demo",
+            "credential_type": "training",
+            "year": 2025
+          }
+        ],
+        "projects": [
+          {
+            "name": "Dasbor Penjualan Mingguan",
+            "role": "Analis data",
+            "year": 2025,
+            "description": "Membersihkan data transaksi dan membangun dasbor ringkas dengan filter wilayah.",
+            "skills": [
+              "SQL",
+              "Microsoft Excel"
+            ]
+          }
+        ],
+        "languages": [
+          {
+            "language_code": "id",
+            "level": "Penutur asli atau bilingual"
+          },
+          {
+            "language_code": "en",
+            "level": "Menengah"
+          }
+        ],
+        "activities": [
+          {
+            "name": "Kelas Karier Demo",
+            "role": "Analis data",
+            "activity_type": "volunteer",
+            "started_month": "2025-03",
+            "ended_month": "2025-09",
+            "description": "Membersihkan data transaksi dan membangun dasbor ringkas dengan filter wilayah."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Dimar Prakoso",
+      "email": "dimar-prakoso@mitrakerja-demo.example",
+      "profile": {
+        "headline": "IT Support Operasional",
+        "residence": "Jakarta",
+        "about": "Saya menangani tiket dukungan perangkat, membantu pengguna Windows, dan mendokumentasikan masalah konektivitas. Saya terbiasa mencatat langkah perbaikan agar masalah berulang cepat ditangani.",
+        "job_preferences": {
+          "position": "IT Support Operasional",
+          "location": "Jakarta",
+          "employment_types": [
+            "Kontrak"
+          ],
+          "work_arrangements": [
+            "On-site"
+          ]
+        },
+        "contact_details": {
+          "contact_website": "https://dimar-prakoso.example",
+          "contact_phone": "0200000014",
+          "contact_phone_type": "Ponsel"
+        },
+        "education": [
+          {
+            "school": "Institut Karier Demo",
+            "program": "Teknik Komputer",
+            "education_level": "S1",
+            "graduation_year": 2024
+          }
+        ],
+        "experience": [
+          {
+            "company": "Pusat Bantuan Digital Demo",
+            "position": "Staf Helpdesk TI",
+            "experience_type": "employment",
+            "started_month": "2024-08",
+            "ended_month": "2026-02"
+          }
+        ],
+        "skills": [
+          {
+            "name": "Troubleshooting Windows",
+            "level": "Mahir"
+          },
+          {
+            "name": "Jaringan komputer dasar",
+            "level": "Menengah"
+          },
+          {
+            "name": "Dokumentasi",
+            "level": "Menengah"
+          },
+          {
+            "name": "SQL",
+            "level": "Menengah"
+          }
+        ],
+        "certifications": [
+          {
+            "name": "Fundamental Jaringan Komputer",
+            "issuer": "Akademi Praktik Demo",
+            "credential_type": "training",
+            "year": 2025
+          }
+        ],
+        "projects": [
+          {
+            "name": "Panduan Diagnostik Helpdesk",
+            "role": "Penyusun dokumentasi teknis",
+            "year": 2025,
+            "description": "Menyusun panduan pengecekan koneksi dan perangkat untuk tim dukungan.",
+            "skills": [
+              "Troubleshooting Windows",
+              "Jaringan komputer dasar"
+            ]
+          }
+        ],
+        "languages": [
+          {
+            "language_code": "id",
+            "level": "Penutur asli atau bilingual"
+          },
+          {
+            "language_code": "en",
+            "level": "Menengah"
+          }
+        ],
+        "activities": [
+          {
+            "name": "Kelas Karier Demo",
+            "role": "Penyusun dokumentasi teknis",
+            "activity_type": "volunteer",
+            "started_month": "2025-03",
+            "ended_month": "2025-09",
+            "description": "Menyusun panduan pengecekan koneksi dan perangkat untuk tim dukungan."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Mira Kusuma",
+      "email": "mira-kusuma@mitrakerja-demo.example",
+      "profile": {
+        "headline": "Fasilitator Praktikum Pemrograman",
+        "residence": "Bandung",
+        "about": "Saya mendampingi peserta praktikum Java dan pemrograman berorientasi objek. Saya menikmati pekerjaan yang menggabungkan pemrograman, komunikasi, dan pembuatan contoh latihan.",
+        "job_preferences": {
+          "position": "Fasilitator Praktikum Pemrograman",
+          "location": "Bandung",
+          "employment_types": [
+            "Paruh waktu"
+          ],
+          "work_arrangements": [
+            "Hybrid"
+          ]
+        },
+        "contact_details": {
+          "contact_website": "https://mira-kusuma.example",
+          "contact_phone": "0200000015",
+          "contact_phone_type": "Ponsel"
+        },
+        "education": [
+          {
+            "school": "Institut Karier Demo",
+            "program": "Sistem Informasi",
+            "education_level": "S1",
+            "graduation_year": 2024
+          }
+        ],
+        "experience": [
+          {
+            "company": "Kelas Pemrograman Demo",
+            "position": "Asisten Praktikum Pemrograman",
+            "experience_type": "employment",
+            "started_month": "2024-08",
+            "ended_month": "2026-02"
+          }
+        ],
+        "skills": [
+          {
+            "name": "Java",
+            "level": "Mahir"
+          },
+          {
+            "name": "Pemrograman berorientasi objek",
+            "level": "Menengah"
+          },
+          {
+            "name": "Komunikasi",
+            "level": "Menengah"
+          },
+          {
+            "name": "Git",
+            "level": "Menengah"
+          },
+          {
+            "name": "JavaScript",
+            "level": "Menengah"
+          }
+        ],
+        "certifications": [
+          {
+            "name": "Pendampingan Pembelajaran Digital",
+            "issuer": "Akademi Praktik Demo",
+            "credential_type": "training",
+            "year": 2025
+          }
+        ],
+        "projects": [
+          {
+            "name": "Modul Latihan Pemrograman",
+            "role": "Fasilitator",
+            "year": 2025,
+            "description": "Menyiapkan latihan bertahap dan memberi umpan balik atas tugas peserta.",
+            "skills": [
+              "Java",
+              "Pemrograman berorientasi objek"
+            ]
+          }
+        ],
+        "languages": [
+          {
+            "language_code": "id",
+            "level": "Penutur asli atau bilingual"
+          },
+          {
+            "language_code": "en",
+            "level": "Menengah"
+          }
+        ],
+        "activities": [
+          {
+            "name": "Kelas Karier Demo",
+            "role": "Fasilitator",
+            "activity_type": "volunteer",
+            "started_month": "2025-03",
+            "ended_month": "2025-09",
+            "description": "Menyiapkan latihan bertahap dan memberi umpan balik atas tugas peserta."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Bima Saputra",
+      "email": "bima-saputra@mitrakerja-demo.example",
+      "profile": {
+        "headline": "Staf Inventaris Gudang",
+        "residence": "Bekasi",
+        "about": "Saya terbiasa mencocokkan stok fisik dengan sistem gudang, menelusuri selisih, dan membuat rekap mutasi untuk pergantian shift. Saya ingin berkembang di bidang pengendalian inventaris.",
+        "job_preferences": {
+          "position": "Staf Inventaris Gudang",
+          "location": "Bekasi",
+          "employment_types": [
+            "Penuh waktu"
+          ],
+          "work_arrangements": [
+            "Shift"
+          ]
+        },
+        "contact_details": {
+          "contact_website": "https://bima-saputra.example",
+          "contact_phone": "0200000016",
+          "contact_phone_type": "Ponsel"
+        },
+        "education": [
+          {
+            "school": "Institut Karier Demo",
+            "program": "Logistik",
+            "education_level": "S1",
+            "graduation_year": 2024
+          }
+        ],
+        "experience": [
+          {
+            "company": "Gudang Distribusi Demo",
+            "position": "Petugas Inventaris",
+            "experience_type": "employment",
+            "started_month": "2024-08",
+            "ended_month": "2026-02"
+          }
+        ],
+        "skills": [
+          {
+            "name": "Stock opname",
+            "level": "Mahir"
+          },
+          {
+            "name": "Warehouse Management System",
+            "level": "Menengah"
+          },
+          {
+            "name": "Microsoft Excel",
+            "level": "Menengah"
+          },
+          {
+            "name": "Barcode scanner",
+            "level": "Menengah"
+          }
+        ],
+        "certifications": [
+          {
+            "name": "Administrasi Persediaan Gudang",
+            "issuer": "Akademi Praktik Demo",
+            "credential_type": "training",
+            "year": 2025
+          }
+        ],
+        "projects": [
+          {
+            "name": "Rekap Selisih Stok",
+            "role": "Petugas inventaris",
+            "year": 2025,
+            "description": "Merangkum hasil hitung ulang dan menyiapkan daftar barang yang perlu ditelusuri.",
+            "skills": [
+              "Stock opname",
+              "Warehouse Management System"
+            ]
+          }
+        ],
+        "languages": [
+          {
+            "language_code": "id",
+            "level": "Penutur asli atau bilingual"
+          },
+          {
+            "language_code": "en",
+            "level": "Menengah"
+          }
+        ],
+        "activities": [
+          {
+            "name": "Kelas Karier Demo",
+            "role": "Petugas inventaris",
+            "activity_type": "volunteer",
+            "started_month": "2025-03",
+            "ended_month": "2025-09",
+            "description": "Merangkum hasil hitung ulang dan menyiapkan daftar barang yang perlu ditelusuri."
+          }
+        ]
+      }
+    }
+  ]
+}

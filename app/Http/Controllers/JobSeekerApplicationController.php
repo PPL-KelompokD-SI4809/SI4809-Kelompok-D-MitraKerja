@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ApplicationStatus;
 use App\Models\JobApplication;
+use App\Support\ListingPeriod;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -12,6 +14,7 @@ class JobSeekerApplicationController extends Controller
 {
     public function index(Request $request): View|JsonResponse
     {
+        $filters = $this->listFilters($request);
         if (! Schema::hasTable('job_applications')) {
             if ($request->expectsJson()) {
                 return response()->json(['applications' => []]);
@@ -19,12 +22,14 @@ class JobSeekerApplicationController extends Controller
 
             return view('jobseeker.applications.index', [
                 'applications' => collect(),
+                'statusCounts' => collect(),
+                'filters' => $filters,
             ]);
         }
 
-        $applications = JobApplication::query()
+        $query = JobApplication::query()
             ->select(JobApplication::CANDIDATE_COLUMNS)
-            ->where('job_seeker_id', $request->user()->id)
+            ->forJobSeeker($request->user())
             ->with([
                 'jobVacancy:id,employer_id,position,location,employment_type,work_arrangement',
                 'jobVacancy.employer:id,name',
@@ -32,19 +37,35 @@ class JobSeekerApplicationController extends Controller
             ])
             ->orderByRaw('status_updated_at IS NULL ASC')
             ->latest('status_updated_at')
-            ->latest('id')
-            ->get();
+            ->latest('id');
 
         if ($request->expectsJson()) {
             return response()->json([
-                'applications' => $applications->map(
+                'applications' => $query->get()->map(
                     fn (JobApplication $application): array => $this->serializeForCandidate($application)
                 )->values(),
             ]);
         }
 
+        $statusCounts = JobApplication::forJobSeeker($request->user())
+            ->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        if (isset($filters['period'])) {
+            [$start, $end] = ListingPeriod::bounds($filters['period']);
+            $query->where('submitted_at', '>=', $start)->where('submitted_at', '<', $end);
+        }
+        if (isset($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+        $applications = $query->paginate(12)->appends($filters);
+        if ($request->isMethod('GET')) {
+            $request->user()->unseenApplicationStageUpdates()->update(['applications_seen_at' => now()]);
+        }
+
         return view('jobseeker.applications.index', [
             'applications' => $applications,
+            'statusCounts' => $statusCounts,
+            'filters' => $filters,
         ]);
     }
 
@@ -55,7 +76,7 @@ class JobSeekerApplicationController extends Controller
         $application = JobApplication::query()
             ->select(JobApplication::CANDIDATE_COLUMNS)
             ->with([
-                'jobVacancy:id,employer_id,position,location,employment_type,work_arrangement',
+                'jobVacancy:id,employer_id,position,location,employment_type,work_arrangement,status,verification_decision,verified_at,published_at',
                 'jobVacancy.employer:id,name',
                 'jobVacancy.employer.companyProfile:id,user_id,company_name',
             ])
@@ -71,8 +92,26 @@ class JobSeekerApplicationController extends Controller
             ]);
         }
 
+        $listContext = $this->listFilters($request);
+        $page = $request->query('page');
+        if (is_string($page) && ctype_digit($page) && (int) $page > 1) {
+            $listContext['page'] = (int) $page;
+        }
+
         return view('jobseeker.applications.show', [
             'application' => $application,
+            'listContext' => $listContext,
+        ]);
+    }
+
+    private function listFilters(Request $request): array
+    {
+        $period = ListingPeriod::selected($request->query('period'));
+        $status = $request->query('status');
+
+        return array_filter([
+            'period' => $period,
+            'status' => in_array($status, ApplicationStatus::values(), true) ? $status : null,
         ]);
     }
 

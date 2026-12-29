@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\JobSeekerProfileView;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
-class JobSeekerProfilePhotoController extends Controller
+class ProfileImageController extends Controller
 {
     private const IMAGE_RULES = ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'];
 
@@ -33,9 +34,14 @@ class JobSeekerProfilePhotoController extends Controller
             'photo.dimensions' => 'Dimensi foto maksimal 4.096 × 4.096 piksel.',
         ]);
 
-        $this->upload($request, 'photo', 'profile_photo_path', 'job-seeker-photos');
+        $user = $request->user();
+        $this->upload($request, 'photo', 'profile_photo_path', $user->isEmployer() ? 'employer-photos' : 'job-seeker-photos');
 
-        return redirect()->route($request->input('from') === 'dashboard' ? 'dashboard.job_seeker' : 'jobseeker.profile.edit')
+        if ($user->isJobSeeker() && $request->input('from') === 'home') {
+            return redirect(JobSeekerProfileView::homeUrl())->with('profile_photo_status', 'Foto profil berhasil diperbarui.');
+        }
+
+        return redirect()->route($this->dashboardRoute($user))
             ->with('profile_photo_status', 'Foto profil berhasil diperbarui.');
     }
 
@@ -56,18 +62,25 @@ class JobSeekerProfilePhotoController extends Controller
             'banner.dimensions' => 'Dimensi banner maksimal 4.096 × 4.096 piksel.',
         ]);
 
-        $this->upload($request, 'banner', 'profile_banner_path', 'job-seeker-banners');
+        $user = $request->user();
+        $this->upload($request, 'banner', 'profile_banner_path', $user->isEmployer() ? 'employer-banners' : 'job-seeker-banners');
 
-        return redirect()->route('dashboard.job_seeker')->with('profile_banner_status', 'Banner profil berhasil diperbarui.');
+        return redirect()->route($this->dashboardRoute($user))->with('profile_banner_status', 'Banner profil berhasil diperbarui.');
     }
 
     public function deleteBanner(Request $request): RedirectResponse
     {
         abort_unless(Schema::hasColumn('users', 'profile_banner_path'), 503);
 
-        $this->replaceImage($request->user()->id, 'profile_banner_path', null);
+        $user = $request->user();
+        $this->replaceImage($user->id, 'profile_banner_path', null);
 
-        return redirect()->route('dashboard.job_seeker')->with('profile_banner_status', 'Banner profil kembali ke tampilan bawaan.');
+        return redirect()->route($this->dashboardRoute($user))->with('profile_banner_status', 'Banner profil kembali ke tampilan bawaan.');
+    }
+
+    private function dashboardRoute(User $user): string
+    {
+        return $user->isEmployer() ? 'dashboard.employer' : 'dashboard.job_seeker';
     }
 
     private function imageResponse(?string $path): StreamedResponse

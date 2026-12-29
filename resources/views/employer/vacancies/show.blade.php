@@ -5,8 +5,8 @@
 @section('content')
 <div class="min-h-screen bg-slate-50 py-8 text-[#0B1A30] sm:py-12">
     <div class="mx-auto max-w-5xl px-4 sm:px-6">
-        <a href="{{ route('kelola-lowongan.index') }}" class="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">
-            <span aria-hidden="true">←</span> Kembali ke daftar lowongan
+        <a href="{{ route('kelola-lowongan.index') }}" class="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-blue-700 link-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">
+            @include('partials.chevron-left') Kembali ke daftar lowongan
         </a>
 
         @if ($vacancy === null)
@@ -25,7 +25,9 @@
                     <p class="mt-2 text-sm break-words text-slate-600">{{ $vacancy->location ?: 'Lokasi belum diisi' }}</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
-                    <a href="{{ route('employer.vacancies.applications', $vacancy->id) }}" class="inline-flex rounded-lg border border-blue-200 bg-white px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Lihat kandidat</a>
+                    @if ($vacancy->isPublished())
+                        <a href="{{ route('employer.vacancies.applications', $vacancy->id) }}" class="inline-flex rounded-lg border border-blue-200 bg-white px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Lihat kandidat</a>
+                    @endif
                     @if ($vacancy->status === \App\Models\JobVacancy::STATUS_DRAFT)
                         <a href="{{ route('employer.drafts.edit', $vacancy->id) }}" class="inline-flex rounded-lg border border-blue-200 bg-white px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Lanjutkan draft</a>
                         <form method="POST" action="{{ route('kelola-lowongan.submit', $vacancy->id) }}">
@@ -42,12 +44,8 @@
                 <p id="vacancy-submission-hint" class="mb-6 text-sm text-slate-600">Setelah diajukan, lowongan masuk antrean Admin dan draft tidak dapat diedit.</p>
             @endif
 
-            @if (session('vacancy_submission_status'))
-                <p class="mb-6 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900" role="status">{{ session('vacancy_submission_status') }}</p>
-            @endif
-
             @if ($vacancy->status === \App\Models\JobVacancy::STATUS_NEEDS_REVISION)
-                <section class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950 sm:p-6" role="status" aria-labelledby="revision-feedback-heading">
+                <section id="catatan-pengajuan" class="mb-6 scroll-mt-24 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950 sm:p-6" role="status" aria-labelledby="revision-feedback-heading">
                     <h2 id="revision-feedback-heading" class="text-base font-bold text-amber-900">Pengajuan perlu perbaikan</h2>
                     @if ($vacancy->decision_note)
                         <p class="mt-2 font-semibold text-amber-900">Catatan dari admin:</p>
@@ -65,8 +63,9 @@
                         <p class="mt-1 leading-relaxed break-words whitespace-pre-wrap text-red-950">{{ $vacancy->decision_note }}</p>
                     @endif
                     <p class="mt-3 text-xs leading-relaxed text-red-900">
-                        Tindak lanjut: Pengajuan ini tidak memenuhi ketentuan dan tidak tampil sebagai lowongan aktif. Anda dapat membuat pengajuan lowongan baru yang sesuai dengan ketentuan.
+                        Pengajuan ini tidak tampil sebagai lowongan aktif. Jika ingin mengajukan lowongan baru, perhatikan alasan penolakan di atas.
                     </p>
+                    <a href="{{ route('employer.drafts.create') }}" class="mt-4 inline-flex min-h-10 items-center rounded-xl bg-[#0059D4] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0049B5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Buat lowongan baru</a>
                 </section>
             @else
                 @php($statusMeta = \App\Models\JobVacancy::statusMeta($vacancy->status))

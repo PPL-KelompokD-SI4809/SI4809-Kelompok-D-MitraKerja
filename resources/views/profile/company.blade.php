@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
+    @include('partials.favicon')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Profil Perusahaan - MitraKerja</title>
@@ -13,8 +14,8 @@
     @include('partials.auth-header')
 
     <main class="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <a href="{{ route('dashboard.employer') }}" class="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-[#0062E3] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]">
-            <span aria-hidden="true">←</span> Kembali ke dashboard
+        <a href="{{ route('dashboard.employer') }}" class="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-[#0062E3] link-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]">
+            @include('partials.chevron-left') Kembali ke dashboard
         </a>
 
         <header class="mb-6 mt-5">
@@ -48,80 +49,7 @@
                     </a>
                 </div>
             @else
-                <div id="company-profile-status"
-                     @if (! session('status')) hidden @endif
-                     class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-                     role="status"
-                     tabindex="-1">{{ session('status') }}</div>
-
-                @php
-                    $fields = [
-                        'company_name' => [
-                            'label' => 'Nama perusahaan',
-                            'type' => 'text',
-                            'maxLength' => 255,
-                            'required' => true,
-                            'autocomplete' => 'organization',
-                            'placeholder' => 'Contoh: PT Mitra Kerja Nusantara',
-                            'hint' => null,
-                        ],
-                        'industry' => [
-                            'label' => 'Bidang usaha',
-                            'type' => 'text',
-                            'maxLength' => 255,
-                            'required' => true,
-                            'autocomplete' => null,
-                            'placeholder' => 'Contoh: Teknologi Informasi',
-                            'hint' => null,
-                        ],
-                        'address' => [
-                            'label' => 'Alamat perusahaan',
-                            'type' => 'textarea',
-                            'maxLength' => 500,
-                            'required' => true,
-                            'autocomplete' => 'street-address',
-                            'placeholder' => 'Contoh: Jl. Jenderal Sudirman No. 10, Jakarta',
-                            'hint' => null,
-                        ],
-                        'contact_email' => [
-                            'label' => 'Email perusahaan',
-                            'type' => 'email',
-                            'maxLength' => 255,
-                            'required' => false,
-                            'autocomplete' => 'email',
-                            'placeholder' => 'hrd@perusahaan.co.id',
-                            'hint' => null,
-                        ],
-                        'phone' => [
-                            'label' => 'Nomor telepon',
-                            'type' => 'tel',
-                            'maxLength' => 30,
-                            'required' => false,
-                            'autocomplete' => 'tel',
-                            'placeholder' => '081234567890 atau +6281234567890',
-                            'hint' => 'Format Indonesia: diawali 08 atau +62 (9–15 digit).',
-                        ],
-                        'website' => [
-                            'label' => 'Situs web',
-                            'type' => 'url',
-                            'maxLength' => 255,
-                            'required' => false,
-                            'autocomplete' => 'url',
-                            'placeholder' => 'https://contoh.co.id',
-                            'hint' => 'Awali dengan https:// atau http://.',
-                        ],
-                        'description' => [
-                            'label' => 'Deskripsi perusahaan',
-                            'type' => 'textarea',
-                            'maxLength' => 2000,
-                            'required' => false,
-                            'autocomplete' => null,
-                            'placeholder' => 'Ceritakan secara singkat profil dan bidang fokus perusahaan Anda.',
-                            'hint' => 'Maksimal 2000 karakter.',
-                        ],
-                    ];
-                    $inputClass = 'w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-[#0062E3] focus:ring-4 focus:ring-blue-100';
-                @endphp
+                <div id="company-profile-status" hidden>{{ session('status') }}</div>
 
                 <form id="company-profile-form"
                       action="{{ route('employer.profile.update') }}"
@@ -131,64 +59,7 @@
                     @csrf
                     @method('PATCH')
 
-                    <div class="grid gap-5 sm:grid-cols-2">
-                        @foreach ($fields as $name => $field)
-                            @php
-                                $value = old($name, $profile?->{$name});
-                                $value = is_string($value) ? $value : '';
-                                $invalid = $errors->has($name);
-                                $class = $inputClass.($invalid ? ' border-red-500' : ' border-slate-300');
-                                $describedBy = collect([
-                                    $field['hint'] ? $name.'-hint' : null,
-                                    $invalid ? $name.'-error' : null,
-                                ])->filter()->implode(' ');
-                            @endphp
-                            <div data-field-wrapper="{{ $name }}" @class(['min-w-0', 'sm:col-span-2' => in_array($field['type'], ['textarea', 'url'], true)])>
-                                <label for="{{ $name }}" class="mb-2 block text-sm font-semibold">
-                                    {{ $field['label'] }}
-                                    @if ($field['required'])
-                                        <span class="text-red-600" aria-hidden="true">*</span>
-                                        <span class="font-normal text-slate-600">(wajib diisi)</span>
-                                    @else
-                                        <span class="font-normal text-slate-600">(opsional)</span>
-                                    @endif
-                                </label>
-
-                                @if ($field['type'] === 'textarea')
-                                    <textarea id="{{ $name }}"
-                                              name="{{ $name }}"
-                                              rows="3"
-                                              maxlength="{{ $field['maxLength'] }}"
-                                              placeholder="{{ $field['placeholder'] }}"
-                                              class="{{ $class }} resize-y"
-                                              @if ($field['autocomplete']) autocomplete="{{ $field['autocomplete'] }}" @endif
-                                              @if ($field['required']) required aria-required="true" @endif
-                                              @if ($invalid) aria-invalid="true" @endif
-                                              @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif>{{ $value }}</textarea>
-                                @else
-                                    <input id="{{ $name }}"
-                                           name="{{ $name }}"
-                                           type="{{ $field['type'] }}"
-                                           value="{{ $value }}"
-                                           maxlength="{{ $field['maxLength'] }}"
-                                           placeholder="{{ $field['placeholder'] }}"
-                                           class="{{ $class }}"
-                                           @if ($field['autocomplete']) autocomplete="{{ $field['autocomplete'] }}" @endif
-                                           @if ($field['required']) required aria-required="true" @endif
-                                           @if ($invalid) aria-invalid="true" @endif
-                                           @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif>
-                                @endif
-
-                                @if ($field['hint'])
-                                    <p id="{{ $name }}-hint" class="mt-1.5 text-xs text-slate-600">{{ $field['hint'] }}</p>
-                                @endif
-
-                                @error($name)
-                                    <p id="{{ $name }}-error" class="mt-2 text-sm text-red-700" role="alert">{{ $message }}</p>
-                                @enderror
-                            </div>
-                        @endforeach
-                    </div>
+                    @include('profile.company-fields')
 
                     <div class="mt-6 flex flex-wrap items-center gap-3">
                         <button id="company-profile-submit"
@@ -231,7 +102,6 @@
                 const submitLabel = document.getElementById('company-profile-submit-label');
                 const defaultSubmitLabel = submitLabel ? submitLabel.textContent.trim() : 'Simpan';
                 const errorBanner = document.getElementById('company-profile-error');
-                const statusBanner = document.getElementById('company-profile-status');
 
             const fieldRules = {
                 company_name: { label: 'nama perusahaan', required: true, maxLength: 255 },
@@ -428,7 +298,6 @@
                 }
 
                 setBanner(errorBanner, '');
-                setBanner(statusBanner, '');
 
                 if (!validateAll()) {
                     event.preventDefault();
@@ -511,7 +380,7 @@
                         return;
                     }
 
-                    if (serverStatusEl && !serverStatusEl.hidden && serverStatusEl.textContent.trim() !== '') {
+                    if (serverStatusEl?.textContent.trim()) {
                         Object.keys(fieldRules).forEach(function (name) {
                             const currentInput = form.querySelector('[name="' + name + '"]');
                             const updatedInput = parsed.querySelector('#company-profile-form [name="' + name + '"]');
@@ -520,8 +389,7 @@
                             }
                             setFieldError(name, null);
                         });
-                        setBanner(statusBanner, serverStatusEl.textContent.trim());
-                        statusBanner.focus();
+                        window.dispatchEvent(new CustomEvent('mitrakerja:toast', { detail: { message: serverStatusEl.textContent.trim() } }));
                         return;
                     }
 
@@ -537,5 +405,6 @@
         })();
     </script>
     @endif
+    @include('partials.toast')
 </body>
 </html>

@@ -1,7 +1,7 @@
             <section class="jobseeker-showcase relative hidden min-h-screen flex-col overflow-hidden bg-[#E8F0FC] lg:flex" aria-label="MitraKerja">
                 <div class="relative z-10 flex flex-col items-start gap-3">
                     @include('partials.auth-brand')
-                    <a href="{{ route('home') }}" class="inline-flex items-center gap-2 rounded-lg py-1 text-sm font-medium text-slate-600 transition hover:text-[#0062E3] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>Kembali ke beranda</a>
+                    <a href="{{ route('home') }}" class="inline-flex items-center gap-2 rounded-lg py-1 text-sm font-medium text-slate-600 transition hover:text-[#0062E3] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0062E3]">@include('partials.chevron-left') Kembali ke beranda</a>
 
                 </div>
                 <div class="jobseeker-showcase-content relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col justify-center">

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\ApplicationStatus;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,6 +16,15 @@ class UpdateApplicationStatusRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()?->isEmployer() ?? false;
+    }
+
+    protected function failedValidation(Validator $validator): void
+    {
+        if ($this->hasSession() && ! $this->expectsJson()) {
+            $this->session()->flash('invalid_candidate_application', $this->route('application'));
+        }
+
+        parent::failedValidation($validator);
     }
 
     /**

@@ -413,7 +413,7 @@ class AuthRegistrationAccessFlowTest extends TestCase
         // Pencari kerja diizinkan di route pencari kerja, ditolak (403) di route perusahaan
         $this->actingAs($jobSeeker);
         foreach ($jobSeekerOnlyRoutes as $url) {
-            $this->get($url)->assertOk();
+            $this->followingRedirects()->get($url)->assertOk();
         }
         foreach ($employerOnlyRoutes as $url) {
             $this->get($url)->assertForbidden();
