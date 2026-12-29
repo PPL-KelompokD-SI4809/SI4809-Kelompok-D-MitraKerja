@@ -14,14 +14,16 @@ class JobSeekerSections
         'bisindo' => 'BISINDO', 'sibi' => 'SIBI',
     ];
 
+    private const BASE_LEVELS = ['Dasar' => 'Dasar', 'Menengah' => 'Menengah', 'Mahir' => 'Mahir'];
+
     public const LEVELS = [
-        'Dasar' => 'Dasar', 'Menengah' => 'Menengah', 'Mahir' => 'Mahir',
+        ...self::BASE_LEVELS,
         'Penutur asli atau bilingual' => 'Penutur asli atau bilingual',
     ];
 
     public const EDUCATION_LEVELS = ['SMA/SMK' => 'SMA/SMK', 'Diploma' => 'Diploma', 'S1' => 'S1', 'S2' => 'S2', 'S3' => 'S3'];
 
-    public const SKILL_LEVELS = ['Dasar' => 'Dasar', 'Menengah' => 'Menengah', 'Mahir' => 'Mahir', 'Ahli' => 'Ahli'];
+    public const SKILL_LEVELS = [...self::BASE_LEVELS, 'Ahli' => 'Ahli'];
 
     private const DATES = [
         'started_month' => ['Bulan mulai', 'month', 'optional' => true],
