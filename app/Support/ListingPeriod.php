@@ -21,10 +21,14 @@ class ListingPeriod
     {
         $today = now(self::TIMEZONE)->startOfDay();
         $days = self::OPTIONS[$period]['days'];
+        $appTimezone = config('app.timezone');
+
+        $start = $today->copy()->subDays($days - 1);
+        $end = $today->copy()->addDay();
 
         return [
-            $today->copy()->subDays($days - 1)->setTimezone(config('app.timezone')),
-            $today->addDay()->setTimezone(config('app.timezone')),
+            $start->setTimezone($appTimezone),
+            $end->setTimezone($appTimezone),
         ];
     }
 }
