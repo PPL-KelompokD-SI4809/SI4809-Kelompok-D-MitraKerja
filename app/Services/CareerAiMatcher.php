@@ -54,63 +54,86 @@ final class CareerAiMatcher
     }
 
     /** @param Collection<int, JobVacancy> $vacancies */
-    public function rank(int $jobSeekerId, array $facts, Collection $vacancies, string $cvText): array
+    public function rank(CareerMatchProfile $profile, Collection $vacancies): array
     {
-        $options = $vacancies->map(function (JobVacancy $vacancy) use ($cvText): array {
-            $experience = collect($vacancy->experience_requirements)->pluck('field')->all();
-            $terms = [
-                ...($vacancy->required_skills ?? []), ...($vacancy->preferred_skills ?? []),
-                ...($vacancy->languages ?? []), ...$experience, $vacancy->experience_field, $vacancy->education_field,
-            ];
-
-            return [
-                'id' => $vacancy->id,
-                'position' => $vacancy->position,
-                'location' => $vacancy->location,
-                'work_type' => $vacancy->workTypeSummary(),
-                'description' => Str::limit((string) $vacancy->description, 420),
-                'requirements' => Str::limit((string) $vacancy->requirements, 420),
-                'qualifications' => Str::limit((string) $vacancy->qualifications, 420),
-                'required_skills' => $vacancy->required_skills,
-                'preferred_skills' => $vacancy->preferred_skills,
-                'experience' => $vacancy->experience_requirements ?: $vacancy->experience_field,
-                'education' => [$vacancy->education_level, $vacancy->education_field],
-                'languages' => $vacancy->languages,
-                'cv_matches' => $this->cv->matchingTerms($cvText, $terms),
-            ];
-        });
-        if ($facts === [] && $options->every(fn ($option) => $option['cv_matches'] === [])) {
+        $options = $vacancies->map(fn (JobVacancy $vacancy): array => $this->vacancyOption($vacancy, $profile->cvText()));
+        if ($profile->facts === [] && $options->every(fn ($option) => $option['cv_matches'] === [])) {
             return [];
         }
 
-        $payload = [
+        $payload = $this->matchingPayload($profile->facts, $options);
+        $fingerprint = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
+        $cacheKey = "career-matching:{$profile->userId}:$fingerprint";
+        $vacanciesById = $vacancies->keyBy('id');
+        $cached = Cache::get($cacheKey);
+        $matches = $cached ?? $this->rememberMatches($cacheKey, $payload, $vacanciesById);
+
+        return array_map(
+            fn (array $item): array => $this->recommendation($vacanciesById[$item['id']], $item),
+            $matches,
+        );
+    }
+
+    private function vacancyOption(JobVacancy $vacancy, string $cvText): array
+    {
+        $experience = collect($vacancy->experience_requirements)->pluck('field')->all();
+        $terms = [
+            ...($vacancy->required_skills ?? []), ...($vacancy->preferred_skills ?? []),
+            ...($vacancy->languages ?? []), ...$experience, $vacancy->experience_field, $vacancy->education_field,
+        ];
+
+        return [
+            'id' => $vacancy->id,
+            'position' => $vacancy->position,
+            'location' => $vacancy->location,
+            'work_type' => $vacancy->workTypeSummary(),
+            'description' => Str::limit((string) $vacancy->description, 420),
+            'requirements' => Str::limit((string) $vacancy->requirements, 420),
+            'qualifications' => Str::limit((string) $vacancy->qualifications, 420),
+            'required_skills' => $vacancy->required_skills,
+            'preferred_skills' => $vacancy->preferred_skills,
+            'experience' => $vacancy->experience_requirements ?: $vacancy->experience_field,
+            'education' => [$vacancy->education_level, $vacancy->education_field],
+            'languages' => $vacancy->languages,
+            'cv_matches' => $this->cv->matchingTerms($cvText, $terms),
+        ];
+    }
+
+    private function matchingPayload(array $facts, Collection $options): array
+    {
+        return [
             'model' => config('services.career_matching.model'),
             'messages' => [
                 ['role' => 'system', 'content' => self::MATCHING_INSTRUCTIONS],
                 ['role' => 'user', 'content' => json_encode(['profile' => $facts, 'vacancies' => $options], JSON_THROW_ON_ERROR)],
             ],
         ];
-        $fingerprint = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
-        $cacheKey = "career-matching:$jobSeekerId:$fingerprint";
-        $vacanciesById = $vacancies->keyBy('id');
-        $matches = Cache::get($cacheKey) ?? Cache::lock("$cacheKey:lock", 45)->block(
+    }
+
+    private function rememberMatches(string $cacheKey, array $payload, Collection $vacanciesById): array
+    {
+        $lock = Cache::lock("$cacheKey:lock", 45);
+
+        return $lock->block(
             38,
             fn () => Cache::remember($cacheKey, now()->addDays(7), fn () => $this->requestMatches($payload, $vacanciesById)),
         );
+    }
 
-        return array_map(function (array $item) use ($vacanciesById): array {
-            $vacancy = $vacanciesById[$item['id']];
+    private function recommendation(JobVacancy $vacancy, array $item): array
+    {
+        $employer = $vacancy->employer;
+        $company = $employer?->companyProfile;
 
-            return [
-                'position' => $vacancy->position,
-                'company' => $vacancy->employer?->companyProfile?->company_name ?: $vacancy->employer?->name,
-                'location' => $vacancy->location,
-                'url' => route('vacancies.show', $vacancy->id, absolute: false),
-                'score' => $item['score'],
-                'reason' => $item['reason'],
-                'gap' => $item['gap'],
-            ];
-        }, $matches);
+        return [
+            'position' => $vacancy->position,
+            'company' => $company?->company_name ?: $employer?->name,
+            'location' => $vacancy->location,
+            'url' => route('vacancies.show', $vacancy->id, absolute: false),
+            'score' => $item['score'],
+            'reason' => $item['reason'],
+            'gap' => $item['gap'],
+        ];
     }
 
     /** @param Collection<int, JobVacancy> $vacanciesById */
@@ -120,7 +143,11 @@ final class CareerAiMatcher
             ->withoutRedirecting()->connectTimeout(5)->timeout(35)
             ->post('https://api.aisubs.id/v1/chat/completions', $payload)->throw();
 
-        $content = $response->json('choices.0.message.content');
+        return $this->parseMatches($response->json('choices.0.message.content'), $vacanciesById);
+    }
+
+    private function parseMatches(mixed $content, Collection $vacanciesById): array
+    {
         $json = is_string($content) ? preg_replace('/^\s*```(?:json)?\s*|\s*```\s*$/i', '', $content) : '';
         $recommendations = json_decode($json, true, flags: JSON_THROW_ON_ERROR)['recommendations'] ?? null;
         if (! is_array($recommendations) || ! array_is_list($recommendations)) {
@@ -128,26 +155,40 @@ final class CareerAiMatcher
         }
 
         $matches = collect($recommendations)
-            ->filter(fn ($item) => is_array($item) && is_int($item['id'] ?? null)
-                && isset($vacanciesById[$item['id']])
-                && is_int($item['score'] ?? null) && $item['score'] >= 1 && $item['score'] <= 100
-                && is_string($item['reason'] ?? null) && filled($item['reason']))
+            ->filter(fn ($item): bool => $this->isValidMatch($item, $vacanciesById))
             ->sortByDesc('score')->unique('id')->take(self::RESULT_LIMIT);
 
         if ($recommendations !== [] && $matches->isEmpty()) {
             throw new UnexpectedValueException('No valid scored recommendations.');
         }
 
-        return $matches
-            ->map(function (array $item): array {
-                $gap = $item['gap'] ?? null;
+        return $matches->map($this->normalizeMatch(...))->values()->all();
+    }
 
-                return [
-                    'id' => $item['id'],
-                    'score' => $item['score'],
-                    'reason' => Str::limit(Str::squish($item['reason']), 220),
-                    'gap' => is_string($gap) && filled($gap) ? Str::limit(Str::squish($gap), 220) : null,
-                ];
-            })->values()->all();
+    private function isValidMatch(mixed $item, Collection $vacanciesById): bool
+    {
+        if (! is_array($item)) {
+            return false;
+        }
+
+        $id = $item['id'] ?? null;
+        $score = $item['score'] ?? null;
+        $reason = $item['reason'] ?? null;
+
+        return is_int($id) && isset($vacanciesById[$id])
+            && is_int($score) && $score >= 1 && $score <= 100
+            && is_string($reason) && filled($reason);
+    }
+
+    private function normalizeMatch(array $item): array
+    {
+        $gap = $item['gap'] ?? null;
+
+        return [
+            'id' => $item['id'],
+            'score' => $item['score'],
+            'reason' => Str::limit(Str::squish($item['reason']), 220),
+            'gap' => is_string($gap) && filled($gap) ? Str::limit(Str::squish($gap), 220) : null,
+        ];
     }
 }

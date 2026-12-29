@@ -29,23 +29,13 @@ class JobSeekerProfileDetailController extends Controller
     public function update(UpdateJobSeekerProfileSectionRequest $request, string $section): RedirectResponse|JsonResponse
     {
         $validated = $request->validated();
-        $items = array_map(function (array $item) {
-            foreach (['year', 'graduation_year'] as $year) {
-                if (isset($item[$year])) {
-                    $item[$year] = (int) $item[$year];
-                }
-            }
-            if (isset($item['skills'])) {
-                $item['skills'] = array_values(array_unique($item['skills']));
-            }
-
-            return array_filter($item, fn ($value) => $value !== null && $value !== []);
-        }, array_values($validated['items'] ?? []));
+        $items = array_map($this->normalizeEntry(...), array_values($validated['items'] ?? []));
+        $label = self::SECTIONS[$section][0];
         $fromDashboard = $request->input('profile_editor') === 'dashboard-sections';
 
         try {
             $detail = $fromDashboard
-                ? $this->appendEntry($request->user(), $section, $items[0])
+                ? JobSeekerProfileDetail::appendEntry($request->user(), $section, $items[0])
                 : JobSeekerProfileDetail::saveFor($request->user(), [$section => $items]);
         } catch (ValidationException $exception) {
             throw $exception;
@@ -56,46 +46,47 @@ class JobSeekerProfileDetailController extends Controller
                 'exception' => $exception->getMessage(),
             ]);
 
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'message' => self::SECTIONS[$section][0].' gagal disimpan.',
-                ], 500);
-            }
-
-            return redirect($this->sectionUrl($request, $section))
-                ->withInput($request->only('items', 'profile_editor', 'profile_origin'))
-                ->withErrors(
-                    ['items' => self::SECTIONS[$section][0].' gagal disimpan. Silakan coba lagi.'],
-                    $section
-                );
+            return $this->sectionSaveFailed($request, $section, $label);
         }
 
         if ($request->wantsJson()) {
             return response()->json([
-                'message' => self::SECTIONS[$section][0].' berhasil disimpan.',
+                'message' => $label.' berhasil disimpan.',
                 $section => $detail->{$section} ?? [],
             ]);
         }
 
-        return $this->saved($request, $section, self::SECTIONS[$section][0].' berhasil disimpan.');
+        return $this->saved($request, $section, $label.' berhasil disimpan.');
     }
 
-    private function appendEntry(User $user, string $section, array $entry): JobSeekerProfileDetail
+    private function normalizeEntry(array $item): array
     {
-        return DB::transaction(function () use ($user, $section, $entry) {
-            User::query()->lockForUpdate()->findOrFail($user->id);
-            $detail = JobSeekerProfileDetail::firstOrNew(['user_id' => $user->id]);
-            $items = $detail->{$section} ?? [];
-
-            if (count($items) >= 30) {
-                throw ValidationException::withMessages(['items' => 'Maksimal 30 entri per bagian.'])->errorBag($section);
+        foreach (['year', 'graduation_year'] as $year) {
+            if (isset($item[$year])) {
+                $item[$year] = (int) $item[$year];
             }
+        }
+        if (isset($item['skills'])) {
+            $item['skills'] = array_values(array_unique($item['skills']));
+        }
 
-            $items[] = $entry;
-            $detail->fill([$section => $items])->save();
+        return array_filter($item, fn ($value) => $value !== null && $value !== []);
+    }
 
-            return $detail;
-        }, 3);
+    private function sectionSaveFailed(Request $request, string $section, string $label): RedirectResponse|JsonResponse
+    {
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => $label.' gagal disimpan.',
+            ], 500);
+        }
+
+        return redirect($this->sectionUrl($request, $section))
+            ->withInput($request->only('items', 'profile_editor', 'profile_origin'))
+            ->withErrors(
+                ['items' => $label.' gagal disimpan. Silakan coba lagi.'],
+                $section
+            );
     }
 
     public function updateAbout(Request $request): RedirectResponse
@@ -107,14 +98,31 @@ class JobSeekerProfileDetailController extends Controller
             'about.max' => 'Ringkasan profil maksimal 800 karakter.',
         ]);
 
-        return $this->saveCareerSection($request, 'about', $about, 'Tentang Saya berhasil disimpan.');
+        $this->saveCareerSection($request->user(), 'about', $about);
+
+        return $this->saved($request, 'about', 'Tentang Saya berhasil disimpan.');
     }
 
     public function updatePreferences(Request $request): RedirectResponse
     {
+        $validated = $this->validatePreferences($request);
+        $preferences = array_filter([
+            'position' => $validated['position'],
+            'location' => $validated['location'],
+            'employment_types' => array_values($validated['employment_types'] ?? []),
+            'work_arrangements' => array_values($validated['work_arrangements'] ?? []),
+        ], fn ($value) => $value !== null && $value !== [] && $value !== '');
+
+        $this->saveCareerSection($request->user(), 'preferences', ['job_preferences' => $preferences ?: null]);
+
+        return $this->saved($request, 'preferences', 'Preferensi Kerja berhasil disimpan.');
+    }
+
+    private function validatePreferences(Request $request): array
+    {
         $employmentTypes = EmploymentType::values();
         $workArrangements = WorkArrangement::values();
-        $validated = $request->validateWithBag('preferences', [
+        return $request->validateWithBag('preferences', [
             'position' => ['present', 'nullable', 'string', 'max:120'],
             'location' => ['present', 'nullable', 'string', 'max:100'],
             'employment_types' => ['sometimes', 'array', 'max:'.count($employmentTypes)],
@@ -135,24 +143,29 @@ class JobSeekerProfileDetailController extends Controller
             'work_arrangements' => 'sistem kerja',
             'work_arrangements.*' => 'sistem kerja',
         ]);
-
-        $preferences = array_filter([
-            'position' => $validated['position'],
-            'location' => $validated['location'],
-            'employment_types' => array_values($validated['employment_types'] ?? []),
-            'work_arrangements' => array_values($validated['work_arrangements'] ?? []),
-        ], fn ($value) => $value !== null && $value !== [] && $value !== '');
-
-        return $this->saveCareerSection($request, 'preferences', [
-            'job_preferences' => $preferences ?: null,
-        ], 'Preferensi Kerja berhasil disimpan.');
     }
 
     public function updateContact(Request $request): RedirectResponse
     {
         abort_unless(Schema::hasColumn('job_seeker_profile_details', 'contact_details'), 503);
 
-        $contact = $request->validateWithBag('contact', [
+        $contact = $this->validateContact($request);
+
+        if (blank($contact['contact_phone'] ?? null)) {
+            unset($contact['contact_phone_type']);
+        }
+
+        $contact = array_filter($contact, fn ($value) => filled($value));
+        JobSeekerProfileDetail::saveFor($request->user(), ['contact_details' => $contact ?: null]);
+
+        $destination = $request->input('profile_origin') === 'home' ? JobSeekerProfileView::homeUrl() : route('dashboard.job_seeker');
+
+        return redirect($destination)->with('profile_contact_status', 'Info kontak berhasil diperbarui.');
+    }
+
+    private function validateContact(Request $request): array
+    {
+        return $request->validateWithBag('contact', [
             'contact_website' => ['nullable', 'string', 'url:http,https', 'max:255'],
             'contact_phone' => ['nullable', 'string', 'max:25', 'regex:/^\+?[0-9](?:[0-9 ().-]*[0-9])?$/D'],
             'contact_phone_type' => ['nullable', 'string', Rule::in(JobSeekerProfileDetail::PHONE_TYPES)],
@@ -167,28 +180,15 @@ class JobSeekerProfileDetailController extends Controller
             'contact_phone_type' => 'jenis nomor',
             'contact_address' => 'alamat',
         ]);
-
-        if (blank($contact['contact_phone'] ?? null)) {
-            unset($contact['contact_phone_type']);
-        }
-
-        $contact = array_filter($contact, fn ($value) => filled($value));
-        JobSeekerProfileDetail::saveFor($request->user(), ['contact_details' => $contact ?: null]);
-
-        $destination = $request->input('profile_origin') === 'home' ? JobSeekerProfileView::homeUrl() : route('dashboard.job_seeker');
-
-        return redirect($destination)->with('profile_contact_status', 'Info kontak berhasil diperbarui.');
     }
 
-    private function saveCareerSection(Request $request, string $section, array $attributes, string $message): RedirectResponse
+    private function saveCareerSection(User $user, string $section, array $attributes): void
     {
         if (! Schema::hasColumns('job_seeker_profile_details', array_keys($attributes))) {
             throw ValidationException::withMessages(['section' => 'Penyimpanan bagian ini belum tersedia.'])->errorBag($section);
         }
 
-        JobSeekerProfileDetail::saveFor($request->user(), $attributes);
-
-        return $this->saved($request, $section, $message);
+        JobSeekerProfileDetail::saveFor($user, $attributes);
     }
 
     public function uploadCv(Request $request): RedirectResponse

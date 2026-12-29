@@ -11,10 +11,7 @@ class JobSeekerProfileView
     public static function data(User $user): array
     {
         $detailsAvailable = Schema::hasTable('job_seeker_profile_details');
-        $sections = JobSeekerSections::SECTIONS;
-        if ($detailsAvailable) {
-            $sections = array_intersect_key($sections, array_flip(Schema::getColumnListing('job_seeker_profile_details')));
-        }
+        $sections = self::availableSections($detailsAvailable);
 
         $details = $detailsAvailable ? $user->jobSeekerProfileDetail()->first() : null;
         $careerAvailable = $detailsAvailable && Schema::hasColumns('job_seeker_profile_details', JobSeekerProfileDetail::CAREER_COLUMNS);
@@ -26,19 +23,7 @@ class JobSeekerProfileView
         }
 
         if ($detailsAvailable) {
-            foreach ([
-                'skills' => 'Keahlian, alat, atau teknologi yang Anda kuasai.',
-                'experience' => 'Pekerjaan, magang, dan peran yang pernah Anda jalani.',
-                'education' => 'Institusi pendidikan, jenjang, dan jurusan Anda.',
-                'certifications' => 'Sertifikat kompetensi, kursus, atau pelatihan yang pernah diikuti.',
-                'projects' => 'Karya, proyek, dan keterampilan yang digunakan.',
-                'languages' => 'Bahasa yang dikuasai beserta tingkat kemampuannya.',
-                'activities' => 'Peran di organisasi atau kegiatan kerelawanan.',
-            ] as $key => $description) {
-                if (isset($sections[$key])) {
-                    $profileSections[$key] = [$sections[$key][0], $description, $key, filled($details?->{$key})];
-                }
-            }
+            $profileSections += self::entrySections($sections, $details);
             $profileSections['cv'] = ['CV', 'Unggah CV dalam format PDF untuk melamar pekerjaan.', 'cv', $hasCv];
         }
 
@@ -55,6 +40,37 @@ class JobSeekerProfileView
             'profileSections' => $profileSections,
             'hasCv' => $hasCv,
         ];
+    }
+
+    private static function availableSections(bool $detailsAvailable): array
+    {
+        $sections = JobSeekerSections::SECTIONS;
+        if ($detailsAvailable) {
+            $sections = array_intersect_key($sections, array_flip(Schema::getColumnListing('job_seeker_profile_details')));
+        }
+
+        return $sections;
+    }
+
+    private static function entrySections(array $sections, ?JobSeekerProfileDetail $details): array
+    {
+        $profileSections = [];
+
+        foreach ([
+            'skills' => 'Keahlian, alat, atau teknologi yang Anda kuasai.',
+            'experience' => 'Pekerjaan, magang, dan peran yang pernah Anda jalani.',
+            'education' => 'Institusi pendidikan, jenjang, dan jurusan Anda.',
+            'certifications' => 'Sertifikat kompetensi, kursus, atau pelatihan yang pernah diikuti.',
+            'projects' => 'Karya, proyek, dan keterampilan yang digunakan.',
+            'languages' => 'Bahasa yang dikuasai beserta tingkat kemampuannya.',
+            'activities' => 'Peran di organisasi atau kegiatan kerelawanan.',
+        ] as $key => $description) {
+            if (isset($sections[$key])) {
+                $profileSections[$key] = [$sections[$key][0], $description, $key, filled($details?->{$key})];
+            }
+        }
+
+        return $profileSections;
     }
 
     public static function homeUrl(): string

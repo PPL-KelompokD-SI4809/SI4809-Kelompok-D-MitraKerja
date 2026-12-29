@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class JobSeekerProfileDetail extends Model
 {
@@ -14,8 +15,10 @@ class JobSeekerProfileDetail extends Model
 
     public const PHONE_TYPES = ['Ponsel', 'Rumah', 'Kantor'];
 
+    private const ENTRY_COLUMNS = ['education', 'experience', 'skills', 'certifications', 'projects', 'languages', 'activities'];
+
     protected $fillable = [
-        'user_id', 'education', 'experience', 'skills', 'certifications', 'projects', 'languages', 'activities',
+        'user_id', ...self::ENTRY_COLUMNS,
         'cv_path', 'pronouns', 'residence_details', 'contact_details', ...self::CAREER_COLUMNS,
     ];
 
@@ -24,13 +27,7 @@ class JobSeekerProfileDetail extends Model
     protected function casts(): array
     {
         return [
-            'education' => 'array',
-            'experience' => 'array',
-            'skills' => 'array',
-            'certifications' => 'array',
-            'projects' => 'array',
-            'languages' => 'array',
-            'activities' => 'array',
+            ...array_fill_keys(self::ENTRY_COLUMNS, 'array'),
             'job_preferences' => 'array',
             'residence_details' => 'array',
             'contact_details' => 'array',
@@ -59,6 +56,24 @@ class JobSeekerProfileDetail extends Model
             User::query()->lockForUpdate()->findOrFail($user->id);
 
             return static::query()->updateOrCreate(['user_id' => $user->id], $attributes);
+        }, 3);
+    }
+
+    public static function appendEntry(User $user, string $section, array $entry): self
+    {
+        return DB::transaction(function () use ($user, $section, $entry) {
+            User::query()->lockForUpdate()->findOrFail($user->id);
+            $detail = static::query()->firstOrNew(['user_id' => $user->id]);
+            $items = $detail->{$section} ?? [];
+
+            if (count($items) >= 30) {
+                throw ValidationException::withMessages(['items' => 'Maksimal 30 entri per bagian.'])->errorBag($section);
+            }
+
+            $items[] = $entry;
+            $detail->fill([$section => $items])->save();
+
+            return $detail;
         }, 3);
     }
 
