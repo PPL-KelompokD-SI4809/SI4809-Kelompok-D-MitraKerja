@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 use LogicException;
 
 class VerificationDecision extends Model
@@ -40,6 +41,10 @@ class VerificationDecision extends Model
 
     protected static function booted(): void
     {
+        static::created(function (self $decision): void {
+            $decision->jobVacancy?->notifyVerification($decision);
+        });
+
         static::updating(function (): never {
             throw new LogicException('Riwayat keputusan verifikasi bersifat permanen dan tidak dapat diubah.');
         });
@@ -77,6 +82,17 @@ class VerificationDecision extends Model
             self::DECISION_NEEDS_REVISION => 'bg-amber-100 text-amber-900',
             default => 'bg-slate-100 text-slate-700',
         };
+    }
+
+    /**
+     * Format a collection of decision records for API/JSON history responses.
+     *
+     * @param  Collection<int, self>  $decisions
+     * @return Collection<int, array<string, mixed>>
+     */
+    public static function historyList(Collection $decisions): Collection
+    {
+        return $decisions->map(fn (self $decision): array => $decision->toHistoryArray())->values();
     }
 
     /**

@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Notifications\RecruitmentNotification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use DateTimeInterface;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Str;
 
 class JobVacancy extends Model
@@ -29,6 +30,46 @@ class JobVacancy extends Model
     public const DECISION_STATUSES = [
         self::STATUS_REJECTED,
         self::STATUS_NEEDS_REVISION,
+    ];
+
+    public const REVIEWED_STATUSES = [self::STATUS_APPROVED, self::STATUS_NEEDS_REVISION, self::STATUS_REJECTED];
+
+    public const REVIEW_ADMIN = "COALESCE(current_review.admin_id, CASE WHEN job_vacancies.status = 'approved' THEN job_vacancies.verified_by ELSE job_vacancies.reviewed_by END)";
+
+    public const REVIEW_DATE = "COALESCE(current_review.decided_at, CASE WHEN job_vacancies.status = 'approved' THEN job_vacancies.verified_at ELSE job_vacancies.reviewed_at END)";
+
+    /** @var array<string, array{label: string, badge_class: string, panel_class: string, guidance: string}> */
+    private const STATUS_META = [
+        self::STATUS_DRAFT => [
+            'label' => 'Draft',
+            'badge_class' => 'border border-slate-200 bg-slate-100 text-slate-700',
+            'panel_class' => 'border-slate-200 bg-slate-50 text-slate-800',
+            'guidance' => 'Lowongan ini masih berupa draft dan belum diajukan untuk verifikasi Admin. Belum tampil sebagai lowongan aktif.',
+        ],
+        self::STATUS_PENDING_VERIFICATION => [
+            'label' => 'Menunggu verifikasi',
+            'badge_class' => 'border border-blue-200 bg-blue-100 text-blue-800',
+            'panel_class' => 'border-blue-200 bg-blue-50 text-blue-900',
+            'guidance' => 'Menunggu admin memeriksa pengajuan. Lowongan akan tampil setelah disetujui.',
+        ],
+        self::STATUS_APPROVED => [
+            'label' => 'Disetujui',
+            'badge_class' => 'border border-green-200 bg-green-50 text-green-800',
+            'panel_class' => 'border-green-200 bg-green-50 text-green-900',
+            'guidance' => 'Pengajuan lowongan telah disetujui Admin dan tampil sebagai lowongan aktif untuk pencari kerja.',
+        ],
+        self::STATUS_NEEDS_REVISION => [
+            'label' => 'Perlu perbaikan',
+            'badge_class' => 'border border-amber-200 bg-amber-100 text-amber-900',
+            'panel_class' => 'border-amber-200 bg-amber-50 text-amber-950',
+            'guidance' => 'Admin meminta perbaikan pada pengajuan ini. Tinjau catatan Admin sebelum mengajukan kembali. Lowongan belum tampil sebagai lowongan aktif.',
+        ],
+        self::STATUS_REJECTED => [
+            'label' => 'Ditolak',
+            'badge_class' => 'border border-red-200 bg-red-50 text-red-800',
+            'panel_class' => 'border-red-200 bg-red-50 text-red-900',
+            'guidance' => 'Pengajuan lowongan ditolak oleh Admin dan tidak ditampilkan sebagai lowongan aktif. Periksa alasan penolakan pada catatan Admin.',
+        ],
     ];
 
     protected $fillable = ['position', 'description', 'location', 'requirements', 'qualifications', 'required_skills', 'preferred_skills', 'languages', 'language_levels', 'experience_requirements', 'experience_field', 'experience_months', 'education_level', 'education_field', 'employment_type', 'work_arrangement'];
@@ -69,6 +110,22 @@ class JobVacancy extends Model
             ->orderByDesc('id');
     }
 
+    public function reviewAdmin(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'review_admin_id');
+    }
+
+    public function scopeWithCurrentReview(Builder $query): Builder
+    {
+        $decisionId = VerificationDecision::query()->select('id')
+            ->whereColumn('job_vacancy_id', 'job_vacancies.id')
+            ->whereColumn('decision', 'job_vacancies.status')
+            ->latest('decided_at')->latest('id')->limit(1);
+
+        return $query->leftJoin('verification_decisions as current_review', fn (JoinClause $join) => $join
+            ->where('current_review.id', '=', $decisionId));
+    }
+
     public function applications(): HasMany
     {
         return $this->hasMany(JobApplication::class, 'job_vacancy_id');
@@ -83,6 +140,38 @@ class JobVacancy extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_APPROVED);
+    }
+
+    /**
+     * @param  array{q?: ?string, location?: ?string, employment_type?: ?string, work_arrangement?: ?string}  $filters
+     */
+    public function scopeFiltered(Builder $query, array $filters): Builder
+    {
+        if (filled($filters['q'] ?? null)) {
+            $pattern = self::containsPattern($filters['q']);
+            $query->where(function (Builder $query) use ($pattern) {
+                $query->whereRaw("LOWER(position) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(description) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereHas('employer.companyProfile', fn ($company) => $company->whereRaw("LOWER(company_name) LIKE ? ESCAPE '!'", [$pattern]));
+            });
+        }
+
+        if (filled($filters['location'] ?? null)) {
+            $query->whereRaw("LOWER(location) LIKE ? ESCAPE '!'", [self::containsPattern($filters['location'])]);
+        }
+
+        foreach (['employment_type', 'work_arrangement'] as $field) {
+            if (filled($filters[$field] ?? null)) {
+                $query->where($field, $filters[$field]);
+            }
+        }
+
+        return $query;
+    }
+
+    private static function containsPattern(string $value): string
+    {
+        return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower(trim($value))).'%';
     }
 
     public function isActive(): bool
@@ -161,8 +250,10 @@ class JobVacancy extends Model
     }
 
     /** Record a rejection or revision request and its audit history. */
-    public function decideBy(User $admin, string $decision, string $note, DateTimeInterface $decidedAt): void
+    public function decideBy(User $admin, string $decision, string $note): void
     {
+        $decidedAt = now();
+
         $this->status = $decision;
         $this->decision_note = $note;
         $this->reviewed_by = $admin->id;
@@ -175,6 +266,17 @@ class JobVacancy extends Model
             'note' => $note,
             'decided_at' => $decidedAt,
         ]);
+    }
+
+    /** Notify the vacancy's employer about a recorded verification decision. */
+    public function notifyVerification(VerificationDecision $decision): void
+    {
+        $this->employer?->notifyNow(RecruitmentNotification::verification(
+            $this->position,
+            $this->id,
+            $decision->decision,
+            $decision->note,
+        ));
     }
 
     /**
@@ -207,44 +309,12 @@ class JobVacancy extends Model
      */
     public static function statusMeta(?string $status): array
     {
-        return match ($status) {
-            self::STATUS_DRAFT => [
-                'label' => 'Draft',
-                'badge_class' => 'border border-slate-200 bg-slate-100 text-slate-700',
-                'panel_class' => 'border-slate-200 bg-slate-50 text-slate-800',
-                'guidance' => 'Lowongan ini masih berupa draft dan belum diajukan untuk verifikasi Admin. Belum tampil sebagai lowongan aktif.',
-            ],
-            self::STATUS_PENDING_VERIFICATION => [
-                'label' => 'Menunggu verifikasi',
-                'badge_class' => 'border border-blue-200 bg-blue-100 text-blue-800',
-                'panel_class' => 'border-blue-200 bg-blue-50 text-blue-900',
-                'guidance' => 'Pengajuan lowongan Anda sedang diperiksa oleh Admin. Belum tampil sebagai lowongan aktif sebelum disetujui.',
-            ],
-            self::STATUS_APPROVED => [
-                'label' => 'Disetujui',
-                'badge_class' => 'border border-green-200 bg-green-50 text-green-800',
-                'panel_class' => 'border-green-200 bg-green-50 text-green-900',
-                'guidance' => 'Pengajuan lowongan telah disetujui Admin dan tampil sebagai lowongan aktif untuk pencari kerja.',
-            ],
-            self::STATUS_NEEDS_REVISION => [
-                'label' => 'Perlu perbaikan',
-                'badge_class' => 'border border-amber-200 bg-amber-100 text-amber-900',
-                'panel_class' => 'border-amber-200 bg-amber-50 text-amber-950',
-                'guidance' => 'Admin meminta perbaikan pada pengajuan ini. Tinjau catatan Admin sebelum mengajukan kembali. Lowongan belum tampil sebagai lowongan aktif.',
-            ],
-            self::STATUS_REJECTED => [
-                'label' => 'Ditolak',
-                'badge_class' => 'border border-red-200 bg-red-50 text-red-800',
-                'panel_class' => 'border-red-200 bg-red-50 text-red-900',
-                'guidance' => 'Pengajuan lowongan ditolak oleh Admin dan tidak ditampilkan sebagai lowongan aktif. Periksa alasan penolakan pada catatan Admin.',
-            ],
-            default => [
-                'label' => Str::headline((string) $status) ?: 'Status belum tersedia',
-                'badge_class' => 'border border-slate-200 bg-slate-100 text-slate-700',
-                'panel_class' => 'border-slate-200 bg-slate-50 text-slate-800',
-                'guidance' => 'Status pengajuan belum memiliki keterangan tindak lanjut.',
-            ],
-        };
+        return self::STATUS_META[$status] ?? [
+            'label' => Str::headline((string) $status) ?: 'Status belum tersedia',
+            'badge_class' => 'border border-slate-200 bg-slate-100 text-slate-700',
+            'panel_class' => 'border-slate-200 bg-slate-50 text-slate-800',
+            'guidance' => 'Status pengajuan belum memiliki keterangan tindak lanjut.',
+        ];
     }
 
     public function decisionNote(): ?string
