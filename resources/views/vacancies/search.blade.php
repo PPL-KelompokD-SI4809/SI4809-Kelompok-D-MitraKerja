@@ -168,7 +168,7 @@
                     </div>
                 @endforelse
             </div>
-                <div class="mt-6">{{ $vacancies->links() }}</div>
+                {{ $vacancies->links('vacancies.pagination') }}
             @endif
         </div>
     </div>

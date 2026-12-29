@@ -100,11 +100,18 @@ class VacancyFilterTest extends TestCase
         }
         $this->vacancy('Analis Jakarta', ['location' => 'Jakarta']);
         $filters = ['q' => 'Analis', 'location' => 'Bandung', 'employment_type' => 'Penuh waktu', 'work_arrangement' => 'Hybrid'];
-        $page = $this->get(route('vacancies.search', $filters))->assertOk()->assertSeeText('13 lowongan')
-            ->assertDontSeeText('Analis Jakarta')->viewData('vacancies');
+        $firstPage = $this->get(route('vacancies.search', $filters))->assertOk()
+            ->assertSeeText('Menampilkan 1–12 dari 13 lowongan')
+            ->assertSee('aria-current="page" aria-label="Halaman 1"', false)
+            ->assertDontSeeText('Analis Jakarta');
+        $page = $firstPage->viewData('vacancies');
         parse_str(parse_url($page->nextPageUrl(), PHP_URL_QUERY), $query);
         $this->assertEquals($filters + ['page' => '2'], $query);
-        $this->get($page->nextPageUrl())->assertOk()->assertSeeText('Analis nomor 1')->assertDontSeeText('Analis Jakarta');
+        $firstPage->assertSee('href="'.e($page->nextPageUrl()).'" rel="next"', false);
+        $this->get($page->nextPageUrl())->assertOk()
+            ->assertSeeText('Menampilkan 13 dari 13 lowongan')
+            ->assertSee('aria-current="page" aria-label="Halaman 2"', false)
+            ->assertSeeText('Analis nomor 1')->assertDontSeeText('Analis Jakarta');
     }
 
     public function test_job_seeker_list_uses_the_same_filters_without_changing_publication_rules(): void
