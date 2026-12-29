@@ -58,39 +58,61 @@ class StoreJobApplicationRequest extends FormRequest
                     return;
                 }
 
-                $user = $this->user();
-                $vacancyId = (int) $this->input('job_vacancy_id');
-                $vacancy = JobVacancy::query()->find($vacancyId);
+                $vacancy = JobVacancy::query()->find((int) $this->input('job_vacancy_id'));
 
-                if (! $vacancy || ! $vacancy->isActive()) {
-                    $validator->errors()->add(
-                        'job_vacancy_id',
-                        'Lowongan tidak tersedia untuk menerima lamaran.'
-                    );
-
+                if (! $this->validateVacancyIsActive($validator, $vacancy)) {
                     return;
                 }
 
-                if ($user !== null && $vacancy->employer_id === $user->id) {
-                    $validator->errors()->add(
-                        'job_vacancy_id',
-                        'Anda tidak dapat melamar pada lowongan yang Anda buat sendiri.'
-                    );
-
-                    return;
-                }
-
-                if ($user !== null && JobApplication::query()
-                    ->where('job_vacancy_id', $vacancyId)
-                    ->where('job_seeker_id', $user->id)
-                    ->exists()) {
-                    $validator->errors()->add(
-                        'job_vacancy_id',
-                        'Anda sudah mengirimkan lamaran untuk lowongan ini.'
-                    );
-                }
+                $this->validateCandidateEligibility($validator, $vacancy);
             },
         ];
+    }
+
+    private function validateVacancyIsActive(Validator $validator, ?JobVacancy $vacancy): bool
+    {
+        if ($vacancy && $vacancy->isActive()) {
+            return true;
+        }
+
+        $validator->errors()->add(
+            'job_vacancy_id',
+            'Lowongan tidak tersedia untuk menerima lamaran.'
+        );
+
+        return false;
+    }
+
+    private function validateCandidateEligibility(Validator $validator, JobVacancy $vacancy): void
+    {
+        $user = $this->user();
+        if ($user === null) {
+            return;
+        }
+
+        if ($vacancy->employer_id === $user->id) {
+            $validator->errors()->add(
+                'job_vacancy_id',
+                'Anda tidak dapat melamar pada lowongan yang Anda buat sendiri.'
+            );
+
+            return;
+        }
+
+        if ($this->hasExistingApplication($vacancy->id, $user->id)) {
+            $validator->errors()->add(
+                'job_vacancy_id',
+                'Anda sudah mengirimkan lamaran untuk lowongan ini.'
+            );
+        }
+    }
+
+    private function hasExistingApplication(int $vacancyId, int $userId): bool
+    {
+        return JobApplication::query()
+            ->where('job_vacancy_id', $vacancyId)
+            ->where('job_seeker_id', $userId)
+            ->exists();
     }
 
     /**

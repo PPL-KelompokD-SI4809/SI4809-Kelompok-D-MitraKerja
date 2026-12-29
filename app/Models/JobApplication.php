@@ -82,6 +82,22 @@ class JobApplication extends Model
         ]);
     }
 
+    /**
+     * Update the selection status and optional candidate note.
+     */
+    public function updateSelectionStatus(string $status, ?string $candidateNote = null, bool $hasCandidateNote = false): void
+    {
+        $this->status = $status;
+        $this->status_updated_at = now();
+
+        if ($hasCandidateNote) {
+            $note = is_string($candidateNote) ? trim($candidateNote) : null;
+            $this->candidate_note = $note !== '' ? $note : null;
+        }
+
+        $this->save();
+    }
+
     public function jobVacancy(): BelongsTo
     {
         return $this->belongsTo(JobVacancy::class, 'job_vacancy_id');
