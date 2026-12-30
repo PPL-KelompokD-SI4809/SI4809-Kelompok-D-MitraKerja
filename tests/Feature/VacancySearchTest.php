@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\JobVacancy;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class VacancySearchTest extends TestCase
@@ -34,6 +35,23 @@ class VacancySearchTest extends TestCase
         $this->get(route('vacancies.search', ['q' => '%']))->assertOk()->assertSee('Tidak ada lowongan yang cocok')->assertDontSee('Analis Data');
         $this->get(route('vacancies.search', ['q' => '']))->assertOk()->assertSee('Analis Data')->assertSee('IT Support')->assertDontSee('Draft Data');
         $this->get(route('vacancies.search', ['q' => ['invalid']]))->assertSessionHasErrors('q');
+    }
+
+    public function test_database_read_failure_preserves_filter_context_and_returns_service_unavailable(): void
+    {
+        Schema::rename('job_vacancies', 'unavailable_job_vacancies');
+
+        $this->get(route('vacancies.search', ['q' => 'Analis', 'location' => 'Bandung']))
+            ->assertStatus(503)
+            ->assertViewIs('vacancies.search')
+            ->assertViewHas('keyword', 'Analis')
+            ->assertViewHas('filters', fn (array $filters) => $filters['location'] === 'Bandung')
+            ->assertViewHas('hasFilters', true)
+            ->assertViewHas('loadFailed', true);
+
+        $this->get(route('vacancies.show', 1))
+            ->assertStatus(503)
+            ->assertViewIs('vacancies.unavailable');
     }
 
     public function test_home_search_points_to_real_search(): void

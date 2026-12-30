@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateCompanyProfileRequest;
+use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,10 +20,7 @@ class CompanyProfileController extends Controller
         try {
             $profile = $user->companyProfile()->first();
         } catch (QueryException $exception) {
-            Log::warning('Gagal membaca profil perusahaan.', [
-                'user_id' => $user->id,
-                'database_code' => $exception->getCode(),
-            ]);
+            $this->logDatabaseError('Gagal membaca profil perusahaan.', $user, $exception);
 
             return response()->view('profile.company', ['profileUnavailable' => true], 503);
         }
@@ -40,10 +38,7 @@ class CompanyProfileController extends Controller
         try {
             $user->companyProfile()->upsert([$validated], ['user_id'], array_keys($validated));
         } catch (QueryException $exception) {
-            Log::warning('Gagal menyimpan profil perusahaan.', [
-                'user_id' => $user->id,
-                'database_code' => $exception->getCode(),
-            ]);
+            $this->logDatabaseError('Gagal menyimpan profil perusahaan.', $user, $exception);
 
             return redirect()->route($destination)
                 ->withInput($fromDashboard ? $validated + ['profile_editor' => 'dashboard-employer'] : $validated)
@@ -67,15 +62,20 @@ class CompanyProfileController extends Controller
 
             $profile->forceFill($request->validated())->save();
         } catch (QueryException $exception) {
-            Log::warning('Gagal menyimpan kontak perusahaan.', [
-                'user_id' => $user->id,
-                'database_code' => $exception->getCode(),
-            ]);
+            $this->logDatabaseError('Gagal menyimpan kontak perusahaan.', $user, $exception);
 
             return redirect()->route('dashboard.employer')->withInput()
                 ->withErrors(['profile' => 'Kontak perusahaan gagal disimpan. Silakan coba lagi.'], 'companyContact');
         }
 
         return redirect()->route('dashboard.employer')->with('status', 'Info kontak perusahaan berhasil disimpan.');
+    }
+
+    private function logDatabaseError(string $message, User $user, QueryException $exception): void
+    {
+        Log::warning($message, [
+            'user_id' => $user->id,
+            'database_code' => $exception->getCode(),
+        ]);
     }
 }
